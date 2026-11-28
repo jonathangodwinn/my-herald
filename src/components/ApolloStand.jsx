@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-export default function ApolloStand({ tracks = [], onAddTracks, onRemoveTrack, onClose }) {
+export default function ApolloStand({ tracks = [], onAddTracks, onRemoveTrack, onClose, onExposeControls, onPlaybackState }) {
   const audio = useRef(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -23,6 +23,8 @@ export default function ApolloStand({ tracks = [], onAddTracks, onRemoveTrack, o
       catch (_) { setError('This track could not be played. Try adding it again.'); }
     }
   };
+  useEffect(() => { onExposeControls?.(toggle); }, [onExposeControls, playing, track?.url]);
+  useEffect(() => { onPlaybackState?.(playing, track?.name || ''); }, [playing, track?.name, onPlaybackState]);
   const next = () => { if (tracks.length) { setIndex(i => (i + 1) % tracks.length); setPlaying(true); } };
   const previous = () => { if (tracks.length) { setIndex(i => (i - 1 + tracks.length) % tracks.length); setPlaying(true); } };
 
