@@ -862,7 +862,7 @@ function App() {
           <button className="danger-action" onClick={() => contextAction('delete')}>♲ Send to the Lost &amp; Found</button>
         </div>
       </Modal>}
-      {modal === 'apollo' && <div className="apollo-overlay" onMouseDown={e => e.target === e.currentTarget && setModal(null)}><ApolloStand tracks={apolloTracks} onAddTracks={addApolloTracks} onRemoveTrack={removeApolloTrack} onClose={() => setModal(null)} /></div>}
+      <div className={modal === 'apollo' ? 'apollo-overlay' : 'apollo-overlay is-hidden'} onMouseDown={e => e.target === e.currentTarget && setModal(null)}><ApolloStand tracks={apolloTracks} onAddTracks={addApolloTracks} onRemoveTrack={removeApolloTrack} onClose={() => setModal(null)} /></div>
       {modal === 'settings' && <Modal title="Shape your scriptorium" subtitle="Your library is yours. Choose where it lives and how its pages feel." onClose={() => setModal(null)} footer={<><button className="ghost-btn" onClick={() => setModal(null)}>Cancel</button><button className="primary-btn" onClick={saveSettings}>Save settings</button></>}>
         <div className="settings-section"><div className="settings-heading">THE ATMOSPHERE</div><div className="theme-grid">{THEMES.map(theme => <button key={theme.id} className={`theme-option ${settingsDraft.theme === theme.id ? 'chosen' : ''}`} onClick={() => setSettingsDraft({ ...settingsDraft, theme: theme.id })}><span style={{ background: theme.swatch }} /><small>{theme.label}</small></button>)}</div></div>
         <div className="settings-grid">
