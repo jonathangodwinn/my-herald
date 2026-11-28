@@ -3,14 +3,14 @@ name: Build My Herald for Windows
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, feature/0.7-apollo-auditorium ]
 
 permissions:
   contents: read
 
 concurrency:
-  group: my-herald-windows-build-v0-6-1
-  cancel-in-progress: true
+  group: my-herald-windows-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build-windows:
