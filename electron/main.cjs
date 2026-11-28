@@ -330,6 +330,8 @@ async function applyPresence(payload = {}) {
 }
 function createWindow() {
   mainWindow = new BrowserWindow({
+    show: false,
+    autoHideMenuBar: true,
     width: 1560,
     height: 1000,
     minWidth: 980,
@@ -344,8 +346,21 @@ function createWindow() {
       sandbox: true
     }
   });
-  if (app.isPackaged) mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
-  else mainWindow.loadURL('http://127.0.0.1:5173');
+  // Open as a full working window, but retain the normal Windows title bar and controls.
+  // Waiting for ready-to-show prevents a white flash before the Scriptorium appears.
+  mainWindow.setMenuBarVisibility(false);
+  mainWindow.once('ready-to-show', () => {
+    if (!mainWindow) return;
+    mainWindow.maximize();
+    mainWindow.show();
+  });
+  const loadPromise = app.isPackaged
+    ? mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
+    : mainWindow.loadURL('http://127.0.0.1:5173');
+  loadPromise.catch(error => {
+    console.error('My Herald could not load its writing room:', error);
+    if (mainWindow) mainWindow.show();
+  });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) shell.openExternal(url);
     return { action: 'deny' };
