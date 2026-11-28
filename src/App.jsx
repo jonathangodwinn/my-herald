@@ -719,7 +719,7 @@ function App() {
       {modal === 'history' && <Modal title="Version history" subtitle="Earlier snapshots of this manuscript. Restore one without losing the current draft." onClose={() => setModal(null)} footer={<button className="ghost-btn" onClick={() => setModal(null)}>Close</button>}>
         {snapshotItems.length ? <div className="snapshot-list">{snapshotItems.map(item => <div className="snapshot-row" key={item.name}><div><strong>{item.name.replace(/^[0-9TZ-]+-/, '').replace(/\.docx$/, '')}</strong><small>{item.label}</small></div><button className="ghost-btn" onClick={() => restoreHistory(item.name)}>Restore</button></div>)}</div> : <div className="empty-modal">No previous versions yet. My Herald creates snapshots as you work.</div>}
       </Modal>}
-      {modal === 'trash' && <Modal title="The Lost &amp; Found" subtitle="Pages sent from the road are kept here until you call them home." onClose={() => setModal(null)} footer={<button className="ghost-btn" onClick={() => setModal(null)}>Close</button>}>
+      {modal === 'trash' && <Modal title="The Lost & Found" subtitle="Pages sent from the road are kept here until you call them home." onClose={() => setModal(null)} footer={<button className="ghost-btn" onClick={() => setModal(null)}>Close</button>}>
         {trashItems.length ? <div className="snapshot-list">{trashItems.map(item => <div className="snapshot-row" key={item.id}><div><strong>{item.name}</strong><small>Sent away {formatDate(item.deletedAt)} · last kept at: {item.originalRelative}</small></div><button className="ghost-btn" onClick={() => restoreTrash(item)}>Bring back</button></div>)}</div> : <div className="empty-modal">The road is clear. Nothing is waiting to be reclaimed.</div>}
       </Modal>}
     </div>
