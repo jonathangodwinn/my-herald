@@ -40,11 +40,6 @@ const PageBreak = Node.create({
       style: 'page-break-after: always; break-after: page;'
     }];
   },
-  addKeyboardShortcuts() {
-    return {
-      'Mod-Enter': () => this.editor.commands.insertContent({ type: 'pageBreak' })
-    };
-  }
 });
 
 const FONT_OPTIONS = [
@@ -168,10 +163,15 @@ export default function ManuscriptEditor({
         event.preventDefault();
         onSaveNow?.();
       }
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && editor?.view.dom.contains(event.target)) {
+        event.preventDefault();
+        event.stopPropagation();
+        insertPageBreak();
+      }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onSaveNow]);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [onSaveNow, editor]);
 
   useEffect(() => {
     const styleId = 'my-herald-print-page-settings';
