@@ -112,6 +112,7 @@ function App() {
   const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '', apolloTracks: [] });
   const [apolloTracks, setApolloTracks] = useState([]);
   const [readerFile, setReaderFile] = useState(null);
+  const [readerSources, setReaderSources] = useState([]);
   const [activeFolder, setActiveFolder] = useState(null);
   const [activeDoc, setActiveDoc] = useState(null);
   const [view, setView] = useState('home');
@@ -153,6 +154,7 @@ function App() {
     setLibraryRoot(startup.libraryRoot || '');
     setPreferences(prev => ({ ...prev, ...(startup.preferences || {}) }));
     setApolloTracks(startup.preferences?.apolloTracks || []);
+    setReaderSources(startup.preferences?.auditoriumSources || []);
   }, []);
 
   useEffect(() => {
@@ -602,9 +604,22 @@ function App() {
   };
   const chooseAuditoriumFile = async () => {
     try {
-      const file = await window.herald.chooseReaderFile();
-      if (file) { setReaderFile(file); setView('auditorium'); setActiveDoc(null); setActiveFolder(null); }
+      const chosen = await window.herald.chooseReaderFile();
+      if (!chosen || !chosen.length) return;
+      const next = [...readerSources, ...chosen.filter(file => !readerSources.some(old => old.path === file.path))];
+      setReaderSources(next);
+      const result = await window.herald.savePreferences({ ...preferences, auditoriumSources: next });
+      setPreferences(result);
+      setReaderFile(chosen[0]); setView('auditorium'); setActiveDoc(null); setActiveFolder(null);
+      showToast(chosen.length === 1 ? 'The book has found its place on the shelf.' : chosen.length + ' sources have been added to the Auditorium.');
     } catch (error) { showToast('The book could not be opened: ' + error.message); }
+  };
+  const removeAuditoriumSource = async file => {
+    const next = readerSources.filter(item => item.path !== file.path);
+    setReaderSources(next);
+    const result = await window.herald.savePreferences({ ...preferences, auditoriumSources: next });
+    setPreferences(result);
+    if (readerFile?.path === file.path) setReaderFile(next[0] || null);
   };
   const chooseLibrary = async () => {
     if (activeDoc && !(await flushPending())) { showToast('Save the open page before changing the library location.'); return; }
@@ -783,7 +798,7 @@ function App() {
           {view === 'folder' && renderFolder()}
           {view === 'search' && renderSearch()}
           {view === 'starred' && renderStarred()}
-          {view === 'auditorium' && <Auditorium currentFile={readerFile} onChooseFile={chooseAuditoriumFile} onClose={() => setView('home')} />}
+          {view === 'auditorium' && <Auditorium currentFile={readerFile} sources={readerSources} onOpenSource={setReaderFile} onRemoveSource={removeAuditoriumSource} onChooseFile={chooseAuditoriumFile} onClose={() => setView('home')} />}
           {view === 'editor' && activeDoc && <ManuscriptEditor
             key={activeDoc.relativePath}
             doc={activeDoc}
