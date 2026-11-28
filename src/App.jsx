@@ -111,6 +111,11 @@ function App() {
   const [libraryRoot, setLibraryRoot] = useState('');
   const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '', apolloTracks: [] });
   const [apolloTracks, setApolloTracks] = useState([]);
+  const [apolloPlaying, setApolloPlaying] = useState(false);
+  const [apolloTrackName, setApolloTrackName] = useState('');
+  const [apolloToggle, setApolloToggle] = useState(null);
+  const exposeApolloToggle = useCallback(toggle => setApolloToggle(() => toggle), []);
+  const updateApolloPlayback = useCallback((playing, trackName) => { setApolloPlaying(playing); setApolloTrackName(trackName); }, []);
   const [readerFile, setReaderFile] = useState(null);
   const [readerSources, setReaderSources] = useState([]);
   const [activeFolder, setActiveFolder] = useState(null);
@@ -790,7 +795,7 @@ function App() {
           <div className="breadcrumbs">{activeDoc && <button className="back-to-library" onClick={async () => { if (!(await flushPending())) return; setActiveDoc(null); setView(activeFolder ? 'folder' : 'home'); }}>← Library</button>}<span>MY HERALD</span><b>☿</b><strong>{activeDoc ? activeDoc.title : activeFolder?.name || (view === 'search' ? 'The Archive' : view === 'starred' ? 'Waymarks' : 'The Crossroads')}</strong></div>
           <div className="topbar-right">
             <span className={`save-state ${saveStatus}`}><i />{saveStatus === 'saving' ? 'Saving…' : saveStatus === 'protected' ? 'Recovery copy saved' : saveStatus === 'error' ? 'Save issue' : 'All changes saved'}</span>
-            <button className="topbar-btn apollo-top-btn" onClick={() => setModal('apollo')} title="Open Apollo's Stand">♫ <span>Apollo</span></button>
+            <button className="topbar-btn apollo-top-btn" onClick={() => apolloToggle ? apolloToggle() : setModal('apollo')} title={apolloPlaying ? 'Pause Apollo’s music' : 'Play Apollo’s music'}>{apolloPlaying ? 'Ⅱ' : '▶'} <span>Apollo</span></button>
             <button className="topbar-btn" onClick={() => window.herald.openLibrary()} title="Open the library in File Explorer">▱ <span>Files</span></button>
             <button className="topbar-btn fullscreen-btn" onClick={async () => setIsFullscreen(await window.herald.toggleFullscreen())} title={isFullscreen ? 'Leave full screen (F11 or Esc)' : 'Enter full screen (F11)'}>⛶ <span>{isFullscreen ? 'Window' : 'Full screen'}</span></button>
             <button className="topbar-btn" onClick={openSettings} title="Settings">⚙</button>
@@ -862,7 +867,7 @@ function App() {
           <button className="danger-action" onClick={() => contextAction('delete')}>♲ Send to the Lost &amp; Found</button>
         </div>
       </Modal>}
-      <div className={modal === 'apollo' ? 'apollo-overlay' : 'apollo-overlay is-hidden'} onMouseDown={e => e.target === e.currentTarget && setModal(null)}><ApolloStand tracks={apolloTracks} onAddTracks={addApolloTracks} onRemoveTrack={removeApolloTrack} onClose={() => setModal(null)} /></div>
+      <div className={modal === 'apollo' ? 'apollo-overlay' : 'apollo-overlay is-hidden'} onMouseDown={e => e.target === e.currentTarget && setModal(null)}><ApolloStand tracks={apolloTracks} onAddTracks={addApolloTracks} onRemoveTrack={removeApolloTrack} onClose={() => setModal(null)} onExposeControls={exposeApolloToggle} onPlaybackState={updateApolloPlayback} /></div>
       {modal === 'settings' && <Modal title="Shape your scriptorium" subtitle="Your library is yours. Choose where it lives and how its pages feel." onClose={() => setModal(null)} footer={<><button className="ghost-btn" onClick={() => setModal(null)}>Cancel</button><button className="primary-btn" onClick={saveSettings}>Save settings</button></>}>
         <div className="settings-section"><div className="settings-heading">THE ATMOSPHERE</div><div className="theme-grid">{THEMES.map(theme => <button key={theme.id} className={`theme-option ${settingsDraft.theme === theme.id ? 'chosen' : ''}`} onClick={() => setSettingsDraft({ ...settingsDraft, theme: theme.id })}><span style={{ background: theme.swatch }} /><small>{theme.label}</small></button>)}</div></div>
         <div className="settings-grid">
