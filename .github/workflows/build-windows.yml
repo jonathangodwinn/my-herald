@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: my-herald-windows-${{ github.ref }}
+  group: my-herald-windows-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
