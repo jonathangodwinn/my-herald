@@ -7,6 +7,7 @@ My Herald is an Electron desktop writing studio with a cozy mythic library inter
 ## What is in this first desktop build
 
 - Projects, nested subprojects and nested folders. Every folder opens into its own contents view; documents inside it open in the manuscript editor.
+- A maximized Windows workspace with a Hermes-inspired loading screen, a focused writing room and language drawn from roads, messages and waystations.
 - Separate independent-writing shelves for poetry, short stories, fragments, journaling and research.
 - Word-style editing: font family and size, bold, italic, underline, strike-through, font colour, highlighting, headings, text alignment, lists, block quotes, images, tables, hyperlinks, manual page breaks, horizontal rules, undo/redo, and find/replace.
 - A4, Letter and A5 writing surfaces, with editable margins, zoom and line spacing. **New page** inserts a page break inside the open manuscript (also `Ctrl+Enter`), so the next page stays part of the same `.docx` file. Manual page breaks are carried into Word export and printing. The editor currently uses one continuous editing surface with visible page-break markers; automatic Word-style repagination into separate on-screen sheets is not yet implemented.
