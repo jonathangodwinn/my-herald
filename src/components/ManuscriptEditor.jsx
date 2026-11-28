@@ -36,8 +36,14 @@ const PageBreak = Node.create({
     return ['div', {
       'data-herald-page-break': 'true',
       class: 'herald-page-break page-break',
+      'aria-label': 'A new page begins here',
       style: 'page-break-after: always; break-after: page;'
     }];
+  },
+  addKeyboardShortcuts() {
+    return {
+      'Mod-Enter': () => this.editor.commands.insertContent({ type: 'pageBreak' })
+    };
   }
 });
 
@@ -104,7 +110,7 @@ export default function ManuscriptEditor({
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       Image.configure({ inline: false, allowBase64: true }),
       TableKit.configure({ table: { resizable: true } }),
-      Placeholder.configure({ placeholder: 'Let the first sentence find its way onto the page…' }),
+      Placeholder.configure({ placeholder: 'Send the first words on their way…' }),
       PageBreak
     ],
     content: initialContent,
@@ -274,12 +280,13 @@ export default function ManuscriptEditor({
     <div className="document-workspace">
       <div className="document-toolbar-wrap">
         <div className="document-topline">
-          <div className="doc-crumb">MY HERALD <span>✦</span> {doc.docType || 'MANUSCRIPT'}</div>
-          <div className="doc-save-indicator"><span className={`save-led ${saveStatus === 'saving' ? 'saving' : saveStatus === 'error' ? 'error' : ''}`} />{saveStatus === 'saving' ? 'Saving to your library…' : saveStatus === 'protected' ? 'Recovery copy safe · Word file updating' : saveStatus === 'error' ? 'Save needs attention' : 'Word file saved locally'}</div>
+          <div className="doc-crumb">THE SCRIPTORIUM <span>☿</span> {doc.docType || 'MANUSCRIPT'}</div>
+          <div className="doc-save-indicator"><span className={`save-led ${saveStatus === 'saving' ? 'saving' : saveStatus === 'error' ? 'error' : ''}`} />{saveStatus === 'saving' ? 'Inscribing your words…' : saveStatus === 'protected' ? 'A recovery copy is safe · Word file updating' : saveStatus === 'error' ? 'Save needs attention' : 'Inscribed safely on this device'}</div>
         </div>
         <div className="doc-title-row">
           <input className="document-title-input" value={titleValue} onChange={e => setTitleValue(e.target.value)} onBlur={() => onRename(titleValue)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} aria-label="Document title" />
           <div className="doc-actions">
+            <button className="new-sheet-action" onClick={insertPageBreak} title="Start a new page in this manuscript (Ctrl+Enter)">＋ New page</button>
             <button className={`subtle-action star-action ${starred ? 'starred' : ''}`} onClick={onToggleStar} title={starred ? 'Remove from starred' : 'Star this writing'}>{starred ? '★ Starred' : '☆ Star'}</button>
             <button className="subtle-action" onClick={onSaveNow} title="Save now">↧ Save</button>
             <button className="subtle-action" onClick={onSnapshots} title="Version history">◷ History</button>
@@ -323,7 +330,7 @@ export default function ManuscriptEditor({
               <ToolButton title="Insert image" onClick={insertImage}>▧</ToolButton>
               <ToolButton title="Insert table" onClick={insertTable}>▦</ToolButton>
               <ToolButton title="Insert hyperlink" onClick={insertLink}>↗</ToolButton>
-              <ToolButton title="Insert page break" onClick={insertPageBreak}>▤↵</ToolButton>
+              <ToolButton title="New page (Ctrl+Enter)" onClick={insertPageBreak}>▤↵</ToolButton>
               <ToolButton title="Horizontal rule" onClick={() => editor.chain().focus().setHorizontalRule().run()}>―</ToolButton>
             </div>
           </div>
@@ -358,7 +365,7 @@ export default function ManuscriptEditor({
         }}>
           <div className="paper-watermark">✧</div>
           <EditorContent editor={editor} />
-          <div className="paper-bottom-rule"><span>MY HERALD</span><span>✦</span><span>PRIVATE MANUSCRIPT</span></div>
+          <div className="paper-bottom-rule"><span>MY HERALD</span><span>✦</span><span>THE HERALD'S RECORD</span></div>
         </div>
       </div>
       <div className="editor-statusbar"><span>{wordCount.toLocaleString()} words</span><span>{(editor.getText() || '').length.toLocaleString()} characters</span><span>English · Spellcheck enabled</span><span>Page size: {preferences.pageSize || 'A4'}</span></div>
