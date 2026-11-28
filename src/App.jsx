@@ -210,7 +210,8 @@ function App() {
         relativePath: activeDoc.relativePath,
         title: activeDoc.title,
         project: activeDoc.relativePath.split('/').slice(0, -1).join(' / '),
-        wordCount: activeDoc.wordCount || 0
+        wordCount: activeDoc.wordCount || 0,
+        pages: activeDoc.pageCount || 1
       }).catch(() => {});
     } else {
       window.herald.discordUpdate({ active: false }).catch(() => {});
@@ -259,7 +260,8 @@ function App() {
         tiptapJson: contentJson || null,
         meta: result.meta || {},
         starred: Boolean(result.meta?.starred),
-        wordCount: result.meta?.wordCount || node.wordCount || 0
+        wordCount: result.meta?.wordCount || node.wordCount || 0,
+        pageCount: pageCountFromJson(contentJson)
       };
       activeDocRef.current = doc;
       latestPayload.current = null;
