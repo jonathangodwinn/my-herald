@@ -656,3 +656,5 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
 .auditorium-source.active>button:first-child { color:#f2d59c; }
 .auditorium-source .source-remove { border:0; padding:7px 10px; color:#9b8767; background:transparent; cursor:pointer; }
 .auditorium-source .source-remove:hover { color:#e9a69a; }
+
+.apollo-overlay.is-hidden { display:none; }
