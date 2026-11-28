@@ -93,6 +93,7 @@ function App() {
   const [tree, setTree] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [appVersion, setAppVersion] = useState('0.6.0');
   const [libraryRoot, setLibraryRoot] = useState('');
   const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '' });
   const [activeFolder, setActiveFolder] = useState(null);
@@ -139,6 +140,7 @@ function App() {
     let splashTimer;
     const removeFullscreenListener = window.herald.onFullscreenChanged(setIsFullscreen);
     window.herald.getFullscreen().then(setIsFullscreen).catch(() => {});
+    window.herald.getAppVersion().then(setAppVersion).catch(() => {});
     refreshTree()
       .catch(error => showToast(`Could not load library: ${error.message}`))
       .finally(() => { splashTimer = window.setTimeout(() => setIsLoading(false), 520); });
@@ -521,6 +523,12 @@ function App() {
     setModal(null);
     showToast('Your writing room has been updated.');
   };
+  const updateLayoutPreferences = async (updates) => {
+    const result = await window.herald.savePreferences({ ...preferences, ...updates });
+    setPreferences(result);
+    showToast('The parchment settings have been inscribed.');
+    return result;
+  };
   const chooseLibrary = async () => {
     if (activeDoc && !(await flushPending())) { showToast('Save the open page before changing the library location.'); return; }
     const result = await window.herald.chooseLibrary();
@@ -664,7 +672,7 @@ function App() {
           <button className={`nav-item ${view === 'starred' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('starred'); setActiveDoc(null); setActiveFolder(null); }}><span>★</span>Waymarks</button>
           <div className="nav-label nav-label-action"><span>YOUR LIBRARY</span><button onClick={newProject} title="New project">＋</button></div>
           <div className="tree-root">
-            {tree.map(node => <TreeBranch key={node.relativePath} node={node} activePath={activeFolder?.relativePath || activeDoc?.relativePath} expanded={expanded} onToggle={toggleExpand} onOpen={openNode} onContext={handleContext} />)}
+            {tree.map(node => <TreeBranch key={node.relativePath} node={node} activePath={activeDoc?.relativePath || activeFolder?.relativePath} expanded={expanded} onToggle={toggleExpand} onOpen={openNode} onContext={handleContext} />)}
           </div>
           <div className="nav-label nav-label-action"><span>HERMES' WAYSTATIONS</span></div>
           <button className="nav-item" onClick={async () => { if (activeDoc && !(await flushPending())) return; setSearch(''); setView('search'); setActiveDoc(null); }}><span>✧</span>All writings <small>{allDocs.length}</small></button>
@@ -674,6 +682,7 @@ function App() {
           <div className="library-location"><span className="status-led" /><div><small>YOUR LIBRARY</small><span>{libraryRoot.split(/[\\/]/).slice(-2).join('/')}</span></div><button onClick={() => window.herald.openLibrary()} title="Open library folder">↗</button></div>
           <button className="nav-item settings-link" onClick={openSettings}><span>⚙</span>Settings & appearance</button>
           <div className="discord-status"><span className="discord-led" /><span>Discord presence</span><small>{preferences.discordClientId ? 'CONFIGURED' : 'NOT CONNECTED'}</small></div>
+          <div className="sidebar-version">MY HERALD <span>v{appVersion}</span> · THE HERALD'S EDITION</div>
         </div>
       </aside>
       {!sidebarOpen && <button className="reopen-sidebar" onClick={() => setSidebarOpen(true)}>☰</button>}
@@ -707,6 +716,7 @@ function App() {
             starred={activeDoc.starred}
             onToggleStar={toggleDocumentStar}
             onDelete={deleteActiveDocument}
+            onLayoutChange={updateLayoutPreferences}
           />}
         </div>
       </main>
@@ -755,6 +765,7 @@ function App() {
           <label className="field-label">MARGINS<select value={settingsDraft.margins} onChange={e => setSettingsDraft({ ...settingsDraft, margins: e.target.value })}><option value="standard">Standard</option><option value="wide">Wide</option></select></label>
           <label className="field-label">EDITOR ZOOM<select value={settingsDraft.zoom} onChange={e => setSettingsDraft({ ...settingsDraft, zoom: Number(e.target.value) })}>{[80,90,100,110,125,150].map(size => <option key={size} value={size}>{size}%</option>)}</select></label>
         </div>
+        <div className="settings-section"><div className="settings-heading">EDITION & BUILD</div><div className="build-version-row"><strong>My Herald</strong><span>Version {appVersion}</span><small>Messenger of words &amp; worlds · Windows desktop edition</small></div></div>
         <div className="settings-section"><div className="settings-heading">YOUR LIBRARY LOCATION</div><div className="path-setting"><span>▱</span><div><strong>{libraryRoot}</strong><small>Actual .docx files and project folders are stored here.</small></div><button onClick={chooseLibrary}>Change</button></div><div className="modal-note">For Google Drive backup, choose a folder inside a mirrored Google Drive location. Keep it available offline.</div></div>
         <div className="settings-section"><div className="settings-heading">DISCORD RICH PRESENCE</div><label className="field-label">DISCORD APPLICATION ID<input value={settingsDraft.discordClientId || ''} onChange={e => setSettingsDraft({ ...settingsDraft, discordClientId: e.target.value })} placeholder="Paste your Discord Application ID" /></label><div className="modal-note">Discord takes the “Playing …” title from your Developer Portal application name. Rename that application to “Bleeding onto the parchment”, upload the My Herald emblem as its app icon, and add a Rich Presence large image asset named “herald”. Keep Discord running on this computer.</div></div>
       </Modal>}

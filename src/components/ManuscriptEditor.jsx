@@ -80,13 +80,16 @@ export default function ManuscriptEditor({
   onFontChange,
   starred = false,
   onToggleStar,
-  onDelete
+  onDelete,
+  onLayoutChange
 }) {
   const [titleValue, setTitleValue] = useState(doc.title || 'Untitled writing');
   const [findValue, setFindValue] = useState('');
   const [replaceValue, setReplaceValue] = useState('');
   const [showFind, setShowFind] = useState(false);
   const [showLayout, setShowLayout] = useState(false);
+  const [activeTab, setActiveTab] = useState('quill');
+  const [findStatus, setFindStatus] = useState('');
   const [font, setFont] = useState(doc.meta?.font || preferences.defaultFont || 'Segoe Script');
   const [fontSize, setFontSize] = useState(String(preferences.fontSize || 12));
   const [wordCount, setWordCount] = useState(doc.meta?.wordCount || 0);
@@ -178,80 +181,117 @@ export default function ManuscriptEditor({
     let style = document.getElementById(styleId);
     if (!style) { style = document.createElement('style'); style.id = styleId; document.head.appendChild(style); }
     const size = ['A4', 'A5', 'Letter'].includes(preferences.pageSize) ? preferences.pageSize : 'A4';
+    const orientation = preferences.orientation === 'landscape' ? 'landscape' : 'portrait';
     const margin = preferences.margins === 'wide' ? '35mm 30mm' : '25mm 20mm';
-    style.textContent = `@media print { @page { size: ${size}; margin: ${margin}; } }`;
+    style.textContent = `@media print { @page { size: ${size} ${orientation}; margin: ${margin}; } }`;
     return () => { if (style?.parentNode) style.parentNode.removeChild(style); };
   }, [preferences.pageSize, preferences.margins]);
 
   function countWords(text) {
     return (String(text || '').trim().match(/\S+/g) || []).length;
   }
-  function runFind(direction = 1) {
-    if (!editor || !findValue) return;
-    const text = editor.getText();
-    const from = direction > 0 ? Math.max(0, lastFindIndex.current + findValue.length) : Math.max(0, lastFindIndex.current - 1);
-    let index = direction > 0 ? text.toLowerCase().indexOf(findValue.toLowerCase(), from) : text.toLowerCase().lastIndexOf(findValue.toLowerCase(), from);
-    if (index < 0) index = direction > 0 ? text.toLowerCase().indexOf(findValue.toLowerCase()) : text.toLowerCase().lastIndexOf(findValue.toLowerCase());
-    if (index < 0) return;
-    // Tiptap positions include a small offset for the document and block boundaries.
-    const docText = [];
-    let pos = 0;
-    editor.state.doc.descendants((node, position) => {
-      if (node.isText) {
-        docText.push({ text: node.text, from: position, to: position + node.nodeSize });
-        pos += node.text.length;
-      }
+  function collectFindMatches() {
+    if (!editor || !findValue) return [];
+    const needle = findValue.toLocaleLowerCase();
+    const blocks = [];
+    let globalOffset = 0;
+    editor.state.doc.descendants((block, blockPosition) => {
+      if (!block.isTextblock) return true;
+      let text = '';
+      const spans = [];
+      block.descendants((child, childOffset) => {
+        const from = blockPosition + 1 + childOffset;
+        if (child.isText) {
+          const start = text.length;
+          text += child.text;
+          spans.push({ start, end: text.length, from, to: from + child.nodeSize });
+        } else if (child.type.name === 'hardBreak') {
+          const start = text.length;
+          text += '\\n';
+          spans.push({ start, end: text.length, from, to: from + child.nodeSize });
+        } else if (child.isInline && child.isAtom) {
+          const start = text.length;
+          text += '\\uFFFC';
+          spans.push({ start, end: text.length, from, to: from + child.nodeSize });
+        }
+      });
+      blocks.push({ text, spans, globalOffset });
+      globalOffset += text.length + 1;
+      return true;
     });
-    let remaining = index;
-    let start = null;
-    let end = null;
-    for (const segment of docText) {
-      if (remaining >= segment.text.length) { remaining -= segment.text.length; continue; }
-      start = segment.from + remaining;
-      let left = findValue.length;
-      let cursor = start;
-      for (const next of docText.slice(docText.indexOf(segment))) {
-        const offset = next === segment ? remaining : 0;
-        const available = next.text.length - offset;
-        const take = Math.min(left, available);
-        cursor += take;
-        left -= take;
-        if (!left) break;
-        cursor += 1; // block boundary
+    const matches = [];
+    for (const block of blocks) {
+      const haystack = block.text.toLocaleLowerCase();
+      let cursor = 0;
+      while (cursor <= haystack.length - needle.length) {
+        const index = haystack.indexOf(needle, cursor);
+        if (index < 0) break;
+        const endIndex = index + needle.length;
+        const positionAt = (offset, isEnd) => {
+          for (const span of block.spans) {
+            if (isEnd && offset > span.start && offset <= span.end) return span.from + (offset - span.start);
+            if (!isEnd && offset >= span.start && offset < span.end) return span.from + (offset - span.start);
+          }
+          return null;
+        };
+        const from = positionAt(index, false);
+        const to = positionAt(endIndex, true);
+        if (from !== null && to !== null && to > from) matches.push({ from, to, globalIndex: block.globalOffset + index });
+        cursor = index + Math.max(needle.length, 1);
       }
-      end = cursor;
-      break;
     }
-    if (start != null && end != null) {
-      editor.commands.setTextSelection({ from: start, to: end });
-      editor.commands.scrollIntoView();
-      lastFindIndex.current = index;
-    }
+    return matches.sort((a, b) => a.globalIndex - b.globalIndex);
   }
+
+  function runFind(direction = 1) {
+    if (!editor || !findValue) { setFindStatus('Enter a word or phrase to search this manuscript.'); return; }
+    const matches = collectFindMatches();
+    if (!matches.length) { setFindStatus('No matches found in this manuscript.'); return; }
+    const current = lastFindIndex.current;
+    const match = direction > 0
+      ? (matches.find(item => item.globalIndex > current) || matches[0])
+      : ([...matches].reverse().find(item => item.globalIndex < current) || matches[matches.length - 1]);
+    const matchNumber = matches.findIndex(item => item.globalIndex === match.globalIndex) + 1;
+    editor.chain().focus().setTextSelection({ from: match.from, to: match.to }).scrollIntoView().run();
+    lastFindIndex.current = match.globalIndex;
+    setFindStatus('Occurrence ' + matchNumber + ' of ' + matches.length);
+  }
+
   function replaceCurrent() {
-    if (!editor || !findValue) return;
-    const { from, to } = editor.state.selection;
-    const selected = editor.state.doc.textBetween(from, to, '\n');
-    if (selected.toLowerCase() === findValue.toLowerCase()) {
-      editor.chain().focus().insertContent(replaceValue).run();
-      runFind(1);
+    if (!editor || !findValue) { setFindStatus('Enter a word or phrase before replacing.'); return; }
+    const selection = editor.state.selection;
+    const selected = editor.state.doc.textBetween(selection.from, selection.to, '\\n');
+    if (selected.toLocaleLowerCase() !== findValue.toLocaleLowerCase()) {
+      setFindStatus('Choose a matching occurrence first, then Replace.');
+      return;
     }
+    editor.chain().focus().insertContent(replaceValue).run();
+    setFindStatus('Occurrence replaced. Finding the next match…');
+    runFind(1);
   }
+
   function replaceAll() {
-    if (!editor || !findValue) return;
-    const html = editor.getHTML();
-    // Replacement is intentionally text-only and does not rewrite HTML tags or attributes.
-    const container = document.createElement('div');
-    container.innerHTML = html;
-    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
-    const nodes = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode);
-    for (const node of nodes) {
-      node.nodeValue = node.nodeValue.replace(new RegExp(escapeRegex(findValue), 'gi'), replaceValue);
-    }
-    editor.commands.setContent(container.innerHTML);
+    if (!editor || !findValue) { setFindStatus('Enter a word or phrase before replacing.'); return; }
+    const matches = collectFindMatches();
+    if (!matches.length) { setFindStatus('No matches found. Nothing was changed.'); return; }
+    const chain = editor.chain().focus();
+    [...matches].reverse().forEach(match => chain.insertContentAt({ from: match.from, to: match.to }, replaceValue));
+    chain.run();
+    lastFindIndex.current = -1;
+    setFindStatus(matches.length + ' occurrence' + (matches.length === 1 ? '' : 's') + ' replaced.');
   }
-  function escapeRegex(value) { return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  function activateTab(tab) {
+    const next = activeTab === tab && tab !== 'quill' ? 'quill' : tab;
+    setActiveTab(next);
+    setShowLayout(next === 'layout');
+    setShowFind(next === 'find');
+  }
+
+  async function changeLayout(update) {
+    try { await onLayoutChange?.(update); }
+    catch (error) { setFindStatus('Page settings could not be saved: ' + error.message); }
+  }
 
   async function insertImage() {
     const dataUrl = await window.herald.chooseImage();
@@ -283,6 +323,10 @@ export default function ManuscriptEditor({
     if (editor) editor.chain().focus().setMark('textStyle', { fontSize: `${nextSize}pt` }).run();
   }
 
+  const paperDimensions = { A4: [794, 1123], Letter: [816, 1056], A5: [559, 794] }[preferences.pageSize] || [794, 1123];
+  const paperWidth = preferences.orientation === 'landscape' ? paperDimensions[1] : paperDimensions[0];
+  const paperHeight = preferences.orientation === 'landscape' ? paperDimensions[0] : paperDimensions[1];
+
   if (!editor) return <div className="editor-loading">Preparing the manuscript…</div>;
 
   return (
@@ -295,15 +339,19 @@ export default function ManuscriptEditor({
         <div className="doc-title-row">
           <input className="document-title-input" value={titleValue} onChange={e => setTitleValue(e.target.value)} onBlur={() => onRename(titleValue)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} aria-label="Document title" />
           <div className="doc-actions">
-            <button className="new-sheet-action" onClick={insertPageBreak} title="Start a new page in this manuscript (Ctrl+Enter)">＋ New page</button>
-            <button className={`subtle-action star-action ${starred ? 'starred' : ''}`} onClick={onToggleStar} title={starred ? 'Remove from starred' : 'Star this writing'}>{starred ? '★ Starred' : '☆ Star'}</button>
-            <button className="subtle-action" onClick={onSaveNow} title="Save now">↧ Save</button>
-            <button className="subtle-action" onClick={onSnapshots} title="Version history">◷ History</button>
-            <button className="subtle-action" onClick={onExport} title="Export a Word copy">⇧ Export copy</button>
-            <button className="subtle-action danger-action" onClick={onDelete} title="Move this manuscript to the Lost & Found">♲ Remove</button>
+            <button className="new-sheet-action" onClick={insertPageBreak} title="Insert a page break in this manuscript (Ctrl+Enter)">＋ Turn page</button>
+            <button className={`subtle-action star-action ${starred ? 'starred' : ''}`} onClick={onToggleStar} title={starred ? 'Remove this waymark' : 'Mark this writing'}>{starred ? '★ Marked' : '☆ Mark'}</button>
+            <button className="subtle-action" onClick={onSaveNow} title="Save this manuscript now">↧ Inscribe</button>
+            <button className="subtle-action" onClick={onSnapshots} title="Open the chronicle of earlier versions">◷ Chronicle</button>
+            <button className="subtle-action" onClick={onExport} title="Send a Word copy to another destination">⇧ Send to Word</button>
+            <button className="subtle-action danger-action" onClick={onDelete} title="Move this manuscript to the Lost & Found">♲ Send away</button>
           </div>
         </div>
-        <div className="ribbon-tabs"><span className="ribbon-tab active">Home</span><span className="ribbon-tab" onClick={() => setShowLayout(v => !v)}>Layout</span><span className="ribbon-tab" onClick={() => setShowFind(v => !v)}>Find & replace</span></div>
+        <div className="ribbon-tabs" role="tablist" aria-label="Manuscript tools">
+          <button type="button" role="tab" aria-selected={activeTab === 'quill'} className={`ribbon-tab ${activeTab === 'quill' ? 'active' : ''}`} onClick={() => activateTab('quill')}>The Quill</button>
+          <button type="button" role="tab" aria-selected={activeTab === 'layout'} className={`ribbon-tab ${activeTab === 'layout' ? 'active' : ''}`} onClick={() => activateTab('layout')}>Parchment &amp; Page</button>
+          <button type="button" role="tab" aria-selected={activeTab === 'find'} className={`ribbon-tab ${activeTab === 'find' ? 'active' : ''}`} onClick={() => activateTab('find')}>Seek &amp; Rewrite</button>
+        </div>
         <div className="ribbon">
           <div className="ribbon-group font-group">
             <select className="ribbon-select font-select" value={font} onChange={e => applyFont(e.target.value)} aria-label="Font family">
@@ -352,14 +400,18 @@ export default function ManuscriptEditor({
             </div>
           </div>
         </div>
-        {showFind && <div className="findbar">
-          <input placeholder="Find words…" value={findValue} onChange={e => { setFindValue(e.target.value); lastFindIndex.current = -1; }} onKeyDown={e => e.key === 'Enter' && runFind(1)} />
-          <input placeholder="Replace with…" value={replaceValue} onChange={e => setReplaceValue(e.target.value)} />
-          <button onClick={() => runFind(1)}>Next</button><button onClick={() => runFind(-1)}>Previous</button><button onClick={replaceCurrent}>Replace</button><button onClick={replaceAll}>Replace all</button>
+        {showFind && <div className="findbar search-panel" role="tabpanel">
+          <label className="panel-field search-term"><span>SEEK THE MANUSCRIPT</span><input autoComplete="off" placeholder="A word, a name, a phrase…" value={findValue} onChange={e => { setFindValue(e.target.value); lastFindIndex.current = -1; setFindStatus(''); }} onKeyDown={e => e.key === 'Enter' && runFind(1)} /></label>
+          <label className="panel-field"><span>REWRITE AS</span><input placeholder="Replacement text…" value={replaceValue} onChange={e => setReplaceValue(e.target.value)} onKeyDown={e => e.key === 'Enter' && replaceCurrent()} /></label>
+          <div className="search-actions"><button onClick={() => runFind(-1)}>Previous</button><button onClick={() => runFind(1)}>Next</button><button onClick={replaceCurrent}>Replace</button><button className="primary-btn compact" onClick={replaceAll}>Replace all</button></div>
+          <span className="find-status" aria-live="polite">{findStatus || 'Search follows the manuscript paragraph by paragraph.'}</span>
         </div>}
-        {showLayout && <div className="findbar layoutbar">
-          <span>Paper: {preferences.pageSize || 'A4'}</span><span>Margins: {preferences.margins || 'Standard'}</span><span>Print layout uses your page settings.</span>
-          <button onClick={() => window.print()}>Print / PDF</button>
+        {showLayout && <div className="layout-panel" role="tabpanel">
+          <label className="panel-field"><span>FOLIO SIZE</span><select value={preferences.pageSize || 'A4'} onChange={e => changeLayout({ pageSize: e.target.value })}><option value="A4">A4 · Standard manuscript</option><option value="Letter">US Letter</option><option value="A5">A5 · Pocket folio</option></select></label>
+          <label className="panel-field"><span>ORIENTATION</span><select value={preferences.orientation || 'portrait'} onChange={e => changeLayout({ orientation: e.target.value })}><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+          <label className="panel-field"><span>MARGINS</span><select value={preferences.margins || 'standard'} onChange={e => changeLayout({ margins: e.target.value })}><option value="standard">Standard margins</option><option value="wide">Wide margins</option></select></label>
+          <label className="panel-field"><span>LINE SPACING</span><select value={preferences.lineSpacing || 1.55} onChange={e => changeLayout({ lineSpacing: Number(e.target.value) })}>{[1.25,1.4,1.5,1.55,1.65,1.8,2].map(value => <option key={value} value={value}>{value} ×</option>)}</select></label>
+          <div className="layout-actions"><span>These settings follow the manuscript into Word export and print.</span><button onClick={() => window.print()}>Print / PDF</button></div>
         </div>}
       </div>
       <div className="paper-stage">
@@ -367,15 +419,15 @@ export default function ManuscriptEditor({
           '--paper-font': `'${font}', 'Segoe Script', 'Monotype Corsiva', Georgia, cursive`,
           '--paper-size': `${fontSize}pt`,
           '--paper-line': preferences.lineSpacing || 1.55,
-          '--paper-page-width': preferences.pageSize === 'Letter' ? '816px' : preferences.pageSize === 'A5' ? '559px' : '794px',
-          '--paper-page-height': preferences.pageSize === 'Letter' ? '1056px' : preferences.pageSize === 'A5' ? '794px' : '1123px',
+          '--paper-page-width': `${paperWidth}px`,
+          '--paper-page-height': `${paperHeight}px`,
           '--paper-padding-x': preferences.margins === 'wide' ? '104px' : preferences.pageSize === 'A5' ? '54px' : '82px',
           '--paper-padding-top': preferences.margins === 'wide' ? '104px' : '88px',
           '--paper-padding-bottom': preferences.margins === 'wide' ? '94px' : '78px'
         }}>
-          <div className="paper-watermark">✧</div>
+          <div className="paper-watermark">☿</div>
           <EditorContent editor={editor} />
-          <div className="paper-bottom-rule"><span>MY HERALD</span><span>✦</span><span>THE HERALD'S RECORD</span></div>
+          <div className="paper-bottom-rule"><span>MY HERALD</span><span>☿</span><span>A LEAF OF THE SCRIPTORIUM</span></div>
         </div>
       </div>
       <div className="editor-statusbar"><span>{wordCount.toLocaleString()} words</span><span>{(editor.getText() || '').length.toLocaleString()} characters</span><span>English · Spellcheck enabled</span><span>Page size: {preferences.pageSize || 'A4'}</span></div>

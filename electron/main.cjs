@@ -406,6 +406,7 @@ ipcMain.handle('herald:toggle-fullscreen', async () => {
   mainWindow.setFullScreen(next);
   return next;
 });
+ipcMain.handle('herald:get-app-version', async () => app.getVersion());
 ipcMain.handle('herald:get-startup', async () => {
   const root = await ensureLibrary();
   const tree = await scanDirectory('');

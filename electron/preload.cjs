@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 // Narrow, explicit API surface. The renderer never receives Node or filesystem access.
 contextBridge.exposeInMainWorld('herald', {
   getStartup: () => ipcRenderer.invoke('herald:get-startup'),
+  getAppVersion: () => ipcRenderer.invoke('herald:get-app-version'),
   chooseLibrary: () => ipcRenderer.invoke('herald:choose-library'),
   openLibrary: () => ipcRenderer.invoke('herald:open-library'),
   revealItem: (relativePath) => ipcRenderer.invoke('herald:reveal-item', relativePath),
