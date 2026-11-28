@@ -620,3 +620,28 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
   76% { opacity:.9; transform:perspective(1600px) rotateY(-82deg) translateX(-5%); }
   100% { opacity:0; transform:perspective(1600px) rotateY(-104deg) translateX(-8%); }
 }
+
+@media (max-height:760px) {
+  .document-topline { min-height:23px; padding:3px 14px 0; }
+  .doc-title-row { padding:5px 14px 6px; gap:8px; }
+  .document-title-input { font-size:21px; }
+  .doc-actions { gap:3px; }
+  .subtle-action,.new-sheet-action { padding:5px 7px; font-size:8px; }
+  .ribbon-tabs { min-height:30px; }
+  .ribbon-tab { padding:6px 11px; font-size:11px; }
+  .ribbon { padding:7px 10px; gap:8px; }
+  .ribbon-group { padding:0 7px; }
+  .ribbon-row { gap:2px; }
+  .ribbon-btn { min-width:25px; height:27px; padding:3px 5px; }
+  .ribbon-select { height:28px; }
+  .paper-stage { padding-top:16px; }
+  .layout-panel,.findbar { padding:8px 12px; gap:8px; }
+}
+@media (max-width:1120px) {
+  .doc-title-row { flex-wrap:wrap; }
+  .doc-actions { flex-wrap:wrap; justify-content:flex-end; }
+  .document-title-input { flex-basis:100%; }
+  .ribbon { flex-wrap:wrap; }
+  .ribbon-group { min-width:0; }
+  .paper-surface { --paper-padding-x:48px !important; }
+}
