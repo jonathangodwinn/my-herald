@@ -16,6 +16,14 @@ contextBridge.exposeInMainWorld('herald', {
   trashItem: (relativePath) => ipcRenderer.invoke('herald:trash-item', relativePath),
   listTrash: () => ipcRenderer.invoke('herald:list-trash'),
   restoreTrash: (payload) => ipcRenderer.invoke('herald:restore-trash', payload),
+  purgeTrash: (payload) => ipcRenderer.invoke('herald:purge-trash', payload),
+  getFullscreen: () => ipcRenderer.invoke('herald:get-fullscreen'),
+  toggleFullscreen: () => ipcRenderer.invoke('herald:toggle-fullscreen'),
+  onFullscreenChanged: (callback) => {
+    const listener = (_event, value) => callback(Boolean(value));
+    ipcRenderer.on('herald:fullscreen-changed', listener);
+    return () => ipcRenderer.removeListener('herald:fullscreen-changed', listener);
+  },
   importDocx: (parentRelative) => ipcRenderer.invoke('herald:import-docx', parentRelative),
   exportCopy: (payload) => ipcRenderer.invoke('herald:export-copy', payload),
   listSnapshots: (relativePath) => ipcRenderer.invoke('herald:list-snapshots', relativePath),
