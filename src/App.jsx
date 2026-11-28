@@ -114,6 +114,7 @@ function App() {
   const draftTimer = useRef(null);
   const latestPayload = useRef(null);
   const saveInFlightRef = useRef(null);
+  const savePayloadRef = useRef(null);
   const activeDocRef = useRef(null);
   const closeListenerRef = useRef(null);
   const toastTimer = useRef(null);
@@ -153,7 +154,7 @@ function App() {
       const payload = latestPayload.current;
       try {
         if (payload) {
-          const saved = await savePayload(payload, true);
+          const saved = savePayloadRef.current ? await savePayloadRef.current(payload, true) : await window.herald.saveDocument(payload).then(() => true).catch(() => false);
           if (!saved) await window.herald.autosaveDraft(payload);
         } else if (saveInFlightRef.current) {
           await saveInFlightRef.current.promise;
@@ -176,7 +177,7 @@ function App() {
       if (splashTimer) window.clearTimeout(splashTimer);
       removeFullscreenListener?.();
     };
-  }, [refreshTree, showToast, savePayload]);
+  }, [refreshTree, showToast]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = preferences.theme || 'hearth';
@@ -291,6 +292,8 @@ function App() {
       if (saveInFlightRef.current?.promise === promise) saveInFlightRef.current = null;
     }
   }, [refreshTree, showToast, activeFolder]);
+
+  savePayloadRef.current = savePayload;
 
   const flushPending = useCallback(async () => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
