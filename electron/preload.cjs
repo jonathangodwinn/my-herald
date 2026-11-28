@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('herald', {
   chooseReaderFile: () => ipcRenderer.invoke('herald:choose-reader-file'),
   readSourceText: (filePath) => ipcRenderer.invoke('herald:read-source-text', filePath),
   readSourceBytes: (filePath) => ipcRenderer.invoke('herald:read-source-bytes', filePath),
+  authorizeReaderFile: (filePath) => ipcRenderer.invoke('herald:authorize-reader-file', filePath),
   confirmClose: () => ipcRenderer.invoke('herald:close-confirmed'),
   onCloseRequested: (callback) => {
     const listener = () => callback();
