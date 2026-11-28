@@ -22,6 +22,7 @@ const DEFAULT_PREFERENCES = {
   sidebarWidth: 286,
   discordClientId: '',
   apolloTracks: [],
+  auditoriumSources: [],
   orientation: 'portrait',
   libraryRoot: ''
 };
