@@ -1,8 +1,20 @@
 # My Herald — the writer’s sanctuary
 
-**Current desktop build: 0.5.0**
+**Development milestone: 0.7.0 · Apollo & the Auditorium**
 
 My Herald is an Electron desktop writing studio with a cozy mythic library interface, a Word-style rich-text editor, real local folders and `.docx` chapter files, recovery copies, version snapshots, and optional Discord Rich Presence.
+
+## 0.7.0 development milestone
+
+This branch adds:
+
+- **Apollo's Stand**: a local music station with a playlist for audio files you select. My Herald remembers file locations; it does not upload or duplicate your music.
+- **The Auditorium**: an in-app local reader for PDF, EPUB, TXT and Markdown sources. Selected books remain on your device.
+- A bespoke Apollo-and-lyre emblem, randomized decorative stars, gold hover states, compact controls for short/high-DPI work areas, and Ctrl+mouse-wheel zoom.
+- A page-turn command that moves to the end of the manuscript and creates a fresh, empty folio. Ctrl+Enter still inserts a break at the caret. The page-break styling no longer applies the same break twice.
+- Discord activity now includes the manuscript, project, folio count and word count. Discord's application heading and icon still need to be configured in the Discord Developer Portal; the activity title is not controlled by the Windows app name.
+
+This is a **feature branch**, not a 1.0 release. The manuscript editor remains a continuous rich-text surface with manual folio breaks, not a fully isolated one-page-at-a-time journal editor. The folio count reflects explicit page turns, not automatic word-wrap pagination. These are known design limits to resolve before calling the writing experience complete.
 
 ## What is in this first desktop build
 
