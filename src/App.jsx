@@ -614,6 +614,10 @@ function App() {
       showToast(chosen.length === 1 ? 'The book has found its place on the shelf.' : chosen.length + ' sources have been added to the Auditorium.');
     } catch (error) { showToast('The book could not be opened: ' + error.message); }
   };
+  const openAuditoriumSource = async file => {
+    try { await window.herald.authorizeReaderFile(file.path); setReaderFile(file); }
+    catch (error) { showToast(error.message); }
+  };
   const removeAuditoriumSource = async file => {
     const next = readerSources.filter(item => item.path !== file.path);
     setReaderSources(next);
@@ -798,7 +802,7 @@ function App() {
           {view === 'folder' && renderFolder()}
           {view === 'search' && renderSearch()}
           {view === 'starred' && renderStarred()}
-          {view === 'auditorium' && <Auditorium currentFile={readerFile} sources={readerSources} onOpenSource={setReaderFile} onRemoveSource={removeAuditoriumSource} onChooseFile={chooseAuditoriumFile} onClose={() => setView('home')} />}
+          {view === 'auditorium' && <Auditorium currentFile={readerFile} sources={readerSources} onOpenSource={openAuditoriumSource} onRemoveSource={removeAuditoriumSource} onChooseFile={chooseAuditoriumFile} onClose={() => setView('home')} />}
           {view === 'editor' && activeDoc && <ManuscriptEditor
             key={activeDoc.relativePath}
             doc={activeDoc}
