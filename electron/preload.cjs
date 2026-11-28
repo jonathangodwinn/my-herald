@@ -36,6 +36,7 @@ contextBridge.exposeInMainWorld('herald', {
   chooseAudioFiles: () => ipcRenderer.invoke('herald:choose-audio-files'),
   chooseReaderFile: () => ipcRenderer.invoke('herald:choose-reader-file'),
   readSourceText: (filePath) => ipcRenderer.invoke('herald:read-source-text', filePath),
+  readSourceBytes: (filePath) => ipcRenderer.invoke('herald:read-source-bytes', filePath),
   confirmClose: () => ipcRenderer.invoke('herald:close-confirmed'),
   onCloseRequested: (callback) => {
     const listener = () => callback();
