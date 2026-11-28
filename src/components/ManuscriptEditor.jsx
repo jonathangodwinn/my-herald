@@ -58,6 +58,7 @@ const FONT_OPTIONS = [
   ['Courier New', 'Courier New']
 ];
 const COLOR_OPTIONS = ['#34271f', '#6d332c', '#53634b', '#304e69', '#8d6a32', '#78648f', '#222222'];
+function countFolioBreaks(json) { let count = 0; const visit = node => { if (!node) return; if (node.type === 'pageBreak') count += 1; (node.content || []).forEach(visit); }; visit(json); return count + 1; }
 
 function ToolButton({ active, title, onClick, children, disabled = false }) {
   return (
@@ -92,6 +93,7 @@ export default function ManuscriptEditor({
   const [font, setFont] = useState(doc.meta?.font || preferences.defaultFont || 'Segoe Script');
   const [fontSize, setFontSize] = useState(String(preferences.fontSize || 12));
   const [wordCount, setWordCount] = useState(doc.meta?.wordCount || 0);
+  const [pageCount, setPageCount] = useState(countFolioBreaks(doc.tiptapJson));
   const [pageArrival, setPageArrival] = useState(false);
   const pageArrivalTimer = useRef(null);
   const lastFindIndex = useRef(-1);
@@ -129,6 +131,7 @@ export default function ManuscriptEditor({
       const json = instance.getJSON();
       const words = countWords(instance.getText());
       setWordCount(words);
+      setPageCount(countFolioBreaks(json));
       updateRefs.current.onChange({ html, tiptapJson: json, wordCount: words, font: updateRefs.current.font, lineSpacing: updateRefs.current.lineSpacing });
     }
   }, [doc.relativePath]);
@@ -147,8 +150,10 @@ export default function ManuscriptEditor({
       const content = doc.tiptapJson || doc.html || '<p></p>';
       editor.commands.setContent(content, { emitUpdate: false });
       setWordCount(countWords(editor.getText()));
+      setPageCount(countFolioBreaks(editor.getJSON()));
     } else {
       setWordCount(doc.meta?.wordCount || countWords(doc.html || ''));
+      setPageCount(countFolioBreaks(doc.tiptapJson));
     }
   }, [doc.relativePath, editor]);
 
@@ -454,7 +459,7 @@ export default function ManuscriptEditor({
           <div className="paper-bottom-rule"><span>MY HERALD</span><span>☿</span><span>A LEAF OF THE SCRIPTORIUM</span></div>
         </div>
       </div>
-      <div className="editor-statusbar"><span>{wordCount.toLocaleString()} words</span><span>{(editor.getText() || '').length.toLocaleString()} characters</span><span>English · Spellcheck enabled</span><span>Page size: {preferences.pageSize || 'A4'}</span></div>
+      <div className="editor-statusbar"><span>{wordCount.toLocaleString()} words</span><span>{(editor.getText() || '').length.toLocaleString()} characters</span><span>{pageCount} folio{pageCount === 1 ? '' : 's'}</span><span>Zoom: {preferences.zoom || 100}%</span><span>Page size: {preferences.pageSize || 'A4'}</span></div>
     </div>
   );
 }
