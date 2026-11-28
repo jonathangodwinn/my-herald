@@ -535,3 +535,76 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
 .closing-screen p { margin:8px 20px 0; color:#c4b695; font:italic 15px 'Cormorant Garamond',Georgia,serif; text-align:center; }
 .closing-progress { margin-top:25px; width:170px; height:2px; overflow:hidden; background:#a88a5633; }
 .closing-progress span { display:block; width:42%; height:100%; background:linear-gradient(90deg,transparent,#d0ae70,transparent); animation:splash-travel 1s ease-in-out infinite; }
+
+
+/* 0.7 · Apollo's Stand, the Auditorium, and a living constellation */
+.random-starfield { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+.random-starfield span { position:absolute; color:#d8b875; text-shadow:0 0 9px #d9b36a55; animation:herald-star-drift 7s ease-in-out infinite alternate; }
+@keyframes herald-star-drift { from { transform:translateY(0) rotate(0); } to { transform:translateY(-5px) rotate(18deg); } }
+.sidebar,.main-area { position:relative; z-index:1; }
+.tree-row:hover .tree-name, .tree-row:hover .tree-caret, .tree-row:hover .tree-more { color:#f2cd82; }
+.tree-row:hover .tree-name .icon-glyph { color:#f5d28d; filter:drop-shadow(0 0 4px #d5a54a66); }
+.nav-item:hover, .nav-item:focus-visible { color:#f4d28f; background:linear-gradient(90deg,#c39b5525,#c39b5509); border-color:#b28a4a66; box-shadow:inset 0 0 0 1px #d3ad6130,0 0 14px #c49a4a12; }
+.nav-item:hover > span { color:#f1c978; }
+.apollo-top-btn { border-color:#987544; }
+.apollo-nav > span { font-size:16px; }
+.apollo-overlay { position:fixed; inset:0; z-index:250; display:flex; align-items:center; justify-content:center; padding:24px; background:#080c09c9; backdrop-filter:blur(9px); }
+.apollo-panel { position:relative; width:min(590px,96vw); max-height:min(780px,92vh); overflow:auto; padding:28px; border:1px solid #a17e48; border-radius:18px; color:#e8d8b8; background:radial-gradient(ellipse at 82% 10%,#78613a25,transparent 40%),linear-gradient(145deg,#263229,#151c17); box-shadow:0 30px 100px #0009,inset 0 0 0 5px #d2ad5b08; }
+.apollo-heading { display:flex; align-items:center; gap:16px; padding-bottom:22px; border-bottom:1px solid #80623b77; }
+.apollo-heading small,.apollo-track-info small,.apollo-library>small { color:#c3a36a; letter-spacing:.18em; font-size:9px; }
+.apollo-heading h2 { margin:4px 0 0; font:500 32px 'Cormorant Garamond',Georgia,serif; }
+.apollo-heading p { margin:4px 0 0; color:#bba989; font:italic 13px 'Cormorant Garamond',Georgia,serif; }
+.apollo-heading .modal-close { margin-left:auto; position:static; }
+.apollo-emblem { width:64px; height:64px; flex:0 0 64px; display:grid; place-items:center; position:relative; border:1px solid #b89553; border-radius:50%; color:#dfbd78; background:radial-gradient(circle,#4a3c28,#18211a 70%); box-shadow:0 0 0 5px #b28a4b12; font-size:30px; }
+.apollo-emblem b { position:absolute; right:7px; top:1px; font-size:18px; }
+.apollo-now { display:flex; align-items:center; gap:18px; padding:24px 0 16px; }
+.apollo-vinyl { width:96px; height:96px; flex:0 0 96px; display:grid; place-items:center; border-radius:50%; background:repeating-radial-gradient(circle,#272b25 0 3px,#161a16 4px 6px); border:1px solid #a37c45; box-shadow:0 0 0 7px #b18a4b0d; color:#cba45e; font-size:27px; }
+.apollo-track-info { min-width:0; display:flex; flex-direction:column; gap:7px; }
+.apollo-track-info strong { font:500 21px 'Cormorant Garamond',Georgia,serif; overflow-wrap:anywhere; }
+.apollo-track-info span { color:#b9ad91; font-size:11px; }
+.apollo-controls { display:flex; align-items:center; justify-content:center; gap:12px; padding:14px 0 22px; }
+.apollo-controls button { min-width:40px; height:38px; border:1px solid #8e7047; border-radius:9px; color:#dfc58f; background:#ffffff08; cursor:pointer; }
+.apollo-controls button:hover { background:#b78e4a22; color:#f5d58e; }
+.apollo-controls .apollo-play { width:54px; height:54px; border-radius:50%; background:linear-gradient(145deg,#b98b45,#805d2c); color:#fff0d0; font-size:20px; }
+.apollo-controls .apollo-add { padding:0 14px; margin-left:8px; }
+.apollo-library { border-top:1px solid #80623b77; padding-top:16px; }
+.apollo-list-row { display:flex; align-items:center; margin-top:6px; border-radius:7px; }
+.apollo-list-row.active { background:#c29a4d1d; }
+.apollo-track-select { flex:1; display:flex; align-items:center; gap:10px; min-width:0; padding:10px; border:0; background:transparent; color:#c9b894; text-align:left; cursor:pointer; }
+.apollo-track-select span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.apollo-list-row.active .apollo-track-select { color:#f0d49b; }
+.apollo-remove { border:0; background:transparent; color:#9f8865; cursor:pointer; padding:8px 12px; }
+.apollo-remove:hover { color:#f0a39a; }
+.apollo-empty,.apollo-error { color:#b9a887; font-size:12px; }
+.apollo-error { color:#e7a59a; }
+.apollo-panel footer { margin-top:20px; color:#9d8d6e; font:italic 11px 'Cormorant Garamond',Georgia,serif; text-align:center; }
+.auditorium { min-height:100%; padding:30px clamp(18px,4vw,60px); background:radial-gradient(ellipse at 50% 0%,#b18a4b0d,transparent 45%); color:#e8d9ba; }
+.auditorium-header { display:flex; align-items:center; gap:18px; padding:10px 0 24px; border-bottom:1px solid #80613b77; }
+.auditorium-mark { width:62px; height:62px; display:grid; place-items:center; border:1px solid #9c7947; border-radius:50%; color:#d2b174; font:40px 'Cormorant Garamond',Georgia,serif; background:#1d2920; }
+.auditorium-header small { color:#c1a16a; letter-spacing:.18em; font-size:9px; }
+.auditorium-header h2 { margin:3px 0; font:500 35px 'Cormorant Garamond',Georgia,serif; }
+.auditorium-header p { margin:0; color:#b7a787; font:italic 14px 'Cormorant Garamond',Georgia,serif; }
+.auditorium-actions { margin-left:auto; display:flex; gap:8px; }
+.auditorium-empty { min-height:430px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+.auditorium-open-symbol { color:#c9a465; font-size:52px; }
+.auditorium-empty h3 { margin:10px 0; font:500 28px 'Cormorant Garamond',Georgia,serif; }
+.auditorium-empty p { color:#b9a887; font:italic 15px 'Cormorant Garamond',Georgia,serif; }
+.auditorium-empty small { margin-top:18px; color:#92856b; font-size:10px; }
+.auditorium-reading { margin:22px auto 0; max-width:1200px; min-height:70vh; border:1px solid #8d7048; border-radius:12px; overflow:hidden; background:#f1e5ce; color:#493726; }
+.reader-toolbar { min-height:46px; display:flex; align-items:center; gap:14px; padding:8px 14px; color:#ddcba6; background:#202a22; }
+.reader-toolbar strong { font:500 17px 'Cormorant Garamond',Georgia,serif; }
+.reader-toolbar span { font-size:9px; letter-spacing:.15em; color:#b89a64; }
+.reader-toolbar>div { margin-left:auto; display:flex; gap:6px; }
+.reader-toolbar button { border:1px solid #79613e; border-radius:6px; padding:6px 10px; color:#e2c894; background:#ffffff08; }
+.reader-pdf { display:block; width:100%; height:calc(100vh - 250px); min-height:520px; border:0; background:#fff; }
+.reader-epub { height:calc(100vh - 250px); min-height:520px; padding:16px; background:#f3e8d2; }
+.reader-text { max-width:850px; margin:0 auto; padding:44px clamp(20px,6vw,70px); white-space:pre-wrap; font:17px/1.8 'Cormorant Garamond',Georgia,serif; }
+.reader-unsupported { padding:50px; text-align:center; }
+.reader-status { padding:10px 18px; color:#8a453c; font-size:12px; }
+@media (max-width:900px) {
+  .apollo-overlay { padding:10px; }
+  .apollo-panel { padding:18px; }
+  .auditorium-header { flex-wrap:wrap; }
+  .auditorium-actions { margin-left:0; width:100%; }
+  .reader-toolbar { flex-wrap:wrap; }
+}
