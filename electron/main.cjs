@@ -330,12 +330,13 @@ async function applyPresence(payload = {}) {
       discordSessionStartedAt = Date.now();
     }
     const detail = 'Bleeding onto the parchment';
-    const chapter = String(payload.title || 'Untitled writing').slice(0, 70);
-    const project = String(payload.project || '').slice(-35);
+    const chapter = String(payload.title || 'Untitled writing').slice(0, 44);
+    const project = String(payload.project || 'Independent Writing').split('/').filter(Boolean).slice(-2).join(' / ').slice(0, 34);
     const words = Number(payload.wordCount || 0);
+    const pages = Math.max(1, Number(payload.pages || 1));
     await rpcClient.setActivity({
       details: detail,
-      state: [chapter, `${words.toLocaleString()} words`, project].filter(Boolean).join(' · ').slice(0, 120),
+      state: [`${chapter}`, `${pages} page${pages === 1 ? '' : 's'}`, `${words.toLocaleString()} words`, project].filter(Boolean).join(' · ').slice(0, 120),
       timestamps: { start: discordSessionStartedAt || Date.now() },
       assets: { large_image: 'herald', large_text: 'My Herald · The writer’s sanctuary' },
       instance: false
