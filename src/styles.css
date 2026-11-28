@@ -645,3 +645,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
   .ribbon-group { min-width:0; }
   .paper-surface { --paper-padding-x:48px !important; }
 }
+
+.auditorium-shelf { margin:16px 0 22px; padding:13px 15px; border:1px solid #725a3977; border-radius:10px; background:#18211b99; }
+.auditorium-shelf>small { color:#c0a16b; letter-spacing:.17em; font-size:9px; }
+.auditorium-shelf-list { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
+.auditorium-source { display:flex; max-width:260px; min-width:120px; align-items:center; border:1px solid #695438; border-radius:7px; background:#ffffff05; }
+.auditorium-source.active { border-color:#c09a57; background:#b18a4b22; }
+.auditorium-source>button:first-child { min-width:0; flex:1; display:flex; gap:8px; align-items:center; padding:8px 10px; border:0; color:#cbb88e; background:transparent; text-align:left; cursor:pointer; }
+.auditorium-source>button:first-child span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10px; }
+.auditorium-source.active>button:first-child { color:#f2d59c; }
+.auditorium-source .source-remove { border:0; padding:7px 10px; color:#9b8767; background:transparent; cursor:pointer; }
+.auditorium-source .source-remove:hover { color:#e9a69a; }
