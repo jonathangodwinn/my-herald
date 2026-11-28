@@ -361,6 +361,18 @@ function createWindow() {
     console.error('My Herald could not load its writing room:', error);
     if (mainWindow) mainWindow.show();
   });
+  mainWindow.on('enter-full-screen', () => mainWindow?.webContents.send('herald:fullscreen-changed', true));
+  mainWindow.on('leave-full-screen', () => mainWindow?.webContents.send('herald:fullscreen-changed', false));
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
+    if (input.key === 'F11') {
+      event.preventDefault();
+      mainWindow?.setFullScreen(!mainWindow.isFullScreen());
+    } else if (input.key === 'Escape' && mainWindow?.isFullScreen()) {
+      event.preventDefault();
+      mainWindow.setFullScreen(false);
+    }
+  });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) shell.openExternal(url);
     return { action: 'deny' };
@@ -386,6 +398,13 @@ ipcMain.handle('herald:close-confirmed', async () => {
   allowWindowClose = true;
   if (mainWindow) mainWindow.close();
   return true;
+});
+ipcMain.handle('herald:get-fullscreen', async () => Boolean(mainWindow?.isFullScreen()));
+ipcMain.handle('herald:toggle-fullscreen', async () => {
+  if (!mainWindow) return false;
+  const next = !mainWindow.isFullScreen();
+  mainWindow.setFullScreen(next);
+  return next;
 });
 ipcMain.handle('herald:get-startup', async () => {
   const root = await ensureLibrary();
@@ -641,6 +660,21 @@ ipcMain.handle('herald:restore-trash', async (_event, payload = {}) => {
   index = index.filter(entry => entry.id !== item.id);
   await fs.promises.writeFile(indexPath, JSON.stringify(index, null, 2));
   return { relativePath: targetRel, tree: await scanDirectory('') };
+});
+ipcMain.handle('herald:purge-trash', async (_event, payload = {}) => {
+  const id = String(payload.id || '');
+  if (!/^\d+-[a-f0-9]+$/i.test(id)) throw new Error('That Lost & Found entry is not valid.');
+  const trashRoot = path.join(getLibraryRoot(), STORE_DIR, TRASH_DIR);
+  const indexPath = path.join(trashRoot, 'index.json');
+  let index = [];
+  try { index = JSON.parse(await fs.promises.readFile(indexPath, 'utf8')); } catch (_) {}
+  const item = index.find(entry => entry.id === id);
+  if (!item) throw new Error('That Lost & Found entry could not be found.');
+  await fs.promises.rm(path.join(trashRoot, id), { recursive: true, force: true });
+  await fs.promises.rm(path.join(trashRoot, `${id}.data`), { recursive: true, force: true });
+  index = index.filter(entry => entry.id !== id);
+  await fs.promises.writeFile(indexPath, JSON.stringify(index, null, 2), 'utf8');
+  return { ok: true, items: index };
 });
 ipcMain.handle('herald:import-docx', async (_event, parentRelative = '') => {
   const result = await dialog.showOpenDialog(mainWindow, { title: 'Import a Word document', properties: ['openFile'], filters: [{ name: 'Word documents', extensions: ['docx'] }] });
