@@ -794,6 +794,13 @@ ipcMain.handle('herald:choose-reader-file', async () => {
     return { path: file, url: pathToFileURL(file).href, name: path.basename(file), extension: path.extname(file).toLowerCase() };
   });
 });
+ipcMain.handle('herald:authorize-reader-file', async (_event, filePath) => {
+  const resolved = path.resolve(String(filePath || ''));
+  const saved = (preferences.auditoriumSources || []).some(item => path.resolve(String(item.path || '')) === resolved);
+  if (!saved || !fs.existsSync(resolved)) throw new Error('This source is no longer available on this device. Please add it again.');
+  approvedReaderPaths.add(resolved);
+  return true;
+});
 ipcMain.handle('herald:read-source-bytes', async (_event, filePath) => {
   const resolved = path.resolve(String(filePath || ''));
   if (!approvedReaderPaths.has(resolved)) throw new Error('Choose a book from the Auditorium first.');
