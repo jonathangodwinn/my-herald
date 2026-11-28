@@ -91,6 +91,7 @@ function Modal({ title, subtitle, children, onClose, footer }) {
 
 function App() {
   const [tree, setTree] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [libraryRoot, setLibraryRoot] = useState('');
   const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '' });
   const [activeFolder, setActiveFolder] = useState(null);
@@ -134,7 +135,10 @@ function App() {
   }, []);
 
   useEffect(() => {
-    refreshTree().catch(error => showToast(`Could not load library: ${error.message}`));
+    let splashTimer;
+    refreshTree()
+      .catch(error => showToast(`Could not load library: ${error.message}`))
+      .finally(() => { splashTimer = window.setTimeout(() => setIsLoading(false), 520); });
     closeListenerRef.current = window.herald.onCloseRequested(async () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
       if (draftTimer.current) clearTimeout(draftTimer.current);
@@ -152,6 +156,7 @@ function App() {
       if (saveTimer.current) clearTimeout(saveTimer.current);
       if (draftTimer.current) clearTimeout(draftTimer.current);
       if (closeListenerRef.current) closeListenerRef.current();
+      if (splashTimer) window.clearTimeout(splashTimer);
     };
   }, [refreshTree, showToast]);
 
@@ -167,6 +172,7 @@ function App() {
       const node = findNode(tree, activeDoc.relativePath);
       window.herald.discordUpdate({
         active: true,
+        relativePath: activeDoc.relativePath,
         title: activeDoc.title,
         project: activeDoc.relativePath.split('/').slice(0, -1).join(' / '),
         wordCount: activeDoc.wordCount || 0
@@ -434,7 +440,7 @@ function App() {
         if (activeFolder && remapPath(activeFolder.relativePath) !== activeFolder.relativePath) setActiveFolder(findNode(result.tree, remapPath(activeFolder.relativePath)));
         setTree(result.tree || []);
       } else if (action === 'delete') {
-        if (!window.confirm(`Move “${node.name}” to My Herald Trash? You can restore it later.`)) return;
+        if (!window.confirm(`Send “${node.name}” to the Lost & Found? You can call it back later.`)) return;
         const isInside = pathContains;
         if (activeDoc && isInside(activeDoc.relativePath)) {
           latestPayload.current = null;
@@ -444,7 +450,7 @@ function App() {
         const result = await window.herald.trashItem(node.relativePath);
         setTree(result.tree || []);
         if (!activeFolder || isInside(activeFolder.relativePath)) setView('home');
-        showToast('Moved to Trash.');
+        showToast('Sent to the Lost & Found.');
       } else if (action === 'open') {
         await window.herald.revealItem(node.relativePath);
       } else if (action === 'new-subfolder') {
@@ -544,12 +550,12 @@ function App() {
         <div className="banner-stars">✧　·　✦　　·　✧</div>
         <div className="banner-emblem"><img src="./my-herald-logo.png" alt="My Herald emblem" onError={e => { e.currentTarget.style.display = 'none'; }} /></div>
         <div className="banner-copy">
-          <div className="eyebrow">A private kingdom for words</div>
-          <h1>Welcome to<br /><em>your scriptorium.</em></h1>
-          <p>Gather your worlds, arrange your chapters, and let the pages accumulate.</p>
+          <div className="eyebrow">A WAYSTATION FOR WORDS</div>
+          <h1>Welcome to<br /><em>the crossroads.</em></h1>
+          <p>Set your stories, verses and fragments upon the road. My Herald keeps each one in its proper place, ready when inspiration calls.</p>
           <div className="banner-actions"><button className="primary-btn" onClick={() => newDocument('Independent Writing')}>＋ New writing</button><button className="ghost-btn" onClick={newProject}>＋ New project</button></div>
         </div>
-        <div className="banner-caption">✦ YOUR WORDS. YOUR WORLDS. YOURS TO KEEP. ✦</div>
+        <div className="banner-caption">✦ CARRY YOUR WORDS. KEEP THEIR STORIES. ✦</div>
       </section>
       <div className="stats-row">
         <div className="stat"><span className="stat-glyph">✧</span><strong>{allDocs.length}</strong><small>WRITINGS</small></div>
@@ -608,21 +614,21 @@ function App() {
       <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
         <div className="brand-block">
           <div className="brand-mark"><img src="./my-herald-logo.png" alt="" /></div>
-          <div className="brand-text"><div>My Herald</div><small>THE WRITER'S SANCTUARY</small></div>
+          <div className="brand-text"><div>My Herald</div><small>MESSENGER OF WORDS &amp; WORLDS</small></div>
           <button className="sidebar-collapse" onClick={() => setSidebarOpen(v => !v)} title="Collapse sidebar">‹</button>
         </div>
         <div className="sidebar-scroll">
           <div className="nav-label">THE SCRIPTORIUM</div>
-          <button className={`nav-item ${view === 'home' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('home'); setActiveDoc(null); setActiveFolder(null); }}><span>⌂</span>Home</button>
-          <button className={`nav-item ${view === 'search' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('search'); setActiveDoc(null); }}><span>⌕</span>Search the archive</button>
-          <button className={`nav-item ${view === 'starred' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('starred'); setActiveDoc(null); setActiveFolder(null); }}><span>★</span>Starred pages</button>
+          <button className={`nav-item ${view === 'home' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('home'); setActiveDoc(null); setActiveFolder(null); }}><span>⌂</span>The Crossroads</button>
+          <button className={`nav-item ${view === 'search' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('search'); setActiveDoc(null); }}><span>⌕</span>Consult the Archive</button>
+          <button className={`nav-item ${view === 'starred' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('starred'); setActiveDoc(null); setActiveFolder(null); }}><span>★</span>Waymarks</button>
           <div className="nav-label nav-label-action"><span>YOUR LIBRARY</span><button onClick={newProject} title="New project">＋</button></div>
           <div className="tree-root">
             {tree.map(node => <TreeBranch key={node.relativePath} node={node} activePath={activeFolder?.relativePath || activeDoc?.relativePath} expanded={expanded} onToggle={toggleExpand} onOpen={openNode} onContext={handleContext} />)}
           </div>
-          <div className="nav-label nav-label-action"><span>QUICK ACCESS</span></div>
+          <div className="nav-label nav-label-action"><span>HERMES' WAYSTATIONS</span></div>
           <button className="nav-item" onClick={async () => { if (activeDoc && !(await flushPending())) return; setSearch(''); setView('search'); setActiveDoc(null); }}><span>✧</span>All writings <small>{allDocs.length}</small></button>
-          <button className="nav-item" onClick={() => { setTrashItems([]); openTrash(); }}><span>♲</span>Trash</button>
+          <button className="nav-item" onClick={() => { setTrashItems([]); openTrash(); }}><span>♲</span>The Lost &amp; Found</button>
         </div>
         <div className="sidebar-bottom">
           <div className="library-location"><span className="status-led" /><div><small>YOUR LIBRARY</small><span>{libraryRoot.split(/[\\/]/).slice(-2).join('/')}</span></div><button onClick={() => window.herald.openLibrary()} title="Open library folder">↗</button></div>
@@ -633,12 +639,12 @@ function App() {
       {!sidebarOpen && <button className="reopen-sidebar" onClick={() => setSidebarOpen(true)}>☰</button>}
       <main className="main-area">
         <header className="topbar">
-          <div className="breadcrumbs">{activeDoc && <button className="back-to-library" onClick={async () => { if (!(await flushPending())) return; setActiveDoc(null); setView(activeFolder ? 'folder' : 'home'); }}>← Library</button>}<span>MY HERALD</span><b>✦</b><strong>{activeDoc ? activeDoc.title : activeFolder?.name || (view === 'search' ? 'The Archive' : view === 'starred' ? 'Starred pages' : 'Home')}</strong></div>
+          <div className="breadcrumbs">{activeDoc && <button className="back-to-library" onClick={async () => { if (!(await flushPending())) return; setActiveDoc(null); setView(activeFolder ? 'folder' : 'home'); }}>← Library</button>}<span>MY HERALD</span><b>☿</b><strong>{activeDoc ? activeDoc.title : activeFolder?.name || (view === 'search' ? 'The Archive' : view === 'starred' ? 'Waymarks' : 'The Crossroads')}</strong></div>
           <div className="topbar-right">
             <span className={`save-state ${saveStatus}`}><i />{saveStatus === 'saving' ? 'Saving…' : saveStatus === 'protected' ? 'Recovery copy saved' : saveStatus === 'error' ? 'Save issue' : 'All changes saved'}</span>
             <button className="topbar-btn" onClick={() => window.herald.openLibrary()} title="Open the library in File Explorer">▱ <span>Files</span></button>
             <button className="topbar-btn" onClick={openSettings} title="Settings">⚙</button>
-            {activeFolder && <button className="primary-btn compact" onClick={() => newDocument(activeFolder.relativePath)}>＋ New page</button>}
+            {activeFolder && view === 'folder' && <button className="primary-btn compact" onClick={() => newDocument(activeFolder.relativePath)}>＋ New chapter</button>}
           </div>
         </header>
         <div className="main-scroll">
@@ -662,7 +668,17 @@ function App() {
           />}
         </div>
       </main>
-      {toast && <div className="toast-message"><span>✦</span>{toast}</div>}
+      {isLoading && <div className="loading-screen" role="status" aria-live="polite">
+        <div className="splash-orbit splash-orbit-one" />
+        <div className="splash-orbit splash-orbit-two" />
+        <div className="splash-mark"><img src="./my-herald-logo.png" alt="" /></div>
+        <div className="splash-overline">THE ROADS ARE OPEN</div>
+        <h1>My Herald</h1>
+        <p>Gathering your pages. Setting your words in order.</p>
+        <div className="splash-progress"><span /></div>
+        <small>☿ &nbsp; THE SCRIPTORIUM AWAITS &nbsp; ☿</small>
+      </div>}
+      {toast && <div className="toast-message"><span>☿</span>{toast}</div>}
 
       {modal === 'project' && <Modal title="Create a new project" subtitle="A world, a novel, a collection. Give this space a name." onClose={() => setModal(null)} footer={<><button className="ghost-btn" onClick={() => setModal(null)}>Cancel</button><button className="primary-btn" onClick={submitCreate}>Create project</button></>}>
         <label className="field-label">PROJECT NAME<input autoFocus value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} onKeyDown={e => e.key === 'Enter' && submitCreate()} placeholder="e.g. The Mystique Crusade" /></label>
@@ -675,7 +691,7 @@ function App() {
       {modal === 'document' && <Modal title="Open a new page" subtitle="A chapter, a poem, a scene or an idea in its earliest form." onClose={() => setModal(null)} footer={<><button className="ghost-btn" onClick={() => setModal(null)}>Cancel</button><button className="primary-btn" onClick={submitCreate}>Create writing</button></>}>
         <label className="field-label">TITLE<input autoFocus value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} onKeyDown={e => e.key === 'Enter' && submitCreate()} placeholder="e.g. Chapter One" /></label>
         <label className="field-label">WRITING TYPE<select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>{TYPES.map(type => <option key={type}>{type}</option>)}</select></label>
-        <div className="modal-note">Saved as a real Word document in your selected My Herald library folder.</div>
+        <div className="modal-note">Every manuscript is kept as a Word document on your own device, on the shelf you choose.</div>
       </Modal>}
       {modal === 'context' && contextNode && <Modal title={contextNode.name} subtitle={getRelativeLabel(contextNode.relativePath)} onClose={() => { setModal(null); setContextNode(null); }}>
         <div className="context-actions">
@@ -703,8 +719,8 @@ function App() {
       {modal === 'history' && <Modal title="Version history" subtitle="Earlier snapshots of this manuscript. Restore one without losing the current draft." onClose={() => setModal(null)} footer={<button className="ghost-btn" onClick={() => setModal(null)}>Close</button>}>
         {snapshotItems.length ? <div className="snapshot-list">{snapshotItems.map(item => <div className="snapshot-row" key={item.name}><div><strong>{item.name.replace(/^[0-9TZ-]+-/, '').replace(/\.docx$/, '')}</strong><small>{item.label}</small></div><button className="ghost-btn" onClick={() => restoreHistory(item.name)}>Restore</button></div>)}</div> : <div className="empty-modal">No previous versions yet. My Herald creates snapshots as you work.</div>}
       </Modal>}
-      {modal === 'trash' && <Modal title="My Herald Trash" subtitle="Items are moved out of your library, not immediately destroyed." onClose={() => setModal(null)} footer={<button className="ghost-btn" onClick={() => setModal(null)}>Close</button>}>
-        {trashItems.length ? <div className="snapshot-list">{trashItems.map(item => <div className="snapshot-row" key={item.id}><div><strong>{item.name}</strong><small>Deleted {formatDate(item.deletedAt)} · original: {item.originalRelative}</small></div><button className="ghost-btn" onClick={() => restoreTrash(item)}>Restore</button></div>)}</div> : <div className="empty-modal">Nothing in the bin. All your pages are still in their proper shelves.</div>}
+      {modal === 'trash' && <Modal title="The Lost &amp; Found" subtitle="Pages sent from the road are kept here until you call them home." onClose={() => setModal(null)} footer={<button className="ghost-btn" onClick={() => setModal(null)}>Close</button>}>
+        {trashItems.length ? <div className="snapshot-list">{trashItems.map(item => <div className="snapshot-row" key={item.id}><div><strong>{item.name}</strong><small>Sent away {formatDate(item.deletedAt)} · last kept at: {item.originalRelative}</small></div><button className="ghost-btn" onClick={() => restoreTrash(item)}>Bring back</button></div>)}</div> : <div className="empty-modal">The road is clear. Nothing is waiting to be reclaimed.</div>}
       </Modal>}
     </div>
   );
