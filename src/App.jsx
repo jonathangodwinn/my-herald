@@ -41,6 +41,12 @@ function getBaseName(relativePath) {
   return part.replace(/\.docx$/i, '');
 }
 function wordCount(text) { return (String(text || '').trim().match(/\S+/g) || []).length; }
+function pageCountFromJson(json) {
+  let breaks = 0;
+  const visit = node => { if (!node) return; if (node.type === 'pageBreak') breaks += 1; (node.content || []).forEach(visit); };
+  visit(json);
+  return breaks + 1;
+}
 function formatDate(value) {
   if (!value) return 'Just now';
   const date = new Date(value);
@@ -100,7 +106,7 @@ function App() {
   const [tree, setTree] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [appVersion, setAppVersion] = useState('0.6.1');
+  const [appVersion, setAppVersion] = useState('0.7.0');
   const [isClosing, setIsClosing] = useState(false);
   const [libraryRoot, setLibraryRoot] = useState('');
   const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '', apolloTracks: [] });
@@ -209,7 +215,7 @@ function App() {
     } else {
       window.herald.discordUpdate({ active: false }).catch(() => {});
     }
-  }, [activeDoc?.relativePath, activeDoc?.title, activeDoc?.wordCount]);
+  }, [activeDoc?.relativePath, activeDoc?.title, activeDoc?.wordCount, activeDoc?.pageCount]);
 
   const setOpenFolder = async (node) => {
     if (activeDoc && !(await flushPending())) {
@@ -334,7 +340,7 @@ function App() {
     };
     latestPayload.current = payload;
     setSaveStatus('saving');
-    setActiveDoc(prev => prev ? ({ ...prev, wordCount: content.wordCount, meta: { ...(prev.meta || {}), font: payload.font } }) : prev);
+    setActiveDoc(prev => prev ? ({ ...prev, wordCount: content.wordCount, pageCount: pageCountFromJson(content.tiptapJson), meta: { ...(prev.meta || {}), font: payload.font } }) : prev);
     clearTimeout(draftTimer.current);
     clearTimeout(saveTimer.current);
     draftTimer.current = setTimeout(async () => {
