@@ -784,13 +784,14 @@ ipcMain.handle('herald:choose-audio-files', async () => {
 ipcMain.handle('herald:choose-reader-file', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
     title: 'Open a book or source in the Auditorium',
-    properties: ['openFile'],
+    properties: ['openFile', 'multiSelections'],
     filters: [{ name: 'Books and sources', extensions: ['pdf', 'epub', 'txt', 'md'] }]
   });
-  if (result.canceled || !result.filePaths[0]) return null;
-  const file = result.filePaths[0];
-  approvedReaderPaths.add(path.resolve(file));
-  return { path: file, url: pathToFileURL(file).href, name: path.basename(file), extension: path.extname(file).toLowerCase() };
+  if (result.canceled || !result.filePaths.length) return [];
+  return result.filePaths.map(file => {
+    approvedReaderPaths.add(path.resolve(file));
+    return { path: file, url: pathToFileURL(file).href, name: path.basename(file), extension: path.extname(file).toLowerCase() };
+  });
 });
 ipcMain.handle('herald:read-source-bytes', async (_event, filePath) => {
   const resolved = path.resolve(String(filePath || ''));
