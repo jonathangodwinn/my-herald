@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: my-herald-windows-build
+  group: my-herald-windows-build-v0-5
   cancel-in-progress: true
 
 jobs:
