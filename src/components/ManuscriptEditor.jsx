@@ -84,7 +84,8 @@ export default function ManuscriptEditor({
   onSnapshots,
   onFontChange,
   starred = false,
-  onToggleStar
+  onToggleStar,
+  onDelete
 }) {
   const [titleValue, setTitleValue] = useState(doc.title || 'Untitled writing');
   const [findValue, setFindValue] = useState('');
@@ -94,6 +95,8 @@ export default function ManuscriptEditor({
   const [font, setFont] = useState(doc.meta?.font || preferences.defaultFont || 'Segoe Script');
   const [fontSize, setFontSize] = useState(String(preferences.fontSize || 12));
   const [wordCount, setWordCount] = useState(doc.meta?.wordCount || 0);
+  const [pageArrival, setPageArrival] = useState(false);
+  const pageArrivalTimer = useRef(null);
   const lastFindIndex = useRef(-1);
   const updateRefs = useRef({ onChange, font, lineSpacing: preferences.lineSpacing || 1.55 });
   useEffect(() => { updateRefs.current = { onChange, font, lineSpacing: preferences.lineSpacing || 1.55 }; }, [onChange, font, preferences.lineSpacing]);
@@ -149,6 +152,8 @@ export default function ManuscriptEditor({
       setWordCount(doc.meta?.wordCount || countWords(doc.html || ''));
     }
   }, [doc.relativePath, editor]);
+
+  useEffect(() => () => { if (pageArrivalTimer.current) clearTimeout(pageArrivalTimer.current); }, []);
 
   useEffect(() => {
     if (!editor) return;
@@ -258,7 +263,11 @@ export default function ManuscriptEditor({
     editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
   }
   function insertPageBreak() {
-    editor?.chain().focus().insertContent({ type: 'pageBreak' }).run();
+    if (!editor) return;
+    editor.chain().focus().insertContent({ type: 'pageBreak' }).run();
+    setPageArrival(true);
+    if (pageArrivalTimer.current) clearTimeout(pageArrivalTimer.current);
+    pageArrivalTimer.current = setTimeout(() => setPageArrival(false), 1050);
   }
   function insertTable() {
     editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
@@ -291,6 +300,7 @@ export default function ManuscriptEditor({
             <button className="subtle-action" onClick={onSaveNow} title="Save now">↧ Save</button>
             <button className="subtle-action" onClick={onSnapshots} title="Version history">◷ History</button>
             <button className="subtle-action" onClick={onExport} title="Export a Word copy">⇧ Export copy</button>
+            <button className="subtle-action danger-action" onClick={onDelete} title="Move this manuscript to the Lost & Found">♲ Remove</button>
           </div>
         </div>
         <div className="ribbon-tabs"><span className="ribbon-tab active">Home</span><span className="ribbon-tab" onClick={() => setShowLayout(v => !v)}>Layout</span><span className="ribbon-tab" onClick={() => setShowFind(v => !v)}>Find & replace</span></div>
@@ -353,7 +363,7 @@ export default function ManuscriptEditor({
         </div>}
       </div>
       <div className="paper-stage">
-        <div className="paper-surface" style={{
+        <div className={`paper-surface ${pageArrival ? 'page-arrival' : ''}`} style={{
           '--paper-font': `'${font}', 'Segoe Script', 'Monotype Corsiva', Georgia, cursive`,
           '--paper-size': `${fontSize}pt`,
           '--paper-line': preferences.lineSpacing || 1.55,
