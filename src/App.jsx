@@ -92,6 +92,7 @@ function Modal({ title, subtitle, children, onClose, footer }) {
 function App() {
   const [tree, setTree] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [libraryRoot, setLibraryRoot] = useState('');
   const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '' });
   const [activeFolder, setActiveFolder] = useState(null);
@@ -136,6 +137,8 @@ function App() {
 
   useEffect(() => {
     let splashTimer;
+    const removeFullscreenListener = window.herald.onFullscreenChanged(setIsFullscreen);
+    window.herald.getFullscreen().then(setIsFullscreen).catch(() => {});
     refreshTree()
       .catch(error => showToast(`Could not load library: ${error.message}`))
       .finally(() => { splashTimer = window.setTimeout(() => setIsLoading(false), 520); });
@@ -157,6 +160,7 @@ function App() {
       if (draftTimer.current) clearTimeout(draftTimer.current);
       if (closeListenerRef.current) closeListenerRef.current();
       if (splashTimer) window.clearTimeout(splashTimer);
+      removeFullscreenListener?.();
     };
   }, [refreshTree, showToast]);
 
@@ -300,6 +304,34 @@ function App() {
     }, 650);
     saveTimer.current = setTimeout(() => savePayload(latestPayload.current || payload, true), 5000);
   }, [activeDoc, preferences.defaultFont, preferences.lineSpacing, savePayload, showToast]);
+
+  const deleteActiveDocument = async () => {
+    if (!activeDoc) return;
+    const title = activeDoc.title || 'this manuscript';
+    if (!window.confirm(`Send “${title}” to the Lost & Found? You can restore it later.`)) return;
+    if (!(await flushPending())) {
+      showToast('The latest words could not be saved, so nothing was removed.');
+      return;
+    }
+    try {
+      const result = await window.herald.trashItem(activeDoc.relativePath);
+      setTree(result.tree || []);
+      setActiveDoc(null);
+      activeDocRef.current = null;
+      latestPayload.current = null;
+      if (activeFolder) {
+        const refreshedFolder = findNode(result.tree || [], activeFolder.relativePath);
+        setActiveFolder(refreshedFolder);
+        setView(refreshedFolder ? 'folder' : 'home');
+      } else {
+        setActiveFolder(null);
+        setView('home');
+      }
+      showToast('Manuscript safely moved to the Lost & Found.');
+    } catch (error) {
+      showToast(`Could not move this manuscript: ${error.message}`);
+    }
+  };
 
   const saveNow = async () => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -499,6 +531,14 @@ function App() {
       showToast('Library location changed. Existing files were not moved.');
     }
   };
+  const permanentlyDeleteTrash = async (item) => {
+    if (!window.confirm(`Permanently delete “${item.name}”? This also removes its saved history and cannot be undone.`)) return;
+    try {
+      await window.herald.purgeTrash({ id: item.id });
+      setTrashItems(await window.herald.listTrash());
+      showToast('The writing was permanently removed.');
+    } catch (error) { showToast(error.message); }
+  };
   const restoreTrash = async (item) => {
     try {
       await window.herald.restoreTrash({ id: item.id });
@@ -643,6 +683,7 @@ function App() {
           <div className="topbar-right">
             <span className={`save-state ${saveStatus}`}><i />{saveStatus === 'saving' ? 'Saving…' : saveStatus === 'protected' ? 'Recovery copy saved' : saveStatus === 'error' ? 'Save issue' : 'All changes saved'}</span>
             <button className="topbar-btn" onClick={() => window.herald.openLibrary()} title="Open the library in File Explorer">▱ <span>Files</span></button>
+            <button className="topbar-btn fullscreen-btn" onClick={async () => setIsFullscreen(await window.herald.toggleFullscreen())} title={isFullscreen ? 'Leave full screen (F11 or Esc)' : 'Enter full screen (F11)'}>⛶ <span>{isFullscreen ? 'Window' : 'Full screen'}</span></button>
             <button className="topbar-btn" onClick={openSettings} title="Settings">⚙</button>
             {activeFolder && view === 'folder' && <button className="primary-btn compact" onClick={() => newDocument(activeFolder.relativePath)}>＋ New chapter</button>}
           </div>
@@ -665,6 +706,7 @@ function App() {
             onFontChange={onFontChange}
             starred={activeDoc.starred}
             onToggleStar={toggleDocumentStar}
+            onDelete={deleteActiveDocument}
           />}
         </div>
       </main>
@@ -720,7 +762,7 @@ function App() {
         {snapshotItems.length ? <div className="snapshot-list">{snapshotItems.map(item => <div className="snapshot-row" key={item.name}><div><strong>{item.name.replace(/^[0-9TZ-]+-/, '').replace(/\.docx$/, '')}</strong><small>{item.label}</small></div><button className="ghost-btn" onClick={() => restoreHistory(item.name)}>Restore</button></div>)}</div> : <div className="empty-modal">No previous versions yet. My Herald creates snapshots as you work.</div>}
       </Modal>}
       {modal === 'trash' && <Modal title="The Lost & Found" subtitle="Pages sent from the road are kept here until you call them home." onClose={() => setModal(null)} footer={<button className="ghost-btn" onClick={() => setModal(null)}>Close</button>}>
-        {trashItems.length ? <div className="snapshot-list">{trashItems.map(item => <div className="snapshot-row" key={item.id}><div><strong>{item.name}</strong><small>Sent away {formatDate(item.deletedAt)} · last kept at: {item.originalRelative}</small></div><button className="ghost-btn" onClick={() => restoreTrash(item)}>Bring back</button></div>)}</div> : <div className="empty-modal">The road is clear. Nothing is waiting to be reclaimed.</div>}
+        {trashItems.length ? <div className="snapshot-list">{trashItems.map(item => <div className="snapshot-row" key={item.id}><div><strong>{item.name}</strong><small>Sent away {formatDate(item.deletedAt)} · last kept at: {item.originalRelative}</small></div><div className="snapshot-actions"><button className="ghost-btn" onClick={() => restoreTrash(item)}>Bring back</button><button className="ghost-btn danger-action" onClick={() => permanentlyDeleteTrash(item)}>Delete forever</button></div></div>)}</div> : <div className="empty-modal">The road is clear. Nothing is waiting to be reclaimed.</div>}
       </Modal>}
     </div>
   );
