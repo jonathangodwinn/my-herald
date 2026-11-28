@@ -574,7 +574,7 @@ function App() {
   const updateLayoutPreferences = async (updates) => {
     const result = await window.herald.savePreferences({ ...preferences, ...updates });
     setPreferences(result);
-    showToast('The parchment settings have been inscribed.');
+    if (Object.keys(updates).some(key => key !== 'zoom')) showToast('The parchment settings have been inscribed.');
     return result;
   };
   const addApolloTracks = async () => {
