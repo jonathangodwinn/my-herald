@@ -1,2 +1,73 @@
-# my-herald
-A mythology inspired writing application for long manuscripts.
+# My Herald — Windows writing studio
+
+My Herald is an Electron desktop writing studio with a cozy mythic library interface, a Word-style rich-text editor, real local folders and `.docx` chapter files, recovery copies, version snapshots, and optional Discord Rich Presence.
+
+## What is in this first desktop build
+
+- Projects, nested subprojects and nested folders. Every folder opens into its own contents view; documents inside it open in the manuscript editor.
+- Separate independent-writing shelves for poetry, short stories, fragments, journaling and research.
+- Word-style editing: font family and size, bold, italic, underline, strike-through, font colour, highlighting, headings, text alignment, lists, block quotes, images, tables, hyperlinks, manual page breaks, horizontal rules, undo/redo, and find/replace.
+- A4, Letter and A5 sheet canvas, with editable margins, zoom and line spacing. Manual page breaks are supported; print and Word export use real page layout. The live editor currently uses a continuous content flow on an A4-sized sheet rather than dynamically flowing text between separate editable page widgets.
+- Default writing font: **Segoe Script** for a flowing, handwritten feel. You can change the font per document or select text and apply a different font. Windows fonts such as Segoe Script should be available on a typical Windows installation; optional fonts such as Allura, Cormorant Garamond or Monotype Corsiva must be installed on the PC to appear exactly as intended in both My Herald and Word.
+- Every chapter is a normal `.docx` file in your chosen library folder. Word can open it independently.
+- A companion `My Herald Data` folder keeps editor metadata, fast recovery drafts, and up to 25 Word snapshots per document. It is kept out of the My Herald navigation tree, but remains a normal folder so Google Drive mirroring can synchronize it too. The visible `.docx` remains the actual manuscript file.
+- Recovery draft autosaves after a short pause. The Word `.docx` file is refreshed about five seconds after typing pauses and on explicit Save / application close. The status bar distinguishes a saved recovery copy from a fully written Word file.
+- Restore from Trash, version history, import Word documents, export a copy, and open the library in Windows File Explorer.
+- Optional Discord Rich Presence: **Bleeding onto the parchment**, plus the active folder, chapter and word count.
+
+## Build the Windows installer
+
+This source package does **not** contain a precompiled `.exe`. The current build environment is Linux and cannot produce or verify the Windows NSIS installer here. The project includes a Windows build script and a GitHub Actions workflow so the `.exe` can be built on a Windows machine or Windows CI runner.
+
+### Easiest local build
+
+1. Install Node.js 24.17 or newer (LTS recommended).
+2. Extract this folder somewhere writable.
+3. Double-click `BUILD-WINDOWS.bat`.
+4. When it finishes, look in `release` for `My-Herald-Setup-0.3.0.exe`.
+
+The first build downloads application dependencies, so it requires an internet connection. After installation, My Herald runs as a normal Windows desktop app; Node.js is not needed to use the installed app.
+
+### Build using GitHub Actions
+
+1. Create an empty GitHub repository and upload the contents of this folder to it.
+2. Open the repository's **Actions** tab.
+3. Select **Build My Herald for Windows** and choose **Run workflow**.
+4. Download the `my-herald-windows-installer` artifact from the completed run. It contains the generated `.exe` installer.
+
+## Where your writing is stored
+
+By default, My Herald creates:
+
+`C:\Users\<you>\Documents\My Herald`
+
+Inside it, your real `.docx` manuscripts and folder hierarchy are visible in Windows File Explorer. My Herald also creates a `My Herald Data` folder for recovery and history data. It is separate from the manuscripts so the Word documents remain independently usable. Do not delete this folder if you want to retain version history and My Herald-specific recovery state.
+
+You can choose another folder in **Settings → Your library location**. For Google Drive, install Google Drive for desktop, set My Drive to **Mirror files**, and choose that mirrored local folder as the My Herald library location. Mirrored files remain stored on your computer and are available offline as well as in Drive. Drive will then synchronize the actual DOCX files and project folders. Avoid editing the same `.docx` in Word while it is still open in My Herald, and avoid simultaneously editing the same document on two computers. Close the page in My Herald before external editing, then reopen it so the newer Word file can be detected and imported. Wait for Drive to finish syncing before switching devices.
+
+Recommended: keep the library on a local drive and use Google Drive mirroring as an additional copy. Cloud sync is not a substitute for a versioned backup.
+
+## Discord Rich Presence setup
+
+1. Open https://discord.com/developers/applications and create an application named **Bleeding onto the parchment**.
+2. Copy its Application ID.
+3. In My Herald, open **Settings → Discord Rich Presence**, paste the ID and save.
+4. Keep the Discord desktop client running.
+
+Discord uses the application's registered name for the `Playing …` line. My Herald updates the detail and state lines with `Bleeding onto the parchment`, the open writing and its word count. Rich Presence only works in the packaged desktop app with Discord open; a browser-only preview cannot set desktop activity.
+
+To use the emblem in the Discord activity card, upload `assets/my-herald-logo.png` in the Discord Developer Portal Rich Presence art assets, using the asset key `herald`. (If the RPC integration does not resolve the artwork, the text activity still works.)
+
+## Important document compatibility notes
+
+My Herald writes `.docx` files which can be opened in Microsoft Word. It also stores the editor's Tiptap document model in the companion data folder so My Herald can reopen the content with its editor features. DOCX conversion is not a perfect clone of Word's layout engine: some advanced Word features (complex section layouts, tracked changes, floating shapes, intricate headers/footers, macros and certain embedded objects) may not round-trip perfectly. Always keep backups of important manuscripts.
+
+The editor shows a sheet-sized writing surface, supports explicit page breaks and uses page layout settings for print and DOCX export. It does not yet offer Word's full automatic page-by-page pagination/reflow while typing. That is a separate, more complex page-layout engine and should be treated as a future feature rather than implied to be present now.
+
+## Tech notes
+
+- UI: React + Tiptap / ProseMirror.
+- Desktop shell: Electron with context isolation and a restricted preload bridge.
+- DOCX conversion/import: `html-to-docx` and `mammoth`.
+- File storage: normal filesystem `.docx` and folders, with local sidecars and snapshots.
+- Installer: electron-builder NSIS target.

@@ -1,0 +1,80 @@
+{
+  "name": "my-herald",
+  "version": "0.3.0",
+  "private": true,
+  "description": "My Herald \u2014 a mythic, cozy writing studio for long manuscripts",
+  "main": "electron/main.cjs",
+  "author": "My Herald",
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron .\"",
+    "build": "vite build",
+    "start": "electron .",
+    "dist:win": "npm run build && electron-builder --win nsis",
+    "dist:dir": "npm run build && electron-builder --dir"
+  },
+  "dependencies": {
+    "@discordjs/rpc": "0.2.0-dev.1786752260-c9855614c",
+    "@tiptap/extension-color": "3.35.1",
+    "@tiptap/extension-highlight": "3.35.1",
+    "@tiptap/extension-image": "3.35.1",
+    "@tiptap/extension-link": "3.35.1",
+    "@tiptap/extension-placeholder": "3.35.1",
+    "@tiptap/extension-table": "3.35.1",
+    "@tiptap/extension-text-align": "3.35.1",
+    "@tiptap/extension-text-style": "3.35.1",
+    "@tiptap/react": "3.35.1",
+    "@tiptap/starter-kit": "3.35.1",
+    "html-to-docx": "1.8.0",
+    "mammoth": "1.12.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.3.0",
+    "concurrently": "9.2.1",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.1",
+    "vite": "8.4.0",
+    "wait-on": "9.0.3"
+  },
+  "build": {
+    "appId": "com.myherald.writer",
+    "productName": "My Herald",
+    "asar": true,
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/my-herald.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "My Herald",
+      "runAfterFinish": true,
+      "perMachine": false,
+      "allowElevation": true
+    },
+    "artifactName": "My-Herald-Setup-${version}.${ext}"
+  },
+  "engines": {
+    "node": ">=24.17.0"
+  }
+}

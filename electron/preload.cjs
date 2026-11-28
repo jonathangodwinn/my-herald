@@ -1,0 +1,38 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+// Narrow, explicit API surface. The renderer never receives Node or filesystem access.
+contextBridge.exposeInMainWorld('herald', {
+  getStartup: () => ipcRenderer.invoke('herald:get-startup'),
+  chooseLibrary: () => ipcRenderer.invoke('herald:choose-library'),
+  openLibrary: () => ipcRenderer.invoke('herald:open-library'),
+  revealItem: (relativePath) => ipcRenderer.invoke('herald:reveal-item', relativePath),
+  createFolder: (payload) => ipcRenderer.invoke('herald:create-folder', payload),
+  createDocument: (payload) => ipcRenderer.invoke('herald:create-document', payload),
+  readDocument: (relativePath) => ipcRenderer.invoke('herald:read-document', relativePath),
+  saveDocument: (payload) => ipcRenderer.invoke('herald:save-document', payload),
+  autosaveDraft: (payload) => ipcRenderer.invoke('herald:autosave-draft', payload),
+  renameItem: (payload) => ipcRenderer.invoke('herald:rename-item', payload),
+  moveItem: (payload) => ipcRenderer.invoke('herald:move-item', payload),
+  trashItem: (relativePath) => ipcRenderer.invoke('herald:trash-item', relativePath),
+  listTrash: () => ipcRenderer.invoke('herald:list-trash'),
+  restoreTrash: (payload) => ipcRenderer.invoke('herald:restore-trash', payload),
+  importDocx: (parentRelative) => ipcRenderer.invoke('herald:import-docx', parentRelative),
+  exportCopy: (payload) => ipcRenderer.invoke('herald:export-copy', payload),
+  listSnapshots: (relativePath) => ipcRenderer.invoke('herald:list-snapshots', relativePath),
+  restoreSnapshot: (payload) => ipcRenderer.invoke('herald:restore-snapshot', payload),
+  savePreferences: (payload) => ipcRenderer.invoke('herald:save-preferences', payload),
+  getPreferences: () => ipcRenderer.invoke('herald:get-preferences'),
+  discordUpdate: (payload) => ipcRenderer.invoke('herald:discord-update', payload),
+  chooseImage: () => ipcRenderer.invoke('herald:choose-image'),
+  confirmClose: () => ipcRenderer.invoke('herald:close-confirmed'),
+  onCloseRequested: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on('herald:flush-before-close', listener);
+    return () => ipcRenderer.removeListener('herald:flush-before-close', listener);
+  },
+  onExternalChange: (callback) => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on('herald:external-change', listener);
+    return () => ipcRenderer.removeListener('herald:external-change', listener);
+  }
+});

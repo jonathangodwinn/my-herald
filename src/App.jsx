@@ -1,0 +1,713 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import ManuscriptEditor from './components/ManuscriptEditor.jsx';
+
+const TYPES = ['Manuscript', 'Poetry', 'Short Story', 'Scene', 'Worldbuilding', 'Character Notes', 'Journal', 'Fragment', 'Research', 'Essay'];
+const THEMES = [
+  { id: 'hearth', label: 'Hearth & vellum', frame: '#1a201c', paper: '#f2e6cf', gold: '#c29a59', swatch: 'linear-gradient(135deg,#1a201c 48%,#f2e6cf 48%)' },
+  { id: 'moonlit', label: 'Moonlit library', frame: '#171d28', paper: '#e6e3da', gold: '#9eacc0', swatch: 'linear-gradient(135deg,#171d28 48%,#e6e3da 48%)' },
+  { id: 'burgundy', label: 'Burgundy study', frame: '#28191b', paper: '#f0dfcd', gold: '#bd8b6c', swatch: 'linear-gradient(135deg,#28191b 48%,#f0dfcd 48%)' },
+  { id: 'forest', label: 'Enchanted forest', frame: '#17231d', paper: '#e9e6ce', gold: '#a2a16e', swatch: 'linear-gradient(135deg,#17231d 48%,#e9e6ce 48%)' },
+  { id: 'ink', label: 'Ink & midnight', frame: '#151719', paper: '#e4ded1', gold: '#b1a078', swatch: 'linear-gradient(135deg,#151719 48%,#e4ded1 48%)' }
+];
+const FONT_OPTIONS = ['Segoe Script', 'Monotype Corsiva', 'Allura', 'Caveat', 'Alegreya', 'Cormorant Garamond', 'EB Garamond', 'Garamond', 'Palatino Linotype', 'Book Antiqua', 'Georgia', 'Times New Roman', 'Arial', 'Courier New'];
+const ICONS = { Projects: '✧', 'Independent Writing': '❧', 'Research & Notes': '⌕', 'Poetry': '❧', 'Short Stories': '✦', Fragments: '✒', Journal: '◷' };
+
+function collectDocuments(nodes, output = []) {
+  for (const item of nodes || []) {
+    if (item.kind === 'document') output.push(item);
+    if (item.kind === 'folder') collectDocuments(item.children, output);
+  }
+  return output;
+}
+function findNode(nodes, relativePath) {
+  for (const item of nodes || []) {
+    if (item.relativePath === relativePath) return item;
+    if (item.kind === 'folder') {
+      const found = findNode(item.children, relativePath);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+function getParent(relativePath) {
+  const parts = String(relativePath || '').split('/');
+  parts.pop();
+  return parts.join('/');
+}
+function getBaseName(relativePath) {
+  const part = String(relativePath || '').split('/').pop() || '';
+  return part.replace(/\.docx$/i, '');
+}
+function wordCount(text) { return (String(text || '').trim().match(/\S+/g) || []).length; }
+function formatDate(value) {
+  if (!value) return 'Just now';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Recently';
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+function getRelativeLabel(path) {
+  return String(path || '').replaceAll('/', '  /  ').replace(/\.docx$/i, '');
+}
+
+function Icon({ children, className = '' }) { return <span className={`icon-glyph ${className}`} aria-hidden="true">{children}</span>; }
+
+function TreeBranch({ node, depth = 0, activePath, expanded, onToggle, onOpen, onContext }) {
+  const isActive = activePath === node.relativePath;
+  const isExpanded = expanded.has(node.relativePath);
+  return (
+    <div className="tree-branch">
+      <div className={`tree-row ${isActive ? 'active' : ''}`} style={{ '--depth': depth }}>
+        {node.kind === 'folder' && <button className="tree-caret" onClick={() => onToggle(node.relativePath)} aria-label={isExpanded ? 'Collapse folder' : 'Expand folder'}>{isExpanded ? '⌄' : '›'}</button>}
+        <button className="tree-name" onClick={() => onOpen(node)}>
+          <Icon>{node.kind === 'folder' ? (node.folderType === 'project' ? '✧' : '▰') : '▤'}</Icon>
+          <span>{node.name}</span>
+          {node.kind === 'document' && node.starred && <span className="tree-star">✦</span>}
+        </button>
+        <button className="tree-more" onClick={() => onContext(node)} title="More actions">···</button>
+      </div>
+      {node.kind === 'folder' && isExpanded && node.children?.length > 0 && (
+        <div className="tree-children">
+          {node.children.map(child => <TreeBranch key={child.relativePath} node={child} depth={depth + 1} activePath={activePath} expanded={expanded} onToggle={onToggle} onOpen={onOpen} onContext={onContext} />)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Modal({ title, subtitle, children, onClose, footer }) {
+  return (
+    <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+      <section className="modal-card">
+        <button className="modal-close" onClick={onClose} aria-label="Close">×</button>
+        <div className="modal-kicker">THE SCRIPTORIUM</div>
+        <h2>{title}</h2>
+        {subtitle && <p className="modal-subtitle">{subtitle}</p>}
+        <div className="modal-body">{children}</div>
+        {footer && <div className="modal-footer">{footer}</div>}
+      </section>
+    </div>
+  );
+}
+
+function App() {
+  const [tree, setTree] = useState([]);
+  const [libraryRoot, setLibraryRoot] = useState('');
+  const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '' });
+  const [activeFolder, setActiveFolder] = useState(null);
+  const [activeDoc, setActiveDoc] = useState(null);
+  const [view, setView] = useState('home');
+  const [expanded, setExpanded] = useState(new Set(['Projects', 'Independent Writing']));
+  const [saveStatus, setSaveStatus] = useState('saved');
+  const [modal, setModal] = useState(null);
+  const [form, setForm] = useState({ name: '', description: '', type: 'Manuscript', parentRelative: '' });
+  const [settingsDraft, setSettingsDraft] = useState(preferences);
+  const [snapshotItems, setSnapshotItems] = useState([]);
+  const [trashItems, setTrashItems] = useState([]);
+  const [search, setSearch] = useState('');
+  const [toast, setToast] = useState('');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const saveTimer = useRef(null);
+  const draftTimer = useRef(null);
+  const latestPayload = useRef(null);
+  const activeDocRef = useRef(null);
+  const closeListenerRef = useRef(null);
+  const toastTimer = useRef(null);
+
+  const allDocs = useMemo(() => collectDocuments(tree), [tree]);
+  const filteredDocs = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    if (!needle) return allDocs;
+    return allDocs.filter(item => `${item.name} ${item.relativePath} ${item.docType}`.toLowerCase().includes(needle));
+  }, [allDocs, search]);
+
+  const showToast = useCallback((message) => {
+    setToast(message);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(''), 2800);
+  }, []);
+
+  const refreshTree = useCallback(async () => {
+    const startup = await window.herald.getStartup();
+    setTree(startup.tree || []);
+    setLibraryRoot(startup.libraryRoot || '');
+    setPreferences(prev => ({ ...prev, ...(startup.preferences || {}) }));
+  }, []);
+
+  useEffect(() => {
+    refreshTree().catch(error => showToast(`Could not load library: ${error.message}`));
+    closeListenerRef.current = window.herald.onCloseRequested(async () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      if (draftTimer.current) clearTimeout(draftTimer.current);
+      const payload = latestPayload.current;
+      if (payload) {
+        try { await window.herald.saveDocument(payload); }
+        catch (error) {
+          console.error('DOCX flush failed during close; preserving recovery draft.', error);
+          try { await window.herald.autosaveDraft(payload); } catch (recoveryError) { console.error('Recovery draft failed.', recoveryError); }
+        }
+      }
+      await window.herald.confirmClose();
+    });
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      if (draftTimer.current) clearTimeout(draftTimer.current);
+      if (closeListenerRef.current) closeListenerRef.current();
+    };
+  }, [refreshTree, showToast]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = preferences.theme || 'hearth';
+    document.documentElement.style.setProperty('--user-font-size', `${preferences.fontSize || 12}pt`);
+    document.documentElement.style.setProperty('--user-line-height', String(preferences.lineSpacing || 1.55));
+    document.documentElement.style.setProperty('--user-zoom', String((preferences.zoom || 100) / 100));
+  }, [preferences]);
+
+  useEffect(() => {
+    if (activeDoc) {
+      const node = findNode(tree, activeDoc.relativePath);
+      window.herald.discordUpdate({
+        active: true,
+        title: activeDoc.title,
+        project: activeDoc.relativePath.split('/').slice(0, -1).join(' / '),
+        wordCount: activeDoc.wordCount || 0
+      }).catch(() => {});
+    } else {
+      window.herald.discordUpdate({ active: false }).catch(() => {});
+    }
+  }, [activeDoc?.relativePath, activeDoc?.title, activeDoc?.wordCount]);
+
+  const setOpenFolder = async (node) => {
+    if (activeDoc && !(await flushPending())) {
+      showToast('This page could not be saved. Keep it open and try again.');
+      return;
+    }
+    setActiveFolder(node);
+    setActiveDoc(null);
+    setView('folder');
+  };
+
+  const openNode = async (node, force = false) => {
+    if (!force && node.kind === 'document' && activeDoc?.relativePath === node.relativePath) return;
+    if (activeDoc && activeDoc.relativePath !== node.relativePath && !(await flushPending())) {
+      showToast('This page could not be saved. It is still open.');
+      return;
+    }
+    if (node.kind === 'folder') {
+      setActiveFolder(node);
+      setActiveDoc(null);
+      setView('folder');
+      if (!expanded.has(node.relativePath)) setExpanded(prev => new Set([...prev, node.relativePath]));
+      return;
+    }
+    try {
+      const result = await window.herald.readDocument(node.relativePath);
+      let contentJson = result.tiptapJson;
+      let html = result.html;
+      if (result.externalChange && result.meta?.tiptapJson) {
+        const useExternal = window.confirm('This Word file appears to have changed outside My Herald.\n\nPress OK to load the newer Word document. Press Cancel to open the last My Herald version.');
+        if (!useExternal) {
+          contentJson = result.meta.tiptapJson;
+          html = result.meta.html;
+        }
+      }
+      const doc = {
+        relativePath: node.relativePath,
+        title: result.title || node.name,
+        docType: result.docType || node.docType,
+        html: html || '<p></p>',
+        tiptapJson: contentJson || null,
+        meta: result.meta || {},
+        starred: Boolean(result.meta?.starred),
+        wordCount: result.meta?.wordCount || node.wordCount || 0
+      };
+      activeDocRef.current = doc;
+      latestPayload.current = null;
+      setActiveDoc(doc);
+      setActiveFolder(findNode(tree, getParent(node.relativePath)));
+      setView('editor');
+      setSaveStatus('saved');
+    } catch (error) {
+      showToast(`Could not open document: ${error.message}`);
+    }
+  };
+
+  const savePayload = useCallback(async (payload, quiet = false) => {
+    if (!payload?.relativePath) return;
+    try {
+      setSaveStatus('saving');
+      const result = await window.herald.saveDocument(payload);
+      if (latestPayload.current === payload) latestPayload.current = null;
+      setSaveStatus('saved');
+      if (result.tree) {
+        setTree(result.tree);
+        if (activeFolder) setActiveFolder(findNode(result.tree, activeFolder.relativePath));
+      } else await refreshTree();
+      if (!quiet) showToast('Saved to your My Herald library.');
+      return true;
+    } catch (error) {
+      setSaveStatus('error');
+      showToast(`Save failed: ${error.message}. Your current page is still open.`);
+      return false;
+    }
+  }, [refreshTree, showToast, activeFolder]);
+
+  const flushPending = useCallback(async () => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    if (draftTimer.current) clearTimeout(draftTimer.current);
+    let attempts = 0;
+    while (latestPayload.current && attempts < 4) {
+      const payload = latestPayload.current;
+      const saved = await savePayload(payload, true);
+      if (!saved) return false;
+      attempts += 1;
+      if (latestPayload.current === payload) latestPayload.current = null;
+    }
+    return !latestPayload.current;
+  }, [savePayload]);
+
+  const onEditorChange = useCallback((content) => {
+    if (!activeDoc) return;
+    const payload = {
+      relativePath: activeDoc.relativePath,
+      title: activeDoc.title,
+      docType: activeDoc.docType,
+      html: content.html,
+      tiptapJson: content.tiptapJson,
+      wordCount: content.wordCount,
+      font: content.font || activeDoc.meta?.font || preferences.defaultFont,
+      lineSpacing: content.lineSpacing || preferences.lineSpacing,
+      starred: activeDoc.starred
+    };
+    latestPayload.current = payload;
+    setSaveStatus('saving');
+    setActiveDoc(prev => prev ? ({ ...prev, wordCount: content.wordCount, meta: { ...(prev.meta || {}), font: payload.font } }) : prev);
+    clearTimeout(draftTimer.current);
+    clearTimeout(saveTimer.current);
+    draftTimer.current = setTimeout(async () => {
+      try {
+        await window.herald.autosaveDraft(payload);
+        if (latestPayload.current === payload) setSaveStatus('protected');
+      } catch (error) {
+        setSaveStatus('error');
+        showToast(`Recovery save failed: ${error.message}`);
+      }
+    }, 650);
+    saveTimer.current = setTimeout(() => savePayload(latestPayload.current || payload, true), 5000);
+  }, [activeDoc, preferences.defaultFont, preferences.lineSpacing, savePayload, showToast]);
+
+  const saveNow = async () => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    if (draftTimer.current) clearTimeout(draftTimer.current);
+    if (!latestPayload.current) {
+      showToast('Everything is already saved.');
+      return;
+    }
+    await savePayload(latestPayload.current, false);
+  };
+
+  const renameActiveDocument = async (newTitle) => {
+    if (!activeDoc) return;
+    const clean = newTitle.trim();
+    if (!clean || clean === activeDoc.title) return;
+    if (!(await flushPending())) {
+      showToast('Save failed. The document was not renamed.');
+      return;
+    }
+    try {
+      const result = await window.herald.renameItem({ relativePath: activeDoc.relativePath, newName: clean });
+      const renamed = { ...activeDoc, relativePath: result.relativePath, title: clean };
+      setActiveDoc(renamed);
+      activeDocRef.current = renamed;
+      if (latestPayload.current) latestPayload.current = { ...latestPayload.current, relativePath: result.relativePath, title: clean };
+      await refreshTree();
+      showToast('Document renamed.');
+    } catch (error) { showToast(error.message); }
+  };
+
+  const newProject = () => {
+    setForm({ name: '', description: '', type: 'Manuscript', parentRelative: 'Projects' });
+    setModal('project');
+  };
+  const newFolder = (parentRelative = activeFolder?.relativePath || '') => {
+    setForm({ name: '', description: '', type: 'Folder', parentRelative });
+    setModal('folder');
+  };
+  const newDocument = (parentRelative = activeFolder?.relativePath || '') => {
+    setForm({ name: '', description: '', type: 'Manuscript', parentRelative });
+    setModal('document');
+  };
+
+  const submitCreate = async () => {
+    if (activeDoc && !(await flushPending())) {
+      showToast('Save failed. Your current manuscript remains open.');
+      return;
+    }
+    const name = form.name.trim();
+    if (!name) return showToast('Please give it a name.');
+    try {
+      if (modal === 'project' || modal === 'folder') {
+        const result = await window.herald.createFolder({ parentRelative: form.parentRelative, name, description: form.description, folderType: modal === 'project' ? 'project' : 'folder' });
+        setTree(result.tree || []);
+        const node = findNode(result.tree, result.relativePath);
+        setActiveFolder(node);
+        setActiveDoc(null);
+        setView('folder');
+        setExpanded(prev => new Set([...prev, form.parentRelative, result.relativePath]));
+        showToast(modal === 'project' ? 'Project created.' : 'Folder created.');
+      } else {
+        const result = await window.herald.createDocument({ parentRelative: form.parentRelative, title: name, docType: form.type, font: preferences.defaultFont });
+        setTree(result.tree || []);
+        await openNode({ kind: 'document', relativePath: result.relativePath, name, docType: form.type });
+        showToast('A new manuscript page is ready.');
+      }
+      setModal(null);
+    } catch (error) { showToast(error.message); }
+  };
+
+  const doImport = async () => {
+    try {
+      const result = await window.herald.importDocx(activeFolder?.relativePath || '');
+      if (result) {
+        setTree(result.tree || []);
+        await openNode({ kind: 'document', relativePath: result.relativePath, name: getBaseName(result.relativePath), docType: 'Manuscript' });
+        showToast('Word document imported.');
+      }
+    } catch (error) { showToast(error.message); }
+  };
+
+  const exportCopy = async () => {
+    if (!activeDoc) return;
+    if (!(await flushPending())) {
+      showToast('Save failed. Export was cancelled to protect the latest writing.');
+      return;
+    }
+    const destination = await window.herald.exportCopy({ relativePath: activeDoc.relativePath });
+    if (destination) showToast('Word copy exported.');
+  };
+
+  const showHistory = async () => {
+    if (!activeDoc) return;
+    const items = await window.herald.listSnapshots(activeDoc.relativePath);
+    setSnapshotItems(items);
+    setModal('history');
+  };
+  const restoreHistory = async (snapshotName) => {
+    try {
+      if (!(await flushPending())) { showToast('Save the current version before restoring an older one.'); return; }
+      if (!window.confirm('Restore this earlier version? My Herald will first keep a snapshot of the current document.')) return;
+      await window.herald.restoreSnapshot({ relativePath: activeDoc.relativePath, snapshotName });
+      const node = findNode(tree, activeDoc.relativePath) || { ...activeDoc, kind: 'document' };
+      await openNode(node, true);
+      setModal(null);
+      showToast('Earlier version restored.');
+    } catch (error) { showToast(error.message); }
+  };
+
+  const handleContext = (node) => {
+    setForm({ name: node.name, description: '', type: node.docType || 'Manuscript', parentRelative: node.relativePath });
+    setModal('context');
+    setContextNode(node);
+  };
+  const [contextNode, setContextNode] = useState(null);
+  const contextAction = async (action) => {
+    if (!contextNode) return;
+    const node = contextNode;
+    try {
+      const pathContains = value => value === node.relativePath || value?.startsWith(`${node.relativePath}/`);
+      if (['rename', 'move', 'delete'].includes(action) && activeDoc && pathContains(activeDoc.relativePath)) {
+        if (!(await flushPending())) {
+          showToast('Save failed. The current page was left untouched.');
+          return;
+        }
+      }
+      if (action === 'rename') {
+        const name = window.prompt('New name', node.name);
+        if (!name?.trim()) return;
+        const result = await window.herald.renameItem({ relativePath: node.relativePath, newName: name.trim() });
+        const remapPath = value => value === node.relativePath ? result.relativePath : value?.startsWith(`${node.relativePath}/`) ? `${result.relativePath}${value.slice(node.relativePath.length)}` : value;
+        if (activeDoc && remapPath(activeDoc.relativePath) !== activeDoc.relativePath) {
+          const nextPath = remapPath(activeDoc.relativePath);
+          setActiveDoc(prev => ({ ...prev, relativePath: nextPath, ...(prev.relativePath === node.relativePath && prev.kind !== 'folder' ? { title: name.trim() } : {}) }));
+          activeDocRef.current = { ...activeDoc, relativePath: nextPath };
+          if (latestPayload.current) latestPayload.current = { ...latestPayload.current, relativePath: remapPath(latestPayload.current.relativePath), ...(latestPayload.current.relativePath === node.relativePath ? { title: name.trim() } : {}) };
+        }
+        if (activeFolder && remapPath(activeFolder.relativePath) !== activeFolder.relativePath) setActiveFolder(findNode(result.tree, remapPath(activeFolder.relativePath)));
+        setTree(result.tree || []);
+      } else if (action === 'delete') {
+        if (!window.confirm(`Move “${node.name}” to My Herald Trash? You can restore it later.`)) return;
+        const isInside = pathContains;
+        if (activeDoc && isInside(activeDoc.relativePath)) {
+          latestPayload.current = null;
+          setActiveDoc(null);
+        }
+        if (activeFolder && isInside(activeFolder.relativePath)) setActiveFolder(null);
+        const result = await window.herald.trashItem(node.relativePath);
+        setTree(result.tree || []);
+        if (!activeFolder || isInside(activeFolder.relativePath)) setView('home');
+        showToast('Moved to Trash.');
+      } else if (action === 'open') {
+        await window.herald.revealItem(node.relativePath);
+      } else if (action === 'new-subfolder') {
+        setModal(null); setContextNode(null);
+        newFolder(node.relativePath);
+        return;
+      } else if (action === 'new-chapter') {
+        setModal(null); setContextNode(null);
+        newDocument(node.relativePath);
+        return;
+      } else if (action === 'move') {
+        const destination = window.prompt('Destination folder path within your My Herald library:', 'Projects');
+        if (destination == null) return;
+        const result = await window.herald.moveItem({ relativePath: node.relativePath, destinationRelative: destination });
+        const remapPath = value => value === node.relativePath ? result.relativePath : value?.startsWith(`${node.relativePath}/`) ? `${result.relativePath}${value.slice(node.relativePath.length)}` : value;
+        if (activeDoc && remapPath(activeDoc.relativePath) !== activeDoc.relativePath) {
+          const nextPath = remapPath(activeDoc.relativePath);
+          setActiveDoc(prev => ({ ...prev, relativePath: nextPath }));
+          activeDocRef.current = { ...activeDoc, relativePath: nextPath };
+          if (latestPayload.current) latestPayload.current = { ...latestPayload.current, relativePath: remapPath(latestPayload.current.relativePath) };
+        }
+        if (activeFolder && remapPath(activeFolder.relativePath) !== activeFolder.relativePath) setActiveFolder(findNode(result.tree, remapPath(activeFolder.relativePath)));
+        setTree(result.tree || []);
+        showToast('Item moved.');
+      }
+      setModal(null);
+      setContextNode(null);
+    } catch (error) { showToast(error.message); }
+  };
+
+  const openSettings = () => { setSettingsDraft(preferences); setModal('settings'); };
+  const saveSettings = async () => {
+    const next = { ...settingsDraft, fontSize: Number(settingsDraft.fontSize), lineSpacing: Number(settingsDraft.lineSpacing), zoom: Number(settingsDraft.zoom) };
+    const result = await window.herald.savePreferences(next);
+    setPreferences(result);
+    setModal(null);
+    showToast('Your writing room has been updated.');
+  };
+  const chooseLibrary = async () => {
+    if (activeDoc && !(await flushPending())) { showToast('Save the open page before changing the library location.'); return; }
+    const result = await window.herald.chooseLibrary();
+    if (result) {
+      setLibraryRoot(result.libraryRoot);
+      setTree(result.tree || []);
+      setActiveDoc(null); setActiveFolder(null); setView('home');
+      showToast('Library location changed. Existing files were not moved.');
+    }
+  };
+  const restoreTrash = async (item) => {
+    try {
+      await window.herald.restoreTrash({ id: item.id });
+      setTrashItems(await window.herald.listTrash());
+      await refreshTree();
+      showToast('Item restored to its original folder.');
+    } catch (error) { showToast(error.message); }
+  };
+  const openTrash = async () => { setTrashItems(await window.herald.listTrash()); setModal('trash'); };
+
+  const openSearchResult = (node) => openNode(node);
+  const onFontChange = (font) => {
+    setActiveDoc(prev => prev ? ({ ...prev, meta: { ...(prev.meta || {}), font } }) : prev);
+    if (latestPayload.current) latestPayload.current = { ...latestPayload.current, font };
+  };
+  const toggleDocumentStar = async () => {
+    if (!activeDoc) return;
+    const next = !activeDoc.starred;
+    const updated = { ...activeDoc, starred: next };
+    setActiveDoc(updated);
+    const payload = latestPayload.current || { relativePath: activeDoc.relativePath, title: activeDoc.title, docType: activeDoc.docType, html: activeDoc.html || '<p></p>', tiptapJson: activeDoc.tiptapJson, wordCount: activeDoc.wordCount, font: activeDoc.meta?.font || preferences.defaultFont, lineSpacing: preferences.lineSpacing };
+    latestPayload.current = { ...payload, starred: next };
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    await savePayload(latestPayload.current, true);
+    showToast(next ? 'Added to your starred pages.' : 'Removed from starred pages.');
+  };
+  const toggleExpand = (path) => setExpanded(prev => {
+    const next = new Set(prev);
+    if (next.has(path)) next.delete(path); else next.add(path);
+    return next;
+  });
+
+  const folderCount = node => node?.itemCount || 0;
+  const getRecentDocuments = () => [...allDocs].sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0)).slice(0, 6);
+
+  const renderFolderCard = node => (
+    <button className={`library-card ${node.kind === 'folder' ? 'folder-card' : 'document-card'}`} key={node.relativePath} onClick={() => openNode(node)}>
+      <div className="card-ornament">✦</div>
+      <div className="card-icon">{node.kind === 'folder' ? (node.folderType === 'project' ? '✧' : '▰') : '▤'}</div>
+      <div className="card-type">{node.kind === 'folder' ? (node.folderType === 'project' ? 'PROJECT' : 'FOLDER') : String(node.docType || 'MANUSCRIPT').toUpperCase()}</div>
+      <div className="card-title">{node.name}</div>
+      <div className="card-foot"><span>{node.kind === 'folder' ? `${folderCount(node)} writings` : `${(node.wordCount || 0).toLocaleString()} words`}</span><span>{node.kind === 'folder' ? 'Open ↗' : formatDate(node.updatedAt)}</span></div>
+    </button>
+  );
+
+  const renderHome = () => (
+    <div className="home-content">
+      <section className="welcome-banner">
+        <div className="banner-stars">✧　·　✦　　·　✧</div>
+        <div className="banner-emblem"><img src="./my-herald-logo.png" alt="My Herald emblem" onError={e => { e.currentTarget.style.display = 'none'; }} /></div>
+        <div className="banner-copy">
+          <div className="eyebrow">A private kingdom for words</div>
+          <h1>Welcome to<br /><em>your scriptorium.</em></h1>
+          <p>Gather your worlds, arrange your chapters, and let the pages accumulate.</p>
+          <div className="banner-actions"><button className="primary-btn" onClick={() => newDocument('Independent Writing')}>＋ New writing</button><button className="ghost-btn" onClick={newProject}>＋ New project</button></div>
+        </div>
+        <div className="banner-caption">✦ YOUR WORDS. YOUR WORLDS. YOURS TO KEEP. ✦</div>
+      </section>
+      <div className="stats-row">
+        <div className="stat"><span className="stat-glyph">✧</span><strong>{allDocs.length}</strong><small>WRITINGS</small></div>
+        <div className="stat"><span className="stat-glyph">▰</span><strong>{tree.find(n => n.name === 'Projects')?.children?.length || 0}</strong><small>PROJECTS</small></div>
+        <div className="stat"><span className="stat-glyph">✒</span><strong>{allDocs.reduce((sum, doc) => sum + (doc.wordCount || 0), 0).toLocaleString()}</strong><small>WORDS IN YOUR LIBRARY</small></div>
+      </div>
+      <div className="section-heading"><div><span className="eyebrow">PICK UP THE THREAD</span><h2>Recently opened</h2></div><span className="heading-flourish">✦ ───────── ✦</span></div>
+      <div className="library-grid">
+        {getRecentDocuments().length ? getRecentDocuments().map(renderFolderCard) : <div className="empty-library"><div className="empty-star">✧</div><h3>The first page is still blank.</h3><p>Create a project, open a chapter, and give it its first sentence.</p><button className="ghost-btn" onClick={newProject}>Create your first project</button></div>}
+      </div>
+      <div className="section-heading"><div><span className="eyebrow">YOUR COLLECTIONS</span><h2>Places to begin</h2></div></div>
+      <div className="quick-collections">
+        {['Projects', 'Independent Writing', 'Research & Notes'].map(name => {
+          const node = tree.find(item => item.name === name);
+          return node && <button className="collection-card" key={name} onClick={() => setOpenFolder(node)}><span>{ICONS[name] || '✦'}</span><div><strong>{name}</strong><small>{node.itemCount || 0} writings and folders</small></div><b>↗</b></button>;
+        })}
+      </div>
+    </div>
+  );
+
+  const renderFolder = () => (
+    <div className="folder-view">
+      <div className="folder-hero">
+        <div className="eyebrow">{activeFolder?.folderType === 'project' ? 'YOUR PROJECT' : 'COLLECTION'}</div>
+        <h1>{activeFolder?.name || 'Collection'}</h1>
+        <p>{activeFolder?.description || 'A place for chapters, notes, subprojects and the many pieces that make a story whole.'}</p>
+        <div className="folder-hero-actions">
+          <button className="primary-btn" onClick={() => newDocument(activeFolder?.relativePath)}>＋ New chapter / writing</button>
+          <button className="ghost-btn" onClick={() => newFolder(activeFolder?.relativePath)}>＋ New subproject</button>
+          <button className="ghost-btn" onClick={doImport}>⇧ Import Word file</button>
+        </div>
+      </div>
+      <div className="folder-toolbar"><div className="folder-path">⌂　{getRelativeLabel(activeFolder?.relativePath)}</div><span>{activeFolder?.itemCount || 0} documents inside</span></div>
+      <div className="library-grid">
+        {(activeFolder?.children || []).length ? activeFolder.children.map(renderFolderCard) : <div className="empty-library"><div className="empty-star">✧</div><h3>This room is waiting for its contents.</h3><p>Create a subproject or start a chapter here.</p></div>}
+      </div>
+    </div>
+  );
+
+  const renderStarred = () => {
+    const starredDocs = allDocs.filter(item => item.starred);
+    return <div className="search-view"><div className="section-heading"><div><span className="eyebrow">THE FAVOURITES</span><h2>Starred pages</h2></div></div><div className="library-grid">{starredDocs.map(renderFolderCard)}</div>{!starredDocs.length && <div className="empty-library"><div className="empty-star">✦</div><h3>No stars have been pinned yet.</h3><p>Star a chapter or poem to keep it close at hand.</p></div>}</div>;
+  };
+
+  const renderSearch = () => (
+    <div className="search-view">
+      <div className="section-heading"><div><span className="eyebrow">THE ARCHIVE</span><h2>Find a page</h2></div></div>
+      <div className="search-large"><span>⌕</span><input autoFocus placeholder="Search titles, folders and writing types…" value={search} onChange={e => setSearch(e.target.value)} /></div>
+      <div className="library-grid">{filteredDocs.map(renderFolderCard)}</div>
+      {!filteredDocs.length && <div className="empty-library"><h3>No matching pages.</h3><p>Try a different title or keyword.</p></div>}
+    </div>
+  );
+
+  return (
+    <div className="app-shell">
+      <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
+        <div className="brand-block">
+          <div className="brand-mark"><img src="./my-herald-logo.png" alt="" /></div>
+          <div className="brand-text"><div>My Herald</div><small>THE WRITER'S SANCTUARY</small></div>
+          <button className="sidebar-collapse" onClick={() => setSidebarOpen(v => !v)} title="Collapse sidebar">‹</button>
+        </div>
+        <div className="sidebar-scroll">
+          <div className="nav-label">THE SCRIPTORIUM</div>
+          <button className={`nav-item ${view === 'home' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('home'); setActiveDoc(null); setActiveFolder(null); }}><span>⌂</span>Home</button>
+          <button className={`nav-item ${view === 'search' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('search'); setActiveDoc(null); }}><span>⌕</span>Search the archive</button>
+          <button className={`nav-item ${view === 'starred' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('starred'); setActiveDoc(null); setActiveFolder(null); }}><span>★</span>Starred pages</button>
+          <div className="nav-label nav-label-action"><span>YOUR LIBRARY</span><button onClick={newProject} title="New project">＋</button></div>
+          <div className="tree-root">
+            {tree.map(node => <TreeBranch key={node.relativePath} node={node} activePath={activeFolder?.relativePath || activeDoc?.relativePath} expanded={expanded} onToggle={toggleExpand} onOpen={openNode} onContext={handleContext} />)}
+          </div>
+          <div className="nav-label nav-label-action"><span>QUICK ACCESS</span></div>
+          <button className="nav-item" onClick={async () => { if (activeDoc && !(await flushPending())) return; setSearch(''); setView('search'); setActiveDoc(null); }}><span>✧</span>All writings <small>{allDocs.length}</small></button>
+          <button className="nav-item" onClick={() => { setTrashItems([]); openTrash(); }}><span>♲</span>Trash</button>
+        </div>
+        <div className="sidebar-bottom">
+          <div className="library-location"><span className="status-led" /><div><small>YOUR LIBRARY</small><span>{libraryRoot.split(/[\\/]/).slice(-2).join('/')}</span></div><button onClick={() => window.herald.openLibrary()} title="Open library folder">↗</button></div>
+          <button className="nav-item settings-link" onClick={openSettings}><span>⚙</span>Settings & appearance</button>
+          <div className="discord-status"><span className="discord-led" /><span>Discord presence</span><small>{preferences.discordClientId ? 'CONFIGURED' : 'NOT CONNECTED'}</small></div>
+        </div>
+      </aside>
+      {!sidebarOpen && <button className="reopen-sidebar" onClick={() => setSidebarOpen(true)}>☰</button>}
+      <main className="main-area">
+        <header className="topbar">
+          <div className="breadcrumbs">{activeDoc && <button className="back-to-library" onClick={async () => { if (!(await flushPending())) return; setActiveDoc(null); setView(activeFolder ? 'folder' : 'home'); }}>← Library</button>}<span>MY HERALD</span><b>✦</b><strong>{activeDoc ? activeDoc.title : activeFolder?.name || (view === 'search' ? 'The Archive' : view === 'starred' ? 'Starred pages' : 'Home')}</strong></div>
+          <div className="topbar-right">
+            <span className={`save-state ${saveStatus}`}><i />{saveStatus === 'saving' ? 'Saving…' : saveStatus === 'protected' ? 'Recovery copy saved' : saveStatus === 'error' ? 'Save issue' : 'All changes saved'}</span>
+            <button className="topbar-btn" onClick={() => window.herald.openLibrary()} title="Open the library in File Explorer">▱ <span>Files</span></button>
+            <button className="topbar-btn" onClick={openSettings} title="Settings">⚙</button>
+            {activeFolder && <button className="primary-btn compact" onClick={() => newDocument(activeFolder.relativePath)}>＋ New page</button>}
+          </div>
+        </header>
+        <div className="main-scroll">
+          {view === 'home' && renderHome()}
+          {view === 'folder' && renderFolder()}
+          {view === 'search' && renderSearch()}
+          {view === 'starred' && renderStarred()}
+          {view === 'editor' && activeDoc && <ManuscriptEditor
+            key={activeDoc.relativePath}
+            doc={activeDoc}
+            preferences={preferences}
+            onChange={onEditorChange}
+            onSaveNow={saveNow}
+            onRename={renameActiveDocument}
+            saveStatus={saveStatus}
+            onExport={exportCopy}
+            onSnapshots={showHistory}
+            onFontChange={onFontChange}
+            starred={activeDoc.starred}
+            onToggleStar={toggleDocumentStar}
+          />}
+        </div>
+      </main>
+      {toast && <div className="toast-message"><span>✦</span>{toast}</div>}
+
+      {modal === 'project' && <Modal title="Create a new project" subtitle="A world, a novel, a collection. Give this space a name." onClose={() => setModal(null)} footer={<><button className="ghost-btn" onClick={() => setModal(null)}>Cancel</button><button className="primary-btn" onClick={submitCreate}>Create project</button></>}>
+        <label className="field-label">PROJECT NAME<input autoFocus value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} onKeyDown={e => e.key === 'Enter' && submitCreate()} placeholder="e.g. The Mystique Crusade" /></label>
+        <label className="field-label">DESCRIPTION<input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="A short note about this project" /></label>
+      </Modal>}
+      {modal === 'folder' && <Modal title="Create a subproject" subtitle="Nest another book, archive or workspace inside this folder." onClose={() => setModal(null)} footer={<><button className="ghost-btn" onClick={() => setModal(null)}>Cancel</button><button className="primary-btn" onClick={submitCreate}>Create folder</button></>}>
+        <label className="field-label">FOLDER NAME<input autoFocus value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} onKeyDown={e => e.key === 'Enter' && submitCreate()} placeholder="e.g. Book I / Character Archive" /></label>
+        <label className="field-label">DESCRIPTION<input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Optional" /></label>
+      </Modal>}
+      {modal === 'document' && <Modal title="Open a new page" subtitle="A chapter, a poem, a scene or an idea in its earliest form." onClose={() => setModal(null)} footer={<><button className="ghost-btn" onClick={() => setModal(null)}>Cancel</button><button className="primary-btn" onClick={submitCreate}>Create writing</button></>}>
+        <label className="field-label">TITLE<input autoFocus value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} onKeyDown={e => e.key === 'Enter' && submitCreate()} placeholder="e.g. Chapter One" /></label>
+        <label className="field-label">WRITING TYPE<select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>{TYPES.map(type => <option key={type}>{type}</option>)}</select></label>
+        <div className="modal-note">Saved as a real Word document in your selected My Herald library folder.</div>
+      </Modal>}
+      {modal === 'context' && contextNode && <Modal title={contextNode.name} subtitle={getRelativeLabel(contextNode.relativePath)} onClose={() => { setModal(null); setContextNode(null); }}>
+        <div className="context-actions">
+          {contextNode.kind === 'folder' && <button onClick={() => contextAction('new-chapter')}>＋ Create a chapter / writing</button>}
+          {contextNode.kind === 'folder' && <button onClick={() => contextAction('new-subfolder')}>▰ Create a subproject</button>}
+          <button onClick={() => contextAction('rename')}>✎ Rename</button>
+          <button onClick={() => contextAction('move')}>⇢ Move to another folder</button>
+          <button onClick={() => contextAction('open')}>▱ Show in File Explorer</button>
+          <button className="danger-action" onClick={() => contextAction('delete')}>♲ Move to Trash</button>
+        </div>
+      </Modal>}
+      {modal === 'settings' && <Modal title="Shape your scriptorium" subtitle="Your library is yours. Choose where it lives and how its pages feel." onClose={() => setModal(null)} footer={<><button className="ghost-btn" onClick={() => setModal(null)}>Cancel</button><button className="primary-btn" onClick={saveSettings}>Save settings</button></>}>
+        <div className="settings-section"><div className="settings-heading">THE ATMOSPHERE</div><div className="theme-grid">{THEMES.map(theme => <button key={theme.id} className={`theme-option ${settingsDraft.theme === theme.id ? 'chosen' : ''}`} onClick={() => setSettingsDraft({ ...settingsDraft, theme: theme.id })}><span style={{ background: theme.swatch }} /><small>{theme.label}</small></button>)}</div></div>
+        <div className="settings-grid">
+          <label className="field-label">DEFAULT TYPEFACE<select value={settingsDraft.defaultFont} onChange={e => setSettingsDraft({ ...settingsDraft, defaultFont: e.target.value })}>{FONT_OPTIONS.map(font => <option key={font}>{font}</option>)}</select></label>
+          <label className="field-label">DEFAULT TEXT SIZE<select value={settingsDraft.fontSize} onChange={e => setSettingsDraft({ ...settingsDraft, fontSize: Number(e.target.value) })}>{[10,11,12,13,14,15,16,18].map(size => <option key={size} value={size}>{size} pt</option>)}</select></label>
+          <label className="field-label">LINE SPACING<select value={settingsDraft.lineSpacing} onChange={e => setSettingsDraft({ ...settingsDraft, lineSpacing: Number(e.target.value) })}>{[1.25,1.4,1.5,1.55,1.65,1.8,2].map(size => <option key={size} value={size}>{size}</option>)}</select></label>
+          <label className="field-label">PAPER SIZE<select value={settingsDraft.pageSize} onChange={e => setSettingsDraft({ ...settingsDraft, pageSize: e.target.value })}><option>A4</option><option>Letter</option><option>A5</option></select></label>
+          <label className="field-label">MARGINS<select value={settingsDraft.margins} onChange={e => setSettingsDraft({ ...settingsDraft, margins: e.target.value })}><option value="standard">Standard</option><option value="wide">Wide</option></select></label>
+          <label className="field-label">EDITOR ZOOM<select value={settingsDraft.zoom} onChange={e => setSettingsDraft({ ...settingsDraft, zoom: Number(e.target.value) })}>{[80,90,100,110,125,150].map(size => <option key={size} value={size}>{size}%</option>)}</select></label>
+        </div>
+        <div className="settings-section"><div className="settings-heading">YOUR LIBRARY LOCATION</div><div className="path-setting"><span>▱</span><div><strong>{libraryRoot}</strong><small>Actual .docx files and project folders are stored here.</small></div><button onClick={chooseLibrary}>Change</button></div><div className="modal-note">For Google Drive backup, choose a folder inside a mirrored Google Drive location. Keep it available offline.</div></div>
+        <div className="settings-section"><div className="settings-heading">DISCORD RICH PRESENCE</div><label className="field-label">DISCORD APPLICATION ID<input value={settingsDraft.discordClientId || ''} onChange={e => setSettingsDraft({ ...settingsDraft, discordClientId: e.target.value })} placeholder="Paste your Discord Application ID" /></label><div className="modal-note">Name your Discord Developer Portal application “Bleeding onto the parchment”. Discord must be open on this computer.</div></div>
+      </Modal>}
+      {modal === 'history' && <Modal title="Version history" subtitle="Earlier snapshots of this manuscript. Restore one without losing the current draft." onClose={() => setModal(null)} footer={<button className="ghost-btn" onClick={() => setModal(null)}>Close</button>}>
+        {snapshotItems.length ? <div className="snapshot-list">{snapshotItems.map(item => <div className="snapshot-row" key={item.name}><div><strong>{item.name.replace(/^[0-9TZ-]+-/, '').replace(/\.docx$/, '')}</strong><small>{item.label}</small></div><button className="ghost-btn" onClick={() => restoreHistory(item.name)}>Restore</button></div>)}</div> : <div className="empty-modal">No previous versions yet. My Herald creates snapshots as you work.</div>}
+      </Modal>}
+      {modal === 'trash' && <Modal title="My Herald Trash" subtitle="Items are moved out of your library, not immediately destroyed." onClose={() => setModal(null)} footer={<button className="ghost-btn" onClick={() => setModal(null)}>Close</button>}>
+        {trashItems.length ? <div className="snapshot-list">{trashItems.map(item => <div className="snapshot-row" key={item.id}><div><strong>{item.name}</strong><small>Deleted {formatDate(item.deletedAt)} · original: {item.originalRelative}</small></div><button className="ghost-btn" onClick={() => restoreTrash(item)}>Restore</button></div>)}</div> : <div className="empty-modal">Nothing in the bin. All your pages are still in their proper shelves.</div>}
+      </Modal>}
+    </div>
+  );
+}
+
+export default App;
