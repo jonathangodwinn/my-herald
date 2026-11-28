@@ -240,8 +240,8 @@ button:disabled { cursor: not-allowed; opacity: .35; }
 .tiptap-content th,.tiptap-content td { min-width:1em; border:1px solid #b7a37f; padding:5px 7px; vertical-align:top; }
 .tiptap-content th { background:#d9c9a9; font-weight:600; }
 .tiptap-content .selectedCell:after { background:#b48d4d33; content:""; position:absolute; inset:0; pointer-events:none; }
-.tiptap-content .herald-page-break { display:block; height:74px; margin:38px -16px 42px; border-top:1px dashed #a78a5d; border-bottom:1px dashed #a78a5d; position:relative; background:linear-gradient(180deg,#8f75400a,transparent 48%,#8f75400a); page-break-after:always; break-after:page; }
-.tiptap-content .herald-page-break:after { content:"☿  A NEW PAGE BEGINS  ☿"; position:absolute; top:-8px; left:50%; transform:translateX(-50%); padding:0 12px; color:#a28a64; background:#f0e3c9; font:8px Inter,sans-serif; letter-spacing:.15em; white-space:nowrap; }
+.tiptap-content .herald-page-break { display:block; height:30px; margin:48px calc(var(--paper-padding-x,82px) * -1) 48px; border-top:1px solid #b49a6c; border-bottom:1px solid #b49a6c; position:relative; background:linear-gradient(180deg,#17211b,#253128 50%,#17211b); box-shadow:0 5px 14px #0002; page-break-after:always; break-after:page; }
+.tiptap-content .herald-page-break:after { content:"☿  A NEW PAGE BEGINS  ☿"; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); padding:0 13px; color:#d0b27a; background:#202a22; font:8px Inter,sans-serif; letter-spacing:.15em; white-space:nowrap; }
 .tiptap-content p.is-editor-empty:first-child:before { content:attr(data-placeholder); float:left; color:#a8916d; pointer-events:none; height:0; font-style:italic; }
 .paper-bottom-rule { position:absolute; left:88px; right:88px; bottom:27px; display:flex; justify-content:space-between; border-top:1px solid #cdbb98; padding-top:8px; font-size:7px; letter-spacing:.17em; color:#9b825a; }
 .editor-statusbar { flex-shrink:0; display:flex; align-items:center; gap:18px; padding:8px 20px; color:#a7936f; background:#222a24; border-top:1px solid #615138; font-size:8px; }
