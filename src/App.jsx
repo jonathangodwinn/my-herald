@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ManuscriptEditor from './components/ManuscriptEditor.jsx';
+import ApolloStand from './components/ApolloStand.jsx';
+import Auditorium from './components/Auditorium.jsx';
 
 const TYPES = ['Manuscript', 'Poetry', 'Short Story', 'Scene', 'Worldbuilding', 'Character Notes', 'Journal', 'Fragment', 'Research', 'Essay'];
 const THEMES = [
@@ -51,6 +53,11 @@ function getRelativeLabel(path) {
 
 function Icon({ children, className = '' }) { return <span className={`icon-glyph ${className}`} aria-hidden="true">{children}</span>; }
 
+function Starfield() {
+  const stars = useMemo(() => Array.from({ length: 58 }, (_, i) => ({ id: i, left: Math.random() * 100, top: Math.random() * 100, size: 5 + Math.random() * 10, delay: Math.random() * 9, opacity: 0.14 + Math.random() * 0.34, glyph: Math.random() > 0.78 ? '✦' : Math.random() > 0.45 ? '✧' : '·' })), []);
+  return <div className="random-starfield" aria-hidden="true">{stars.map(star => <span key={star.id} style={{ left: star.left + '%', top: star.top + '%', fontSize: star.size + 'px', opacity: star.opacity, animationDelay: star.delay + 's' }}>{star.glyph}</span>)}</div>;
+}
+
 function TreeBranch({ node, depth = 0, activePath, expanded, onToggle, onOpen, onContext }) {
   const isActive = activePath === node.relativePath;
   const isExpanded = expanded.has(node.relativePath);
@@ -96,7 +103,9 @@ function App() {
   const [appVersion, setAppVersion] = useState('0.6.1');
   const [isClosing, setIsClosing] = useState(false);
   const [libraryRoot, setLibraryRoot] = useState('');
-  const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '' });
+  const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '', apolloTracks: [] });
+  const [apolloTracks, setApolloTracks] = useState([]);
+  const [readerFile, setReaderFile] = useState(null);
   const [activeFolder, setActiveFolder] = useState(null);
   const [activeDoc, setActiveDoc] = useState(null);
   const [view, setView] = useState('home');
@@ -137,6 +146,7 @@ function App() {
     setTree(startup.tree || []);
     setLibraryRoot(startup.libraryRoot || '');
     setPreferences(prev => ({ ...prev, ...(startup.preferences || {}) }));
+    setApolloTracks(startup.preferences?.apolloTracks || []);
   }, []);
 
   useEffect(() => {
@@ -561,6 +571,33 @@ function App() {
     showToast('The parchment settings have been inscribed.');
     return result;
   };
+  const addApolloTracks = async () => {
+    try {
+      const chosen = await window.herald.chooseAudioFiles();
+      if (!chosen || !chosen.length) return;
+      const next = [...apolloTracks, ...chosen.filter(track => !apolloTracks.some(old => old.path === track.path))];
+      setApolloTracks(next);
+      const result = await window.herald.savePreferences({ ...preferences, apolloTracks: next });
+      setPreferences(result);
+      showToast('The new melodies have taken their place at Apollo’s Stand.');
+    } catch (error) { showToast('Apollo could not receive the music: ' + error.message); }
+  };
+  const removeApolloTrack = async track => {
+    const next = apolloTracks.filter(item => item.path !== track.path);
+    setApolloTracks(next);
+    const result = await window.herald.savePreferences({ ...preferences, apolloTracks: next });
+    setPreferences(result);
+  };
+  const enterAuditorium = async () => {
+    if (activeDoc && !(await flushPending())) { showToast('Inscribe the open manuscript before entering the Auditorium.'); return; }
+    setActiveDoc(null); setActiveFolder(null); setView('auditorium');
+  };
+  const chooseAuditoriumFile = async () => {
+    try {
+      const file = await window.herald.chooseReaderFile();
+      if (file) { setReaderFile(file); setView('auditorium'); setActiveDoc(null); setActiveFolder(null); }
+    } catch (error) { showToast('The book could not be opened: ' + error.message); }
+  };
   const chooseLibrary = async () => {
     if (activeDoc && !(await flushPending())) { showToast('Save the open page before changing the library location.'); return; }
     const result = await window.herald.chooseLibrary();
@@ -691,6 +728,7 @@ function App() {
 
   return (
     <div className={`app-shell ${sidebarOpen ? '' : 'sidebar-closed'}`}>
+      <Starfield />
       <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
         <div className="brand-block">
           <div className="brand-mark"><img src="./my-herald-logo.png" alt="" /></div>
@@ -702,6 +740,7 @@ function App() {
           <button className={`nav-item ${view === 'home' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('home'); setActiveDoc(null); setActiveFolder(null); }}><span>⌂</span>The Crossroads</button>
           <button className={`nav-item ${view === 'search' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('search'); setActiveDoc(null); }}><span>⌕</span>Consult the Archive</button>
           <button className={`nav-item ${view === 'starred' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('starred'); setActiveDoc(null); setActiveFolder(null); }}><span>★</span>Waymarks</button>
+          <button className={view === 'auditorium' ? 'nav-item selected' : 'nav-item'} onClick={enterAuditorium}><span>⌑</span>The Auditorium</button>
           <div className="nav-label nav-label-action"><span>YOUR LIBRARY</span><button onClick={newProject} title="New project">＋</button></div>
           <div className="tree-root">
             {tree.map(node => <TreeBranch key={node.relativePath} node={node} activePath={activeDoc?.relativePath || activeFolder?.relativePath} expanded={expanded} onToggle={toggleExpand} onOpen={openNode} onContext={handleContext} />)}
@@ -709,6 +748,7 @@ function App() {
           <div className="nav-label nav-label-action"><span>HERMES' WAYSTATIONS</span></div>
           <button className="nav-item" onClick={async () => { if (activeDoc && !(await flushPending())) return; setSearch(''); setView('search'); setActiveDoc(null); }}><span>✧</span>All writings <small>{allDocs.length}</small></button>
           <button className="nav-item" onClick={() => { setTrashItems([]); openTrash(); }}><span>♲</span>The Lost &amp; Found</button>
+          <button className="nav-item apollo-nav" onClick={() => setModal('apollo')}><span>♬</span>Apollo's Stand</button>
         </div>
         <div className="sidebar-bottom">
           <div className="library-location"><span className="status-led" /><div><small>YOUR LIBRARY</small><span>{libraryRoot.split(/[\\/]/).slice(-2).join('/')}</span></div><button onClick={() => window.herald.openLibrary()} title="Open library folder">↗</button></div>
@@ -723,6 +763,7 @@ function App() {
           <div className="breadcrumbs">{activeDoc && <button className="back-to-library" onClick={async () => { if (!(await flushPending())) return; setActiveDoc(null); setView(activeFolder ? 'folder' : 'home'); }}>← Library</button>}<span>MY HERALD</span><b>☿</b><strong>{activeDoc ? activeDoc.title : activeFolder?.name || (view === 'search' ? 'The Archive' : view === 'starred' ? 'Waymarks' : 'The Crossroads')}</strong></div>
           <div className="topbar-right">
             <span className={`save-state ${saveStatus}`}><i />{saveStatus === 'saving' ? 'Saving…' : saveStatus === 'protected' ? 'Recovery copy saved' : saveStatus === 'error' ? 'Save issue' : 'All changes saved'}</span>
+            <button className="topbar-btn apollo-top-btn" onClick={() => setModal('apollo')} title="Open Apollo's Stand">♫ <span>Apollo</span></button>
             <button className="topbar-btn" onClick={() => window.herald.openLibrary()} title="Open the library in File Explorer">▱ <span>Files</span></button>
             <button className="topbar-btn fullscreen-btn" onClick={async () => setIsFullscreen(await window.herald.toggleFullscreen())} title={isFullscreen ? 'Leave full screen (F11 or Esc)' : 'Enter full screen (F11)'}>⛶ <span>{isFullscreen ? 'Window' : 'Full screen'}</span></button>
             <button className="topbar-btn" onClick={openSettings} title="Settings">⚙</button>
@@ -734,6 +775,7 @@ function App() {
           {view === 'folder' && renderFolder()}
           {view === 'search' && renderSearch()}
           {view === 'starred' && renderStarred()}
+          {view === 'auditorium' && <Auditorium currentFile={readerFile} onChooseFile={chooseAuditoriumFile} onClose={() => setView('home')} />}
           {view === 'editor' && activeDoc && <ManuscriptEditor
             key={activeDoc.relativePath}
             doc={activeDoc}
@@ -793,6 +835,7 @@ function App() {
           <button className="danger-action" onClick={() => contextAction('delete')}>♲ Send to the Lost &amp; Found</button>
         </div>
       </Modal>}
+      {modal === 'apollo' && <div className="apollo-overlay" onMouseDown={e => e.target === e.currentTarget && setModal(null)}><ApolloStand tracks={apolloTracks} onAddTracks={addApolloTracks} onRemoveTrack={removeApolloTrack} onClose={() => setModal(null)} /></div>}
       {modal === 'settings' && <Modal title="Shape your scriptorium" subtitle="Your library is yours. Choose where it lives and how its pages feel." onClose={() => setModal(null)} footer={<><button className="ghost-btn" onClick={() => setModal(null)}>Cancel</button><button className="primary-btn" onClick={saveSettings}>Save settings</button></>}>
         <div className="settings-section"><div className="settings-heading">THE ATMOSPHERE</div><div className="theme-grid">{THEMES.map(theme => <button key={theme.id} className={`theme-option ${settingsDraft.theme === theme.id ? 'chosen' : ''}`} onClick={() => setSettingsDraft({ ...settingsDraft, theme: theme.id })}><span style={{ background: theme.swatch }} /><small>{theme.label}</small></button>)}</div></div>
         <div className="settings-grid">
