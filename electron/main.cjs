@@ -792,6 +792,16 @@ ipcMain.handle('herald:choose-reader-file', async () => {
   approvedReaderPaths.add(path.resolve(file));
   return { path: file, url: pathToFileURL(file).href, name: path.basename(file), extension: path.extname(file).toLowerCase() };
 });
+ipcMain.handle('herald:read-source-bytes', async (_event, filePath) => {
+  const resolved = path.resolve(String(filePath || ''));
+  if (!approvedReaderPaths.has(resolved)) throw new Error('Choose a book from the Auditorium first.');
+  const ext = path.extname(resolved).toLowerCase();
+  if (!['.pdf', '.epub'].includes(ext)) throw new Error('Binary reading is only available for PDF and EPUB.');
+  const stat = await fs.promises.stat(resolved);
+  if (stat.size > 120 * 1024 * 1024) throw new Error('This book is larger than the 120 MB reading limit.');
+  const bytes = await fs.promises.readFile(resolved);
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+});
 ipcMain.handle('herald:read-source-text', async (_event, filePath) => {
   const resolved = path.resolve(String(filePath || ''));
   if (!approvedReaderPaths.has(resolved)) throw new Error('Choose a source from the Auditorium first.');
