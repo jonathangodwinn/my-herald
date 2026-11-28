@@ -6,28 +6,40 @@ export default function Auditorium({ onChooseFile, currentFile, onClose }) {
   const bookRef = useRef(null);
   const renditionRef = useRef(null);
   const [contents, setContents] = useState('');
+  const [readerUrl, setReaderUrl] = useState('');
   const [status, setStatus] = useState('');
   const ext = (currentFile?.extension || '').toLowerCase();
 
   useEffect(() => {
-    setContents('');
+    let objectUrl = '';
+    setReaderUrl('');
     setStatus('');
-    if (!currentFile) return;
+    if (!currentFile || !['.pdf', '.epub'].includes(ext)) return undefined;
+    window.herald.readSourceBytes(currentFile.path).then(bytes => {
+      const mime = ext === '.pdf' ? 'application/pdf' : 'application/epub+zip';
+      objectUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      setReaderUrl(objectUrl);
+    }).catch(error => setStatus('This book could not be loaded: ' + error.message));
+    return () => { if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [currentFile?.path]);
+
+  useEffect(() => {
+    setContents('');
+    if (!currentFile) return undefined;
     if (ext === '.txt' || ext === '.md') {
-      window.herald.readSourceText(currentFile.path).then(setContents).catch(e => setStatus(e.message));
+      window.herald.readSourceText(currentFile.path).then(setContents).catch(error => setStatus(error.message));
     }
-    if (ext === '.epub' && epubHost.current) {
+    if (ext === '.epub' && readerUrl && epubHost.current) {
       try {
-        const book = ePub(currentFile.url);
+        const book = ePub(readerUrl);
         bookRef.current = book;
         const rendition = book.renderTo(epubHost.current, { width: '100%', height: '100%', flow: 'paginated', spread: 'none' });
         renditionRef.current = rendition;
-        rendition.display().catch(e => setStatus('This EPUB could not be opened: ' + e.message));
-        return () => { try { rendition.destroy(); book.destroy(); } catch (_) {} };
-      } catch (e) { setStatus('This EPUB could not be opened: ' + e.message); }
+        rendition.display().catch(error => setStatus('This EPUB could not be opened: ' + error.message));
+      } catch (error) { setStatus('This EPUB could not be opened: ' + error.message); }
     }
     return () => { try { renditionRef.current?.destroy(); bookRef.current?.destroy(); } catch (_) {} };
-  }, [currentFile?.path]);
+  }, [currentFile?.path, readerUrl]);
 
   const turn = direction => {
     const rendition = renditionRef.current;
@@ -44,7 +56,7 @@ export default function Auditorium({ onChooseFile, currentFile, onClose }) {
     {!currentFile ? <div className="auditorium-empty"><div className="auditorium-open-symbol">⌑</div><h3>The lectern is empty.</h3><p>Open a PDF, EPUB, text, or Markdown source from your device.</p><button className="primary-btn" onClick={onChooseFile}>Choose a book or source</button><small>Files remain where you keep them. My Herald does not upload them anywhere.</small></div> :
       <div className="auditorium-reading">
         <div className="reader-toolbar"><strong>{currentFile.name}</strong><span>{ext.replace('.','').toUpperCase()} · LOCAL READING</span>{ext === '.epub' && <div><button onClick={() => turn(-1)}>‹ Previous</button><button onClick={() => turn(1)}>Next ›</button></div>}</div>
-        {ext === '.pdf' ? <iframe className="reader-pdf" title={currentFile.name} src={currentFile.url} /> :
+        {ext === '.pdf' ? <iframe className="reader-pdf" title={currentFile.name} src={readerUrl} /> :
          ext === '.epub' ? <div className="reader-epub" ref={epubHost} /> :
          (ext === '.txt' || ext === '.md') ? <article className="reader-text">{contents || (status ? status : 'Opening the source…')}</article> :
          <div className="reader-unsupported"><h3>This format is not yet supported in the Auditorium.</h3><p>Try PDF, EPUB, TXT, or Markdown.</p></div>}
