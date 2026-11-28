@@ -33,6 +33,9 @@ contextBridge.exposeInMainWorld('herald', {
   getPreferences: () => ipcRenderer.invoke('herald:get-preferences'),
   discordUpdate: (payload) => ipcRenderer.invoke('herald:discord-update', payload),
   chooseImage: () => ipcRenderer.invoke('herald:choose-image'),
+  chooseAudioFiles: () => ipcRenderer.invoke('herald:choose-audio-files'),
+  chooseReaderFile: () => ipcRenderer.invoke('herald:choose-reader-file'),
+  readSourceText: (filePath) => ipcRenderer.invoke('herald:read-source-text', filePath),
   confirmClose: () => ipcRenderer.invoke('herald:close-confirmed'),
   onCloseRequested: (callback) => {
     const listener = () => callback();
