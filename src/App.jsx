@@ -364,7 +364,7 @@ function App() {
         const result = await window.herald.createDocument({ parentRelative: form.parentRelative, title: name, docType: form.type, font: preferences.defaultFont });
         setTree(result.tree || []);
         await openNode({ kind: 'document', relativePath: result.relativePath, name, docType: form.type });
-        showToast('A new manuscript page is ready.');
+        showToast('A new writing is ready.');
       }
       setModal(null);
     } catch (error) { showToast(error.message); }
@@ -504,7 +504,7 @@ function App() {
       await window.herald.restoreTrash({ id: item.id });
       setTrashItems(await window.herald.listTrash());
       await refreshTree();
-      showToast('Item restored to its original folder.');
+      showToast('Called back from the Lost & Found.');
     } catch (error) { showToast(error.message); }
   };
   const openTrash = async () => { setTrashItems(await window.herald.listTrash()); setModal('trash'); };
@@ -688,7 +688,7 @@ function App() {
         <label className="field-label">FOLDER NAME<input autoFocus value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} onKeyDown={e => e.key === 'Enter' && submitCreate()} placeholder="e.g. Book I / Character Archive" /></label>
         <label className="field-label">DESCRIPTION<input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Optional" /></label>
       </Modal>}
-      {modal === 'document' && <Modal title="Open a new page" subtitle="A chapter, a poem, a scene or an idea in its earliest form." onClose={() => setModal(null)} footer={<><button className="ghost-btn" onClick={() => setModal(null)}>Cancel</button><button className="primary-btn" onClick={submitCreate}>Create writing</button></>}>
+      {modal === 'document' && <Modal title="Create a new writing" subtitle="A chapter, poem, scene or idea gets its own Word file. To continue an open manuscript, use New page in the editor." onClose={() => setModal(null)} footer={<><button className="ghost-btn" onClick={() => setModal(null)}>Cancel</button><button className="primary-btn" onClick={submitCreate}>Create writing</button></>}>
         <label className="field-label">TITLE<input autoFocus value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} onKeyDown={e => e.key === 'Enter' && submitCreate()} placeholder="e.g. Chapter One" /></label>
         <label className="field-label">WRITING TYPE<select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>{TYPES.map(type => <option key={type}>{type}</option>)}</select></label>
         <div className="modal-note">Every manuscript is kept as a Word document on your own device, on the shelf you choose.</div>
@@ -700,7 +700,7 @@ function App() {
           <button onClick={() => contextAction('rename')}>✎ Rename</button>
           <button onClick={() => contextAction('move')}>⇢ Move to another folder</button>
           <button onClick={() => contextAction('open')}>▱ Show in File Explorer</button>
-          <button className="danger-action" onClick={() => contextAction('delete')}>♲ Move to Trash</button>
+          <button className="danger-action" onClick={() => contextAction('delete')}>♲ Send to the Lost &amp; Found</button>
         </div>
       </Modal>}
       {modal === 'settings' && <Modal title="Shape your scriptorium" subtitle="Your library is yours. Choose where it lives and how its pages feel." onClose={() => setModal(null)} footer={<><button className="ghost-btn" onClick={() => setModal(null)}>Cancel</button><button className="primary-btn" onClick={saveSettings}>Save settings</button></>}>
