@@ -36,8 +36,7 @@ const PageBreak = Node.create({
     return ['div', {
       'data-herald-page-break': 'true',
       class: 'herald-page-break page-break',
-      'aria-label': 'A new page begins here',
-      style: 'page-break-after: always; break-after: page;'
+      'aria-label': 'A new page begins here'
     }];
   },
 });
@@ -96,6 +95,8 @@ export default function ManuscriptEditor({
   const [pageArrival, setPageArrival] = useState(false);
   const pageArrivalTimer = useRef(null);
   const lastFindIndex = useRef(-1);
+  const zoomSaveTimer = useRef(null);
+  const zoomRef = useRef(Number(preferences.zoom || 100));
   const updateRefs = useRef({ onChange, font, lineSpacing: preferences.lineSpacing || 1.55 });
   useEffect(() => { updateRefs.current = { onChange, font, lineSpacing: preferences.lineSpacing || 1.55 }; }, [onChange, font, preferences.lineSpacing]);
   const initialContent = useMemo(() => doc.tiptapJson || doc.html || '<p></p>', [doc.relativePath]);
@@ -151,7 +152,26 @@ export default function ManuscriptEditor({
     }
   }, [doc.relativePath, editor]);
 
-  useEffect(() => () => { if (pageArrivalTimer.current) clearTimeout(pageArrivalTimer.current); }, []);
+  useEffect(() => {
+    zoomRef.current = Number(preferences.zoom || 100);
+    const stage = document.querySelector('.paper-stage');
+    if (!stage) return;
+    const onWheel = event => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      const delta = event.deltaY < 0 ? 10 : -10;
+      const next = Math.max(60, Math.min(200, zoomRef.current + delta));
+      if (next === zoomRef.current) return;
+      zoomRef.current = next;
+      document.documentElement.style.setProperty('--user-zoom', String(next / 100));
+      if (zoomSaveTimer.current) clearTimeout(zoomSaveTimer.current);
+      zoomSaveTimer.current = setTimeout(() => changeLayout({ zoom: next }), 260);
+    };
+    stage.addEventListener('wheel', onWheel, { passive: false });
+    return () => stage.removeEventListener('wheel', onWheel);
+  }, [preferences.zoom, doc.relativePath]);
+
+  useEffect(() => () => { if (pageArrivalTimer.current) clearTimeout(pageArrivalTimer.current); if (zoomSaveTimer.current) clearTimeout(zoomSaveTimer.current); }, []);
 
   useEffect(() => {
     if (!editor) return;
@@ -169,7 +189,7 @@ export default function ManuscriptEditor({
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && editor?.view.dom.contains(event.target)) {
         event.preventDefault();
         event.stopPropagation();
-        insertPageBreak();
+        insertPageBreak(false);
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
@@ -304,9 +324,11 @@ export default function ManuscriptEditor({
     if (!url || !editor) return;
     editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
   }
-  function insertPageBreak() {
+  function insertPageBreak(toEnd = true) {
     if (!editor) return;
-    editor.chain().focus().insertContent({ type: 'pageBreak' }).scrollIntoView().run();
+    const chain = editor.chain().focus();
+    if (toEnd) chain.setTextSelection(editor.state.doc.content.size);
+    chain.insertContent({ type: 'pageBreak' }).insertContent('<p></p>').scrollIntoView().run();
     setPageArrival(true);
     if (pageArrivalTimer.current) clearTimeout(pageArrivalTimer.current);
     pageArrivalTimer.current = setTimeout(() => setPageArrival(false), 1050);
@@ -341,7 +363,7 @@ export default function ManuscriptEditor({
         <div className="doc-title-row">
           <input className="document-title-input" value={titleValue} onChange={e => setTitleValue(e.target.value)} onBlur={() => onRename(titleValue)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} aria-label="Document title" />
           <div className="doc-actions">
-            <button className="new-sheet-action" onClick={insertPageBreak} title="Insert a page break in this manuscript (Ctrl+Enter)">＋ Turn page</button>
+            <button className="new-sheet-action" onClick={() => insertPageBreak(true)} title="Turn to a fresh page at the end of this manuscript">＋ Turn page</button>
             <button className={`subtle-action star-action ${starred ? 'starred' : ''}`} onClick={onToggleStar} title={starred ? 'Remove this waymark' : 'Mark this writing'}>{starred ? '★ Marked' : '☆ Mark'}</button>
             <button className="subtle-action" onClick={onSaveNow} title="Save this manuscript now">↧ Inscribe</button>
             <button className="subtle-action" onClick={onSnapshots} title="Open the chronicle of earlier versions">◷ Chronicle</button>
@@ -390,7 +412,7 @@ export default function ManuscriptEditor({
               <ToolButton title="Insert image" onClick={insertImage}>▧</ToolButton>
               <ToolButton title="Insert table" onClick={insertTable}>▦</ToolButton>
               <ToolButton title="Insert hyperlink" onClick={insertLink}>↗</ToolButton>
-              <ToolButton title="New page (Ctrl+Enter)" onClick={insertPageBreak}>▤↵</ToolButton>
+              <ToolButton title="New page (Ctrl+Enter)" onClick={() => insertPageBreak(false)}>▤↵</ToolButton>
               <ToolButton title="Horizontal rule" onClick={() => editor.chain().focus().setHorizontalRule().run()}>―</ToolButton>
             </div>
           </div>
