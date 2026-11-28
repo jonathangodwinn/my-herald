@@ -21,6 +21,7 @@ const DEFAULT_PREFERENCES = {
   zoom: 100,
   sidebarWidth: 286,
   discordClientId: '',
+  apolloTracks: [],
   orientation: 'portrait',
   libraryRoot: ''
 };
