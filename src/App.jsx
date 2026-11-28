@@ -93,7 +93,8 @@ function App() {
   const [tree, setTree] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [appVersion, setAppVersion] = useState('0.6.0');
+  const [appVersion, setAppVersion] = useState('0.6.1');
+  const [isClosing, setIsClosing] = useState(false);
   const [libraryRoot, setLibraryRoot] = useState('');
   const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '' });
   const [activeFolder, setActiveFolder] = useState(null);
@@ -112,6 +113,7 @@ function App() {
   const saveTimer = useRef(null);
   const draftTimer = useRef(null);
   const latestPayload = useRef(null);
+  const saveInFlightRef = useRef(null);
   const activeDocRef = useRef(null);
   const closeListenerRef = useRef(null);
   const toastTimer = useRef(null);
@@ -145,17 +147,27 @@ function App() {
       .catch(error => showToast(`Could not load library: ${error.message}`))
       .finally(() => { splashTimer = window.setTimeout(() => setIsLoading(false), 520); });
     closeListenerRef.current = window.herald.onCloseRequested(async () => {
+      setIsClosing(true);
       if (saveTimer.current) clearTimeout(saveTimer.current);
       if (draftTimer.current) clearTimeout(draftTimer.current);
       const payload = latestPayload.current;
-      if (payload) {
-        try { await window.herald.saveDocument(payload); }
-        catch (error) {
-          console.error('DOCX flush failed during close; preserving recovery draft.', error);
-          try { await window.herald.autosaveDraft(payload); } catch (recoveryError) { console.error('Recovery draft failed.', recoveryError); }
+      try {
+        if (payload) {
+          const saved = await savePayload(payload, true);
+          if (!saved) await window.herald.autosaveDraft(payload);
+        } else if (saveInFlightRef.current) {
+          await saveInFlightRef.current.promise;
         }
+      } catch (error) {
+        console.error('Final Word save failed; preserving the recovery draft.', error);
+        if (payload) {
+          try { await window.herald.autosaveDraft(payload); }
+          catch (recoveryError) { console.error('Final recovery draft failed.', recoveryError); }
+        }
+      } finally {
+        try { await window.herald.confirmClose(); }
+        catch (error) { console.error('The writing room could not acknowledge shutdown:', error); }
       }
-      await window.herald.confirmClose();
     });
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -164,7 +176,7 @@ function App() {
       if (splashTimer) window.clearTimeout(splashTimer);
       removeFullscreenListener?.();
     };
-  }, [refreshTree, showToast]);
+  }, [refreshTree, showToast, savePayload]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = preferences.theme || 'hearth';
@@ -244,22 +256,39 @@ function App() {
   };
 
   const savePayload = useCallback(async (payload, quiet = false) => {
-    if (!payload?.relativePath) return;
+    if (!payload?.relativePath) return true;
+
+    // Reuse the same save when a close request arrives during an autosave.
+    const current = saveInFlightRef.current;
+    if (current) {
+      if (current.payload === payload) return current.promise;
+      await current.promise.catch(() => false);
+    }
+
+    const promise = (async () => {
+      try {
+        setSaveStatus('saving');
+        const result = await window.herald.saveDocument(payload);
+        if (latestPayload.current === payload) latestPayload.current = null;
+        setSaveStatus('saved');
+        if (result.tree) {
+          setTree(result.tree);
+          if (activeFolder) setActiveFolder(findNode(result.tree, activeFolder.relativePath));
+        } else await refreshTree();
+        if (!quiet) showToast('Saved to your My Herald library.');
+        return true;
+      } catch (error) {
+        setSaveStatus('error');
+        if (!quiet) showToast(`Save failed: ${error.message}. A recovery copy is being kept.`);
+        return false;
+      }
+    })();
+
+    saveInFlightRef.current = { payload, promise };
     try {
-      setSaveStatus('saving');
-      const result = await window.herald.saveDocument(payload);
-      if (latestPayload.current === payload) latestPayload.current = null;
-      setSaveStatus('saved');
-      if (result.tree) {
-        setTree(result.tree);
-        if (activeFolder) setActiveFolder(findNode(result.tree, activeFolder.relativePath));
-      } else await refreshTree();
-      if (!quiet) showToast('Saved to your My Herald library.');
-      return true;
-    } catch (error) {
-      setSaveStatus('error');
-      showToast(`Save failed: ${error.message}. Your current page is still open.`);
-      return false;
+      return await promise;
+    } finally {
+      if (saveInFlightRef.current?.promise === promise) saveInFlightRef.current = null;
     }
   }, [refreshTree, showToast, activeFolder]);
 
@@ -729,6 +758,12 @@ function App() {
         <p>Gathering your pages. Setting your words in order.</p>
         <div className="splash-progress"><span /></div>
         <small>☿ &nbsp; THE SCRIPTORIUM AWAITS &nbsp; ☿</small>
+      </div>}
+      {isClosing && <div className="closing-screen" role="status" aria-live="polite">
+        <div className="closing-seal">☿</div>
+        <div className="closing-title">Keeping your words safe</div>
+        <p>Sealing the manuscript and gathering its loose pages…</p>
+        <div className="closing-progress"><span /></div>
       </div>}
       {toast && <div className="toast-message"><span>☿</span>{toast}</div>}
 

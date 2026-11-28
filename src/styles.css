@@ -516,3 +516,22 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
 .doc-actions .danger-action:hover { color:#ffe0d6; border-color:#c77a6d; background:#9b403029; }
 @media(max-width:900px) { .doc-actions { justify-content:flex-start; } .search-panel,.layout-panel { padding:9px 12px; gap:7px; } .panel-field { flex-basis:145px; } }
 @media(max-height:720px) { .sidebar-version { display:none; } }
+
+.ribbon-hidden { display:none!important; }
+.closing-screen {
+  position:fixed; inset:0; z-index:400;
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  color:#eadbb9;
+  background:radial-gradient(ellipse at 50% 42%,#344235 0,#202a22 42%,#121814 100%);
+  animation:splash-arrive .22s ease-out both;
+}
+.closing-seal {
+  width:66px; height:66px; display:grid; place-items:center;
+  border:1px solid #c49b5c; border-radius:50%;
+  color:#d6b579; font:32px 'Cormorant Garamond',Georgia,serif;
+  box-shadow:0 0 0 6px #c49b5c12,0 0 32px #b9904b20;
+}
+.closing-title { margin-top:22px; color:#f1e2c3; font:500 34px 'Cormorant Garamond',Georgia,serif; }
+.closing-screen p { margin:8px 20px 0; color:#c4b695; font:italic 15px 'Cormorant Garamond',Georgia,serif; text-align:center; }
+.closing-progress { margin-top:25px; width:170px; height:2px; overflow:hidden; background:#a88a5633; }
+.closing-progress span { display:block; width:42%; height:100%; background:linear-gradient(90deg,transparent,#d0ae70,transparent); animation:splash-travel 1s ease-in-out infinite; }

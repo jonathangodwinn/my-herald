@@ -274,9 +274,11 @@ export default function ManuscriptEditor({
     if (!editor || !findValue) { setFindStatus('Enter a word or phrase before replacing.'); return; }
     const matches = collectFindMatches();
     if (!matches.length) { setFindStatus('No matches found. Nothing was changed.'); return; }
-    const chain = editor.chain().focus();
-    [...matches].reverse().forEach(match => chain.insertContentAt({ from: match.from, to: match.to }, replaceValue));
-    chain.run();
+    let transaction = editor.state.tr;
+    [...matches].reverse().forEach(match => {
+      transaction = transaction.insertText(replaceValue, match.from, match.to);
+    });
+    editor.view.dispatch(transaction);
     lastFindIndex.current = -1;
     setFindStatus(matches.length + ' occurrence' + (matches.length === 1 ? '' : 's') + ' replaced.');
   }
@@ -352,7 +354,7 @@ export default function ManuscriptEditor({
           <button type="button" role="tab" aria-selected={activeTab === 'layout'} className={`ribbon-tab ${activeTab === 'layout' ? 'active' : ''}`} onClick={() => activateTab('layout')}>Parchment &amp; Page</button>
           <button type="button" role="tab" aria-selected={activeTab === 'find'} className={`ribbon-tab ${activeTab === 'find' ? 'active' : ''}`} onClick={() => activateTab('find')}>Seek &amp; Rewrite</button>
         </div>
-        <div className="ribbon">
+        <div className={`ribbon ${activeTab === 'quill' ? '' : 'ribbon-hidden'}`}>
           <div className="ribbon-group font-group">
             <select className="ribbon-select font-select" value={font} onChange={e => applyFont(e.target.value)} aria-label="Font family">
               {FONT_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}

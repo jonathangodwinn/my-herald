@@ -27,6 +27,18 @@ const DEFAULT_PREFERENCES = {
 let mainWindow;
 let allowWindowClose = false;
 let closeFlushRequested = false;
+let closeFlushTimeout = null;
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
+if (!hasSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  });
+}
 let preferences = { ...DEFAULT_PREFERENCES };
 let rpcClient;
 let rpcReady = false;
@@ -385,23 +397,44 @@ function createWindow() {
   mainWindow.on('close', event => {
     if (allowWindowClose) return;
     event.preventDefault();
-    if (!closeFlushRequested) {
-      closeFlushRequested = true;
-      mainWindow.webContents.send('herald:flush-before-close');
-      setTimeout(() => {
-        if (mainWindow && closeFlushRequested) {
-          allowWindowClose = true;
-          mainWindow.close();
-        }
-      }, 12000).unref();
+    if (closeFlushRequested) return;
+    closeFlushRequested = true;
+    try {
+      if (mainWindow && !mainWindow.webContents.isDestroyed()) {
+        mainWindow.webContents.send('herald:flush-before-close');
+      } else {
+        allowWindowClose = true;
+        mainWindow?.destroy();
+        return;
+      }
+    } catch (error) {
+      console.error('Could not request the final manuscript save:', error);
     }
+    // Autosave drafts are written while typing. This is only a last-resort
+    // release in case the renderer has stopped responding during shutdown.
+    closeFlushTimeout = setTimeout(() => {
+      if (!mainWindow || mainWindow.isDestroyed()) return;
+      console.error('The writing room did not acknowledge shutdown; closing after the recovery window.');
+      allowWindowClose = true;
+      mainWindow.destroy();
+    }, 9000);
+    closeFlushTimeout.unref();
   });
-  mainWindow.on('closed', () => { mainWindow = null; });
+  mainWindow.on('closed', () => {
+    if (closeFlushTimeout) clearTimeout(closeFlushTimeout);
+    closeFlushTimeout = null;
+    mainWindow = null;
+    allowWindowClose = false;
+    closeFlushRequested = false;
+  });
+  mainWindow.on('unresponsive', () => console.warn('My Herald renderer is temporarily unresponsive.'));
 }
 
 ipcMain.handle('herald:close-confirmed', async () => {
+  if (closeFlushTimeout) clearTimeout(closeFlushTimeout);
+  closeFlushTimeout = null;
   allowWindowClose = true;
-  if (mainWindow) mainWindow.close();
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
   return true;
 });
 ipcMain.handle('herald:get-fullscreen', async () => Boolean(mainWindow?.isFullScreen()));
@@ -746,6 +779,7 @@ ipcMain.handle('herald:choose-image', async () => {
 });
 
 app.whenReady().then(async () => {
+  if (!hasSingleInstanceLock) return;
   await readPreferences();
   await ensureLibrary();
   await connectDiscord();
@@ -753,6 +787,7 @@ app.whenReady().then(async () => {
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('before-quit', () => {
+  if (closeFlushTimeout) clearTimeout(closeFlushTimeout);
   for (const watcher of externalWatchers.values()) watcher.close();
   try { if (rpcClient?.destroy) rpcClient.destroy(); } catch (_) {}
 });
