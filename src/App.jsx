@@ -650,7 +650,7 @@ function App() {
   );
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${sidebarOpen ? '' : 'sidebar-closed'}`}>
       <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
         <div className="brand-block">
           <div className="brand-mark"><img src="./my-herald-logo.png" alt="" /></div>
