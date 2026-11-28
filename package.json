@@ -1,8 +1,8 @@
 {
   "name": "my-herald",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "private": true,
-  "description": "My Herald \u2014 a mythic, cozy writing studio for long manuscripts",
+  "description": "My Herald — a mythic, cozy writing studio for long manuscripts",
   "main": "electron/main.cjs",
   "author": "My Herald",
   "license": "UNLICENSED",
@@ -28,7 +28,8 @@
     "html-to-docx": "1.8.0",
     "mammoth": "1.12.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "epubjs": "0.3.93"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "6.3.0",
