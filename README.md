@@ -1,13 +1,13 @@
 # My Herald — the writer’s sanctuary
 
-**Current desktop build: 0.4.0**
+**Current desktop build: 0.5.0**
 
 My Herald is an Electron desktop writing studio with a cozy mythic library interface, a Word-style rich-text editor, real local folders and `.docx` chapter files, recovery copies, version snapshots, and optional Discord Rich Presence.
 
 ## What is in this first desktop build
 
 - Projects, nested subprojects and nested folders. Every folder opens into its own contents view; documents inside it open in the manuscript editor.
-- A maximized Windows workspace with a Hermes-inspired loading screen, a focused writing room and language drawn from roads, messages and waystations.
+- A maximized Windows workspace with an optional immersive full-screen mode (`F11`, `Esc` to leave), a Hermes-inspired loading screen, responsive compact-window layouts and language drawn from roads, messages and waystations.
 - Separate independent-writing shelves for poetry, short stories, fragments, journaling and research.
 - Word-style editing: font family and size, bold, italic, underline, strike-through, font colour, highlighting, headings, text alignment, lists, block quotes, images, tables, hyperlinks, manual page breaks, horizontal rules, undo/redo, and find/replace.
 - A4, Letter and A5 writing surfaces, with editable margins, zoom and line spacing. **New page** inserts a page break inside the open manuscript (also `Ctrl+Enter`), so the next page stays part of the same `.docx` file. Manual page breaks are carried into Word export and printing. The editor currently uses one continuous editing surface with visible page-break markers; automatic Word-style repagination into separate on-screen sheets is not yet implemented.
@@ -15,7 +15,7 @@ My Herald is an Electron desktop writing studio with a cozy mythic library inter
 - Every chapter is a normal `.docx` file in your chosen library folder. Word can open it independently.
 - A companion `My Herald Data` folder keeps editor metadata, fast recovery drafts, and up to 25 Word snapshots per document. It is kept out of the My Herald navigation tree, but remains a normal folder so Google Drive mirroring can synchronize it too. The visible `.docx` remains the actual manuscript file.
 - Recovery draft autosaves after a short pause. The Word `.docx` file is refreshed about five seconds after typing pauses and on explicit Save / application close. The status bar distinguishes a saved recovery copy from a fully written Word file.
-- Recover writing from the **Lost & Found**, browse version history, import Word documents, export a copy, and open the library in Windows File Explorer.
+- Recover writing from the **Lost & Found**, permanently remove items there when you are certain, browse version history, import Word documents, export a copy, and open the library in Windows File Explorer.
 - Optional Discord Rich Presence: **Bleeding onto the parchment**, with the current chapter, project and word count. Discord’s visible `Playing …` title comes from the application name set in the Discord Developer Portal.
 
 ## Build the Windows installer
@@ -37,6 +37,19 @@ The first build downloads application dependencies, so it requires an internet c
 2. Open the repository's **Actions** tab.
 3. Select **Build My Herald for Windows** and choose **Run workflow**.
 4. Download the `my-herald-windows-installer` artifact from the completed run. It contains the generated `.exe` installer.
+
+## Windows security warning and code signing
+
+The current installer is built successfully but is not yet digitally signed. Windows SmartScreen can therefore show an “unrecognized app” warning. This is not a special failure in My Herald; it is Windows warning users about a new unsigned download.
+
+For public distribution, use a trusted Authenticode signing identity and keep it consistent across releases. The GitHub Actions workflow is prepared to read these repository Actions secrets when they are configured:
+
+- `WIN_CSC_LINK`: base64-encoded PFX code-signing certificate
+- `WIN_CSC_KEY_PASSWORD`: the certificate's password
+
+Do not commit a certificate or password to the repository. Store them only under **Settings → Secrets and variables → Actions**. A trusted OV code-signing certificate is the conventional route for a private/commercial Windows desktop app. Microsoft currently lists OV certificates as typically costing about $150–300/year, with publisher reputation still needing to build. EV certificates no longer bypass SmartScreen on first download. Microsoft's Artifact Signing service may be an option for eligible organizations; individual availability is currently more limited. If the project is made open source and meets its eligibility rules, the SignPath Foundation may offer a free signing path.
+
+Another distribution route is a Microsoft Store MSIX package: Microsoft re-signs accepted Store MSIX packages, which avoids SmartScreen download prompts. That is a different package and publication flow from this NSIS `.exe`.
 
 ## Where your writing is stored
 
