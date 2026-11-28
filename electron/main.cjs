@@ -20,6 +20,7 @@ const DEFAULT_PREFERENCES = {
   zoom: 100,
   sidebarWidth: 286,
   discordClientId: '',
+  orientation: 'portrait',
   libraryRoot: ''
 };
 
@@ -121,8 +122,12 @@ function pageOptions(title, font) {
     Letter: { width: 12240, height: 15840 },
     A5: { width: 8391, height: 11906 }
   };
+  const selectedSize = pageSizes[preferences.pageSize] || pageSizes.A4;
+  const pageSize = preferences.orientation === 'landscape'
+    ? { width: selectedSize.height, height: selectedSize.width }
+    : selectedSize;
   return {
-    pageSize: pageSizes[preferences.pageSize] || pageSizes.A4,
+    pageSize,
     margins: preferences.margins === 'wide'
       ? { top: 1700, right: 1500, bottom: 1700, left: 1500, header: 720, footer: 720 }
       : { top: 1417, right: 1134, bottom: 1417, left: 1134, header: 720, footer: 720 },

@@ -304,7 +304,7 @@ export default function ManuscriptEditor({
   }
   function insertPageBreak() {
     if (!editor) return;
-    editor.chain().focus().insertContent({ type: 'pageBreak' }).run();
+    editor.chain().focus().insertContent({ type: 'pageBreak' }).scrollIntoView().run();
     setPageArrival(true);
     if (pageArrivalTimer.current) clearTimeout(pageArrivalTimer.current);
     pageArrivalTimer.current = setTimeout(() => setPageArrival(false), 1050);
