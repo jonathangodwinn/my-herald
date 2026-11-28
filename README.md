@@ -1,4 +1,6 @@
-# My Herald — Windows writing studio
+# My Herald — the writer’s sanctuary
+
+**Current desktop build: 0.4.0**
 
 My Herald is an Electron desktop writing studio with a cozy mythic library interface, a Word-style rich-text editor, real local folders and `.docx` chapter files, recovery copies, version snapshots, and optional Discord Rich Presence.
 
@@ -7,13 +9,13 @@ My Herald is an Electron desktop writing studio with a cozy mythic library inter
 - Projects, nested subprojects and nested folders. Every folder opens into its own contents view; documents inside it open in the manuscript editor.
 - Separate independent-writing shelves for poetry, short stories, fragments, journaling and research.
 - Word-style editing: font family and size, bold, italic, underline, strike-through, font colour, highlighting, headings, text alignment, lists, block quotes, images, tables, hyperlinks, manual page breaks, horizontal rules, undo/redo, and find/replace.
-- A4, Letter and A5 sheet canvas, with editable margins, zoom and line spacing. Manual page breaks are supported; print and Word export use real page layout. The live editor currently uses a continuous content flow on an A4-sized sheet rather than dynamically flowing text between separate editable page widgets.
+- A4, Letter and A5 writing surfaces, with editable margins, zoom and line spacing. **New page** inserts a page break inside the open manuscript (also `Ctrl+Enter`), so the next page stays part of the same `.docx` file. Manual page breaks are carried into Word export and printing. The editor currently uses one continuous editing surface with visible page-break markers; automatic Word-style repagination into separate on-screen sheets is not yet implemented.
 - Default writing font: **Segoe Script** for a flowing, handwritten feel. You can change the font per document or select text and apply a different font. Windows fonts such as Segoe Script should be available on a typical Windows installation; optional fonts such as Allura, Cormorant Garamond or Monotype Corsiva must be installed on the PC to appear exactly as intended in both My Herald and Word.
 - Every chapter is a normal `.docx` file in your chosen library folder. Word can open it independently.
 - A companion `My Herald Data` folder keeps editor metadata, fast recovery drafts, and up to 25 Word snapshots per document. It is kept out of the My Herald navigation tree, but remains a normal folder so Google Drive mirroring can synchronize it too. The visible `.docx` remains the actual manuscript file.
 - Recovery draft autosaves after a short pause. The Word `.docx` file is refreshed about five seconds after typing pauses and on explicit Save / application close. The status bar distinguishes a saved recovery copy from a fully written Word file.
-- Restore from Trash, version history, import Word documents, export a copy, and open the library in Windows File Explorer.
-- Optional Discord Rich Presence: **Bleeding onto the parchment**, plus the active folder, chapter and word count.
+- Recover writing from the **Lost & Found**, browse version history, import Word documents, export a copy, and open the library in Windows File Explorer.
+- Optional Discord Rich Presence: **Bleeding onto the parchment**, with the current chapter, project and word count. Discord’s visible `Playing …` title comes from the application name set in the Discord Developer Portal.
 
 ## Build the Windows installer
 
@@ -49,20 +51,19 @@ Recommended: keep the library on a local drive and use Google Drive mirroring as
 
 ## Discord Rich Presence setup
 
-1. Open https://discord.com/developers/applications and create an application named **Bleeding onto the parchment**.
-2. Copy its Application ID.
-3. In My Herald, open **Settings → Discord Rich Presence**, paste the ID and save.
-4. Keep the Discord desktop client running.
+1. Open https://discord.com/developers/applications and select the application whose ID you saved in My Herald.
+2. Set its application name to **Bleeding onto the parchment**. This is the text Discord uses after `Playing`.
+3. Upload `assets/my-herald-logo.png` as the application icon so Discord no longer shows a question-mark placeholder.
+4. In **Rich Presence → Art Assets**, upload the same emblem as a large image asset with the key `herald`.
+5. Copy the Application ID into **My Herald → Settings → Discord Rich Presence**, save, and keep the Discord desktop client running.
 
-Discord uses the application's registered name for the `Playing …` line. My Herald updates the detail and state lines with `Bleeding onto the parchment`, the open writing and its word count. Rich Presence only works in the packaged desktop app with Discord open; a browser-only preview cannot set desktop activity.
-
-To use the emblem in the Discord activity card, upload `assets/my-herald-logo.png` in the Discord Developer Portal Rich Presence art assets, using the asset key `herald`. (If the RPC integration does not resolve the artwork, the text activity still works.)
+When a manuscript is open, My Herald sends `Bleeding onto the parchment` as the activity detail, followed by the active chapter, word count and project. The compact profile card may show only the application name; open the activity details to see the chapter information. Rich Presence works in the packaged desktop app with Discord open, not in a browser preview.
 
 ## Important document compatibility notes
 
 My Herald writes `.docx` files which can be opened in Microsoft Word. It also stores the editor's Tiptap document model in the companion data folder so My Herald can reopen the content with its editor features. DOCX conversion is not a perfect clone of Word's layout engine: some advanced Word features (complex section layouts, tracked changes, floating shapes, intricate headers/footers, macros and certain embedded objects) may not round-trip perfectly. Always keep backups of important manuscripts.
 
-The editor shows a sheet-sized writing surface, supports explicit page breaks and uses page layout settings for print and DOCX export. It does not yet offer Word's full automatic page-by-page pagination/reflow while typing. That is a separate, more complex page-layout engine and should be treated as a future feature rather than implied to be present now.
+The editor shows a sheet-sized writing surface and supports explicit page breaks. The **New page** command adds a real break to the same manuscript, and Word export/printing honor it. The editor does not yet automatically reflow text into separate visible page panels the way Microsoft Word does. That pagination engine remains a future improvement; the current continuous editor and page-break command should not be mistaken for full Word pagination.
 
 ## Tech notes
 
