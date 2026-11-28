@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { pathToFileURL } = require('url');
 const HTMLtoDOCXModule = require('html-to-docx');
 const mammoth = require('mammoth');
 
@@ -46,6 +47,7 @@ let latestPresence = { active: false };
 let discordSessionKey = null;
 let discordSessionStartedAt = null;
 let externalWatchers = new Map();
+const approvedReaderPaths = new Set();
 
 const configFile = () => path.join(app.getPath('userData'), 'my-herald-preferences.json');
 const nowStamp = () => new Date().toISOString().replace(/[:.]/g, '-');
@@ -768,6 +770,35 @@ ipcMain.handle('herald:save-preferences', async (_event, updates = {}) => {
 });
 ipcMain.handle('herald:get-preferences', async () => preferences);
 ipcMain.handle('herald:discord-update', async (_event, payload) => applyPresence(payload));
+ipcMain.handle('herald:choose-audio-files', async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: "Bring music to Apollo's Stand",
+    properties: ['openFile', 'multiSelections'],
+    filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg', 'opus'] }]
+  });
+  if (result.canceled) return [];
+  return result.filePaths.map(file => ({ id: crypto.randomUUID(), name: path.basename(file), path: file, url: pathToFileURL(file).href }));
+});
+ipcMain.handle('herald:choose-reader-file', async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: 'Open a book or source in the Auditorium',
+    properties: ['openFile'],
+    filters: [{ name: 'Books and sources', extensions: ['pdf', 'epub', 'txt', 'md'] }]
+  });
+  if (result.canceled || !result.filePaths[0]) return null;
+  const file = result.filePaths[0];
+  approvedReaderPaths.add(path.resolve(file));
+  return { path: file, url: pathToFileURL(file).href, name: path.basename(file), extension: path.extname(file).toLowerCase() };
+});
+ipcMain.handle('herald:read-source-text', async (_event, filePath) => {
+  const resolved = path.resolve(String(filePath || ''));
+  if (!approvedReaderPaths.has(resolved)) throw new Error('Choose a source from the Auditorium first.');
+  const ext = path.extname(resolved).toLowerCase();
+  if (!['.txt', '.md'].includes(ext)) throw new Error('Only plain text and Markdown can be read as text.');
+  const stat = await fs.promises.stat(resolved);
+  if (stat.size > 8 * 1024 * 1024) throw new Error('This text source is larger than 8 MB.');
+  return fs.promises.readFile(resolved, 'utf8');
+});
 ipcMain.handle('herald:choose-image', async () => {
   const result = await dialog.showOpenDialog(mainWindow, { title: 'Insert an image', properties: ['openFile'], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }] });
   if (result.canceled || !result.filePaths[0]) return null;
