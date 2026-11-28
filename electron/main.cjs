@@ -316,7 +316,7 @@ async function applyPresence(payload = {}) {
     const words = Number(payload.wordCount || 0);
     await rpcClient.setActivity({
       details: detail,
-      state: [project, chapter, `${words.toLocaleString()} words`].filter(Boolean).join(' · ').slice(0, 120),
+      state: [chapter, `${words.toLocaleString()} words`, project].filter(Boolean).join(' · ').slice(0, 120),
       timestamps: { start: discordSessionStartedAt || Date.now() },
       assets: { large_image: 'herald', large_text: 'My Herald · The writer’s sanctuary' },
       instance: false
