@@ -12,7 +12,9 @@
     "build": "vite build",
     "start": "electron .",
     "dist:win": "npm run build && electron-builder --win nsis",
-    "dist:dir": "npm run build && electron-builder --dir"
+    "dist:dir": "npm run build && electron-builder --dir",
+    "predev": "node scripts/assemble-apollo-asset.mjs",
+    "prebuild": "node scripts/assemble-apollo-asset.mjs"
   },
   "dependencies": {
     "@discordjs/rpc": "0.2.0-dev.1786752260-c9855614c",

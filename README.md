@@ -12,6 +12,16 @@ My Herald is an Electron desktop writing studio with a cozy mythic library inter
 - Preserves the stable 0.7.5 manuscript editor and its established folio, page-turn, autosave and Word-file workflows while applying the new Scriptorium skin.
 - Adds an editor lifecycle regression test so an editor variable cannot be referenced by a React effect before initialization.
 
+
+## 0.8.2 · The Living Folio
+
+- Gives the manuscript its own scroll viewport, textured parchment, ornamental folio edges and page seams.
+- Reworks manual page breaks to insert a real break node and a fresh paragraph at the caret, then waits for pagination layout before moving to the next folio.
+- Mounts a real page-turn leaf for forward and backward navigation.
+- Uses the Herald crest in the sidebar, Crossroads welcome panel and loading screen; Apollo remains the animated lyre medallion in the upper rail and music hall.
+- Adds an eight-frame Apollo medallion asset pipeline and automated tests for editor, page-turn, scroll and GIF workflows.
+- Presents distinct atmosphere previews for Moonlit, Burgundy, Forest, Arcane, Aurora and the other writing themes.
+
 ## 0.7.0 development milestone
 
 This branch adds:

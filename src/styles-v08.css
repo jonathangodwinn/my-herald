@@ -893,3 +893,23 @@ button { -webkit-tap-highlight-color:transparent; }
   .paper-stage { padding:18px 10px 44px!important; }
 }
 @media(prefers-reduced-motion:reduce) { .page-turn-sheet { animation-duration:.01ms!important; } }
+
+/* The complete Herald crest is a rectangular title emblem, not an Apollo medallion. */
+.splash-mark {
+  width:min(220px,38vw)!important;
+  height:min(220px,38vw)!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.splash-mark img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain!important;
+  object-position:center;
+  border-radius:0!important;
+  filter:drop-shadow(0 12px 28px #000b);
+}

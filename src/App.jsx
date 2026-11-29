@@ -9,11 +9,11 @@ const TYPES = ['Manuscript', 'Poetry', 'Short Story', 'Scene', 'Worldbuilding', 
 const THEMES = [
   { id: 'hearth', label: 'The Scriptorium', frame: '#0c1728', paper: '#f2e3c7', gold: '#d7aa5e', swatch: 'linear-gradient(135deg,#0c1728 48%,#f2e3c7 48%)' },
   { id: 'moonlit', label: 'Moonlit Athenaeum', frame: '#0c1729', paper: '#e8edf3', gold: '#c1d3e8', swatch: 'linear-gradient(135deg,#0c1729 48%,#e8edf3 48%)' },
-  { id: 'burgundy', label: 'The Crimson Study', frame: '#1d111b', paper: '#f3e4dc', gold: '#e0b27c', swatch: 'linear-gradient(135deg,#1d111b 48%,#f3e4dc 48%)' },
-  { id: 'forest', label: 'The Emerald Grove', frame: '#0f211a', paper: '#e9e6d2', gold: '#c2b77a', swatch: 'linear-gradient(135deg,#0f211a 48%,#e9e6d2 48%)' },
+  { id: 'burgundy', label: 'Burgundy', frame: '#1d111b', paper: '#f3e4dc', gold: '#e0b27c', swatch: 'linear-gradient(135deg,#1d111b 48%,#f3e4dc 48%)' },
+  { id: 'forest', label: 'Forest', frame: '#0f211a', paper: '#e9e6d2', gold: '#c2b77a', swatch: 'linear-gradient(135deg,#0f211a 48%,#e9e6d2 48%)' },
   { id: 'ink', label: 'Obsidian & Copper', frame: '#11171e', paper: '#ece5d8', gold: '#c8a77b', swatch: 'linear-gradient(135deg,#11171e 48%,#ece5d8 48%)' },
-  { id: 'amethyst', label: 'The Amethyst Vault', frame: '#191225', paper: '#f0e8f4', gold: '#d1b1e5', swatch: 'linear-gradient(135deg,#191225 48%,#f0e8f4 48%)' },
-  { id: 'sapphire', label: 'The Sapphire Atlas', frame: '#0d1d2e', paper: '#e6edf2', gold: '#d0b77c', swatch: 'linear-gradient(135deg,#0d1d2e 48%,#e6edf2 48%)' },
+  { id: 'amethyst', label: 'Arcane', frame: '#191225', paper: '#f0e8f4', gold: '#d1b1e5', swatch: 'linear-gradient(135deg,#191225 48%,#f0e8f4 48%)' },
+  { id: 'sapphire', label: 'Aurora', frame: '#0d1d2e', paper: '#e6edf2', gold: '#d0b77c', swatch: 'linear-gradient(135deg,#0d1d2e 48%,#e6edf2 48%)' },
   { id: 'ivory', label: 'Ivory & Olive', frame: '#e2d6c1', paper: '#fffaf0', gold: '#91672f', swatch: 'linear-gradient(135deg,#e2d6c1 48%,#fffaf0 48%)' }
 ];
 
@@ -23,8 +23,8 @@ const THEME_META = {
   burgundy: { sigil: '❧', description: 'Wine velvet · rose-gold foil' },
   forest: { sigil: '❦', description: 'Deep woodland · botanical ink' },
   ink: { sigil: '✒', description: 'Ink-black desk · copper engraving' },
-  amethyst: { sigil: '✧', description: 'Violet night · lilac parchment' },
-  sapphire: { sigil: '✦', description: 'Blue atlas · starlit silver' },
+  amethyst: { sigil: '✧', description: 'Arcane violet · enchanted lilac parchment' },
+  sapphire: { sigil: '✦', description: 'Aurora skies · glacial blue and silver' },
   ivory: { sigil: '❧', description: 'Daylight study · antique olive' }
 };
 const FONT_OPTIONS = ['Segoe Script', 'Monotype Corsiva', 'Allura', 'Caveat', 'Alegreya', 'Cormorant Garamond', 'EB Garamond', 'Garamond', 'Palatino Linotype', 'Book Antiqua', 'Georgia', 'Times New Roman', 'Arial', 'Courier New'];
@@ -181,7 +181,7 @@ function App() {
   const [tree, setTree] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [appVersion, setAppVersion] = useState('0.8.1');
+  const [appVersion, setAppVersion] = useState('0.8.2');
   const [isClosing, setIsClosing] = useState(false);
   const [libraryRoot, setLibraryRoot] = useState('');
   const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '', apolloTracks: [] });
