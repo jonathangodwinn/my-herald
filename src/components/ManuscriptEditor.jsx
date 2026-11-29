@@ -275,6 +275,9 @@ export default function ManuscriptEditor({
     if (cursor === null) cursor = Math.max(1, Math.min(start + 1, document.content.size - 1));
     setCurrentFolio(page);
     editor.chain().focus().setTextSelection(cursor).scrollIntoView().run();
+    setPageArrival(true);
+    if (pageArrivalTimer.current) clearTimeout(pageArrivalTimer.current);
+    pageArrivalTimer.current = setTimeout(() => setPageArrival(false), 1250);
   }
   function collectFindMatches() {
     if (!editor || !findValue) return [];
