@@ -3,7 +3,7 @@ name: Build My Herald for Windows
 on:
   workflow_dispatch:
   push:
-    branches: [ main, feature/0.7-apollo-auditorium, feature/0.7.3-lyre-folios, feature/0.7.4-apollo-visual-polish ]
+    branches: [ main, feature/0.7-apollo-auditorium, feature/0.7.3-lyre-folios, feature/0.7.4-apollo-visual-polish, feature/0.7.5-word-flow-themes ]
 
 permissions:
   contents: read
