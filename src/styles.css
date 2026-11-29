@@ -1520,3 +1520,120 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
   }
   .paper-stage { scroll-behavior:auto; }
 }
+
+
+/* Modal and manuscript chrome also follow the selected room. */
+.modal-card {
+  color:var(--text-main);
+  border-color:var(--line);
+  background:radial-gradient(circle at 100% 0%,var(--ambient-a),transparent 34%),linear-gradient(145deg,var(--panel2),var(--frame2));
+}
+.modal-card h2 { color:var(--text-main); }
+.modal-close { color:var(--gold); }
+.modal-kicker,.settings-heading { color:var(--gold); }
+.modal-subtitle,.modal-note { color:var(--muted); }
+.modal-footer { border-color:var(--line); }
+.field-label { color:var(--gold); }
+.field-label input,.field-label select { background:var(--input-surface); color:var(--text-main); border-color:var(--line); }
+.path-setting { background:var(--surface); border-color:var(--line); }
+.path-setting strong { color:var(--text-main); }
+.path-setting small { color:var(--text-soft); }
+.nav-label { color:var(--gold-soft); }
+.nav-item,.tree-name,.discord-status { color:var(--text-main); }
+.nav-item>span,.tree-name .icon-glyph { color:var(--gold); }
+.nav-item small,.tree-more { color:var(--text-soft); }
+.library-location span:not(.status-led) { color:var(--text-main); }
+.library-location small,.discord-status small,.sidebar-version { color:var(--text-soft); }
+.sidebar-scroll { scrollbar-color:var(--gold-dim) var(--frame); }
+.sidebar-scroll::-webkit-scrollbar-track { background:var(--frame); }
+.sidebar-scroll::-webkit-scrollbar-thumb { background:var(--gold-dim); border-color:var(--frame); }
+.theme-option { color:var(--text-main); }
+.theme-option small { color:var(--text-soft); }
+.theme-option span { border-color:var(--line); }
+.settings-section { border-color:var(--line); }
+.toast-message { background:var(--panel2); color:var(--text-main); border-color:var(--line); }
+.editor-tool-dialog { background:linear-gradient(145deg,var(--panel2),var(--frame2)); border-color:var(--line); color:var(--text-main); }
+.editor-tool-dialog h3 { color:var(--text-main); }
+.editor-tool-dialog>small { color:var(--gold); }
+
+/* The paginated editor now owns the page surfaces. The outer stage is only a desk. */
+.paper-stage { overflow:auto; min-width:0; }
+.paper-surface { display:block; }
+.tiptap-content.rm-with-pagination p.is-editor-empty:first-child:before {
+  float:none;
+  display:block;
+  height:auto;
+  min-height:1.6em;
+  color:var(--soft-ink);
+  font:italic 18px 'Cormorant Garamond',Georgia,serif;
+  letter-spacing:.01em;
+}
+.tiptap-content.rm-with-pagination .selectedCell:after {
+  background:color-mix(in srgb,var(--gold) 18%,transparent);
+}
+.tiptap-content.rm-with-pagination .rm-page-header,
+.tiptap-content.rm-with-pagination .rm-page-footer {
+  pointer-events:none;
+  user-select:none;
+}
+.tiptap-content.rm-with-pagination .rm-pagination-gap .rm-page-header,
+.tiptap-content.rm-with-pagination .rm-pagination-gap .rm-page-footer { color:var(--gold); }
+
+/* A single non-layout-changing light sweep replaces the old page-wide transform.
+   Typing never animates or moves the editor surface. */
+.paper-stage.page-turning { isolation:isolate; }
+.paper-stage.page-turning::after { will-change:transform,opacity; }
+
+/* The dashboard sky carries a quiet constellation and a rare passing meteor. */
+.random-starfield::before {
+  content:"";
+  position:absolute;
+  right:7%;
+  top:18%;
+  width:180px;
+  height:110px;
+  opacity:.3;
+  pointer-events:none;
+  background:
+    radial-gradient(circle at 11% 72%,var(--gold-bright) 0 1.2px,transparent 2px),
+    radial-gradient(circle at 34% 38%,var(--gold-bright) 0 1.4px,transparent 2.2px),
+    radial-gradient(circle at 56% 62%,var(--gold-bright) 0 1px,transparent 2px),
+    radial-gradient(circle at 75% 20%,var(--gold-bright) 0 1.5px,transparent 2.5px),
+    linear-gradient(150deg,transparent 10%,color-mix(in srgb,var(--gold) 50%,transparent) 10.3%,transparent 10.8% 35%,color-mix(in srgb,var(--gold) 35%,transparent) 35.3%,transparent 35.8% 55%,color-mix(in srgb,var(--gold) 38%,transparent) 55.3%,transparent 55.8%);
+  animation:constellation-glimmer 11s ease-in-out infinite alternate;
+}
+.random-starfield::after {
+  content:"";
+  position:absolute;
+  top:15%;
+  left:-120px;
+  width:100px;
+  height:1.5px;
+  opacity:0;
+  pointer-events:none;
+  transform:rotate(-18deg);
+  background:linear-gradient(90deg,transparent,var(--gold) 72%,var(--gold-bright));
+  box-shadow:0 0 9px var(--gold);
+  animation:herald-global-shooting-star 27s linear infinite;
+}
+@keyframes constellation-glimmer { from { opacity:.13; } to { opacity:.43; } }
+@keyframes herald-global-shooting-star {
+  0%,34% { left:-120px; top:15%; opacity:0; }
+  36% { opacity:.9; }
+  44% { left:110%; top:46%; opacity:0; }
+  100% { left:110%; top:46%; opacity:0; }
+}
+
+/* Theme selector: eight room palettes, with Ivory intentionally light and legible. */
+.theme-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.theme-option { min-width:0; }
+.theme-option small { line-height:1.25; min-height:20px; }
+
+/* Print and Word export keep a clean continuous manuscript, not the desktop paper gaps. */
+@media print {
+  .folio-navigator,.paper-stage.page-turning::after { display:none!important; }
+  .paper-stage,.paper-surface { overflow:visible!important; width:auto!important; max-width:none!important; transform:none!important; margin:0!important; padding:0!important; }
+  .tiptap-content.rm-with-pagination { width:auto!important; min-height:0!important; padding:0!important; border:0!important; box-shadow:none!important; background:white!important; }
+  .tiptap-content.rm-with-pagination #pages { display:none!important; }
+  .tiptap-content.rm-with-pagination .herald-page-break { height:0!important; min-height:0!important; border:0!important; page-break-after:always!important; break-after:page!important; }
+}
