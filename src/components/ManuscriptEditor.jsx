@@ -9,6 +9,7 @@ import TextAlign from '@tiptap/extension-text-align';
 import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
 import { TableKit } from '@tiptap/extension-table';
+import { PaginationPlus } from 'tiptap-pagination-plus';
 
 const FontSize = Extension.create({
   name: 'fontSize',
@@ -31,13 +32,25 @@ const PageBreak = Node.create({
   group: 'block',
   atom: true,
   selectable: true,
+  addAttributes() {
+    return {
+      fill: {
+        default: 30,
+        parseHTML: element => Number(element.getAttribute('data-fill-height')) || 30,
+        renderHTML: attributes => ({ 'data-fill-height': String(Math.max(30, Number(attributes.fill) || 30)) })
+      }
+    };
+  },
   parseHTML() { return [{ tag: 'div[data-herald-page-break]' }, { tag: 'div.page-break' }]; },
-  renderHTML() {
+  renderHTML({ HTMLAttributes }) {
+    const fill = Math.max(30, Number(HTMLAttributes['data-fill-height']) || 30);
     return ['div', {
+      ...HTMLAttributes,
       'data-herald-page-break': 'true',
       class: 'herald-page-break page-break',
-      'aria-label': 'A new page begins here'
-    }];
+      style: `height:${fill}px`,
+      'aria-label': 'A new blank page begins here'
+    }, ['span', { class: 'herald-page-break-label' }, '☿  A NEW PAGE BEGINS  ☿']];
   },
 });
 
@@ -68,6 +81,27 @@ function ToolButton({ active, title, onClick, children, disabled = false }) {
   );
 }
 
+function FolioConstellation() {
+  const stars = useMemo(() => Array.from({ length: 18 }, (_, index) => ({
+    id: index,
+    left: 4 + Math.random() * 91,
+    top: 8 + Math.random() * 78,
+    size: 3 + Math.random() * 7,
+    delay: Math.random() * 12,
+    glyph: index % 4 === 0 ? '✦' : index % 3 === 0 ? '✧' : '·'
+  })), []);
+  return <div className="folio-sky-layer" aria-hidden="true">
+    <svg className="folio-constellation-lines" viewBox="0 0 440 52" preserveAspectRatio="none">
+      <path d="M22 35 L71 16 L108 31 L157 12 L196 28 L248 10 L292 31 L345 17 L402 34" />
+      <path d="M108 31 L130 46 L157 12 L181 4" />
+      <path d="M248 10 L267 43 L292 31 L318 45" />
+      <circle cx="71" cy="16" r="2" /><circle cx="157" cy="12" r="2.3" /><circle cx="248" cy="10" r="2.2" /><circle cx="345" cy="17" r="2" />
+    </svg>
+    {stars.map(star => <span key={star.id} className="folio-sky-star" style={{ left: `${star.left}%`, top: `${star.top}%`, fontSize: `${star.size}px`, animationDelay: `${star.delay}s` }}>{star.glyph}</span>)}
+    <span className="folio-shooting-star" />
+  </div>;
+}
+
 export default function ManuscriptEditor({
   doc,
   preferences,
@@ -93,7 +127,7 @@ export default function ManuscriptEditor({
   const [font, setFont] = useState(doc.meta?.font || preferences.defaultFont || 'Segoe Script');
   const [fontSize, setFontSize] = useState(String(preferences.fontSize || 12));
   const [wordCount, setWordCount] = useState(doc.meta?.wordCount || 0);
-  const [pageCount, setPageCount] = useState(countFolioBreaks(doc.tiptapJson));
+  const [pageCount, setPageCount] = useState(1);
   const [currentFolio, setCurrentFolio] = useState(1);
   const [focusMode, setFocusMode] = useState(false);
   const [showLinkDialog, setShowLinkDialog] = useState(false);
@@ -106,6 +140,12 @@ export default function ManuscriptEditor({
   const zoomRef = useRef(Number(preferences.zoom || 100));
   const updateRefs = useRef({ onChange, font, lineSpacing: preferences.lineSpacing || 1.55 });
   useEffect(() => { updateRefs.current = { onChange, font, lineSpacing: preferences.lineSpacing || 1.55 }; }, [onChange, font, preferences.lineSpacing]);
+  const paperDimensions = { A4: [794, 1123], Letter: [816, 1056], A5: [559, 794] }[preferences.pageSize] || [794, 1123];
+  const paperWidth = preferences.orientation === 'landscape' ? paperDimensions[1] : paperDimensions[0];
+  const paperHeight = preferences.orientation === 'landscape' ? paperDimensions[0] : paperDimensions[1];
+  const paperMarginX = preferences.margins === 'wide' ? 104 : preferences.pageSize === 'A5' ? 54 : 82;
+  const paperMarginTop = preferences.margins === 'wide' ? 104 : 88;
+  const paperMarginBottom = preferences.margins === 'wide' ? 94 : 78;
   const initialContent = useMemo(() => doc.tiptapJson || doc.html || '<p></p>', [doc.relativePath]);
 
   const editor = useEditor({
@@ -119,12 +159,29 @@ export default function ManuscriptEditor({
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       Image.configure({ inline: false, allowBase64: true }),
       TableKit.configure({ table: { resizable: true } }),
-      Placeholder.configure({ placeholder: 'Send the first words on their way…' }),
-      PageBreak
+      Placeholder.configure({ placeholder: 'Let your first words find their place upon the page…' }),
+      PageBreak,
+      PaginationPlus.configure({
+        pageWidth: paperWidth,
+        pageHeight: paperHeight,
+        pageGap: 38,
+        pageGapBorderSize: 1,
+        pageGapBorderColor: 'var(--line)',
+        pageBreakBackground: 'var(--frame2)',
+        marginTop: paperMarginTop,
+        marginBottom: paperMarginBottom,
+        marginLeft: paperMarginX,
+        marginRight: paperMarginX,
+        contentMarginTop: 15,
+        contentMarginBottom: 14,
+        footerLeft: 'MY HERALD  ·  THE SCRIPTORIUM',
+        footerRight: 'Folio {page}'
+      })
     ],
     content: initialContent,
     onSelectionUpdate: ({ editor: instance }) => {
-      setCurrentFolio(folioAtPosition(instance.state.doc, instance.state.selection.from));
+      const folio = folioAtPosition(instance, instance.state.selection.from);
+      setCurrentFolio(previous => previous === folio ? previous : folio);
     },
     editorProps: {
       attributes: {
@@ -138,10 +195,11 @@ export default function ManuscriptEditor({
       const html = instance.getHTML();
       const json = instance.getJSON();
       const words = countWords(instance.getText());
-      const folios = countFolioBreaks(json);
+      const folios = readPageCount(instance);
+      const activePage = folioAtPosition(instance, instance.state.selection.from);
       setWordCount(words);
-      setPageCount(folios);
-      setCurrentFolio(folioAtPosition(instance.state.doc, instance.state.selection.from));
+      setPageCount(previous => previous === folios ? previous : folios);
+      setCurrentFolio(previous => previous === activePage ? previous : activePage);
       updateRefs.current.onChange({ html, tiptapJson: json, wordCount: words, pageCount: folios, font: updateRefs.current.font, lineSpacing: updateRefs.current.lineSpacing });
     }
   }, [doc.relativePath]);
@@ -160,11 +218,11 @@ export default function ManuscriptEditor({
       const content = doc.tiptapJson || doc.html || '<p></p>';
       editor.commands.setContent(content, { emitUpdate: false });
       setWordCount(countWords(editor.getText()));
-      setPageCount(countFolioBreaks(editor.getJSON()));
+      setPageCount(readPageCount(editor));
       setCurrentFolio(1);
     } else {
       setWordCount(doc.meta?.wordCount || countWords(doc.html || ''));
-      setPageCount(countFolioBreaks(doc.tiptapJson));
+      setPageCount(1);
     }
   }, [doc.relativePath, editor]);
 
@@ -215,29 +273,37 @@ export default function ManuscriptEditor({
   useEffect(() => {
     if (!editor) return;
     const root = editor.view.dom;
-    const syncFolioSurface = () => {
-      let folio = 1;
-      Array.from(root.children).forEach(child => {
-        if (child.matches?.('[data-herald-page-break]')) {
-          child.style.display = 'none';
-          folio += 1;
-        } else {
-          child.style.display = folio === currentFolio ? '' : 'none';
-          child.dataset.heraldFolio = String(folio);
-        }
+    let frame = 0;
+    const measure = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const count = readPageCount(editor);
+        const active = folioAtPosition(editor, editor.state.selection.from);
+        setPageCount(previous => previous === count ? previous : count);
+        setCurrentFolio(previous => previous === active ? previous : active);
       });
-      root.dataset.heraldFolioView = 'single';
     };
-    syncFolioSurface();
-    editor.on('update', syncFolioSurface);
-    editor.on('transaction', syncFolioSurface);
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(root);
+    editor.on('transaction', measure);
+    measure();
     return () => {
-      editor.off('update', syncFolioSurface);
-      editor.off('transaction', syncFolioSurface);
-      root.removeAttribute('data-herald-folio-view');
-      Array.from(root.children).forEach(child => { child.style.display = ''; delete child.dataset.heraldFolio; });
+      if (frame) cancelAnimationFrame(frame);
+      observer?.disconnect();
+      editor.off('transaction', measure);
     };
-  }, [editor, currentFolio]);
+  }, [editor]);
+
+  useEffect(() => {
+    if (!editor) return;
+    editor.chain()
+      .updatePageWidth(paperWidth)
+      .updatePageHeight(paperHeight)
+      .updateMargins({ top: paperMarginTop, bottom: paperMarginBottom, left: paperMarginX, right: paperMarginX })
+      .updatePageBreakBackground('var(--frame2)')
+      .run();
+    editor.view.dom.style.setProperty('--rm-page-gap-border-color', 'var(--line)');
+  }, [editor, paperWidth, paperHeight, paperMarginTop, paperMarginBottom, paperMarginX]);
 
   useEffect(() => {
     const styleId = 'my-herald-print-page-settings';
@@ -253,33 +319,72 @@ export default function ManuscriptEditor({
   function countWords(text) {
     return (String(text || '').trim().match(/\S+/g) || []).length;
   }
-  function folioAtPosition(docState, position) {
+  function getPageMarkers(instance) {
+    return Array.from(instance?.view?.dom?.querySelectorAll('#pages > .rm-page-break') || []);
+  }
+  function readPageCount(instance) {
+    const markers = getPageMarkers(instance);
+    return Math.max(1, markers.length || 1);
+  }
+  function folioAtPosition(instance, position) {
+    if (!instance?.view?.dom) return 1;
+    const root = instance.view.dom;
+    const boundaries = Array.from(root.querySelectorAll('#pages > .rm-page-break .breaker'))
+      .map(element => element.getBoundingClientRect().top)
+      .filter(Number.isFinite);
+    let y = 0;
+    try {
+      const safePosition = Math.max(0, Math.min(position, instance.state.doc.content.size));
+      const rect = instance.view.coordsAtPos(safePosition);
+      y = (rect.top + rect.bottom) / 2;
+    } catch (_) { return 1; }
     let page = 1;
-    docState.descendants((node, nodePosition) => {
-      if (node.type.name === 'pageBreak' && nodePosition < position) page += 1;
-    });
-    return page;
+    for (const boundary of boundaries) {
+      if (y > boundary + 1) page += 1;
+      else break;
+    }
+    return Math.max(1, Math.min(page, readPageCount(instance)));
+  }
+  function flashPageTurn(direction) {
+    setPageTurnDirection(direction);
+    setPageArrival(true);
+    if (pageArrivalTimer.current) clearTimeout(pageArrivalTimer.current);
+    pageArrivalTimer.current = setTimeout(() => setPageArrival(false), 850);
   }
   function jumpToFolio(targetPage) {
     if (!editor) return;
-    const breaks = [];
-    const document = editor.state.doc;
-    document.descendants((node, position) => { if (node.type.name === 'pageBreak') breaks.push({ from: position, to: position + node.nodeSize }); });
-    const page = Math.max(1, Math.min(Number(targetPage) || 1, breaks.length + 1));
-    setPageTurnDirection(page >= currentFolio ? 'forward' : 'backward');
-    const start = page === 1 ? 0 : breaks[page - 2].to;
-    const end = page <= breaks.length ? breaks[page - 1].from : document.content.size;
+    const markers = getPageMarkers(editor);
+    const page = Math.max(1, Math.min(Number(targetPage) || 1, readPageCount(editor)));
+    const marker = markers[page - 1];
+    const stage = document.querySelector('.paper-stage');
+    flashPageTurn(page >= currentFolio ? 'forward' : 'backward');
+
+    const boundaries = Array.from(editor.view.dom.querySelectorAll('#pages > .rm-page-break .breaker'))
+      .map(element => element.getBoundingClientRect().top);
+    const startY = page === 1 ? -Infinity : (boundaries[page - 2] ?? -Infinity);
+    const endY = boundaries[page - 1] ?? Infinity;
     let cursor = null;
-    document.nodesBetween(start, end, (node, position) => {
-      if (cursor === null && node.isTextblock) { cursor = position + 1; return false; }
-      return cursor === null;
+    editor.state.doc.descendants((node, position) => {
+      if (!node.isTextblock || cursor !== null) return cursor === null;
+      try {
+        const rect = editor.view.coordsAtPos(position + 1);
+        if (rect.top >= startY && rect.top < endY) {
+          cursor = position + 1;
+          return false;
+        }
+      } catch (_) {}
+      return true;
     });
-    if (cursor === null) cursor = Math.max(1, Math.min(start + 1, document.content.size - 1));
+
+    if (cursor !== null) editor.commands.setTextSelection(cursor);
+    editor.view.dom.focus({ preventScroll: true });
     setCurrentFolio(page);
-    editor.chain().focus().setTextSelection(cursor).scrollIntoView().run();
-    setPageArrival(true);
-    if (pageArrivalTimer.current) clearTimeout(pageArrivalTimer.current);
-    pageArrivalTimer.current = setTimeout(() => setPageArrival(false), 1250);
+    if (stage && marker) {
+      const stageRect = stage.getBoundingClientRect();
+      const markerRect = marker.getBoundingClientRect();
+      const nextTop = stage.scrollTop + markerRect.top - stageRect.top - 10;
+      stage.scrollTo({ top: Math.max(0, nextTop), behavior: 'smooth' });
+    }
   }
   function collectFindMatches() {
     if (!editor || !findValue) return [];
@@ -401,17 +506,29 @@ export default function ManuscriptEditor({
     editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
     setShowLinkDialog(false);
   }
-  function insertPageBreak(toEnd = true) {
+  function insertPageBreak(toEnd = false) {
     if (!editor) return;
-    setPageTurnDirection('forward');
-    const chain = editor.chain().focus();
-    if (toEnd) chain.setTextSelection(editor.state.doc.content.size);
-    chain.insertContent({ type: 'pageBreak' }).insertContent('<p></p>').scrollIntoView().run();
-    const nextPage = toEnd ? countFolioBreaks(editor.getJSON()) : folioAtPosition(editor.state.doc, editor.state.selection.from);
-    setCurrentFolio(nextPage);
-    setPageArrival(true);
-    if (pageArrivalTimer.current) clearTimeout(pageArrivalTimer.current);
-    pageArrivalTimer.current = setTimeout(() => setPageArrival(false), 1250);
+    if (toEnd) editor.commands.setTextSelection(editor.state.doc.content.size);
+    const position = editor.state.selection.from;
+    let fill = Math.max(90, paperHeight - paperMarginTop - paperMarginBottom - 120);
+    try {
+      const caret = editor.view.coordsAtPos(position);
+      const page = folioAtPosition(editor, position);
+      const marker = getPageMarkers(editor)[page - 1];
+      const nextBoundary = marker?.querySelector('.breaker')?.getBoundingClientRect().top;
+      if (Number.isFinite(nextBoundary)) fill = Math.max(36, Math.min(paperHeight, nextBoundary - caret.top - 8));
+    } catch (_) {}
+    const oldPage = folioAtPosition(editor, position);
+    flashPageTurn('forward');
+    editor.chain().focus()
+      .insertContent({ type: 'pageBreak', attrs: { fill } })
+      .insertContent('<p></p>')
+      .run();
+    const nextCursor = Math.min(position + 2, Math.max(1, editor.state.doc.content.size - 1));
+    editor.commands.setTextSelection(nextCursor);
+    editor.view.dom.focus({ preventScroll: true });
+    setCurrentFolio(oldPage + 1);
+    requestAnimationFrame(() => requestAnimationFrame(() => jumpToFolio(oldPage + 1)));
   }
   function insertTable() {
     editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
@@ -426,10 +543,6 @@ export default function ManuscriptEditor({
     setFontSize(nextSize);
     if (editor) editor.chain().focus().setMark('textStyle', { fontSize: `${nextSize}pt` }).run();
   }
-
-  const paperDimensions = { A4: [794, 1123], Letter: [816, 1056], A5: [559, 794] }[preferences.pageSize] || [794, 1123];
-  const paperWidth = preferences.orientation === 'landscape' ? paperDimensions[1] : paperDimensions[0];
-  const paperHeight = preferences.orientation === 'landscape' ? paperDimensions[0] : paperDimensions[1];
 
   if (!editor) return <div className="editor-loading">Preparing the manuscript…</div>;
 
@@ -518,34 +631,33 @@ export default function ManuscriptEditor({
         </div>}
       </div>
       <div className="folio-navigator">
+        <FolioConstellation />
         <div className="folio-navigator-main">
-          <span className="folio-navigator-kicker"><span>☼</span> THE OPEN FOLIO</span>
-          <button type="button" disabled={currentFolio <= 1} onClick={() => jumpToFolio(currentFolio - 1)} title="Turn to the previous folio">‹ Previous</button>
-          <strong>Folio {String(currentFolio).padStart(2, '0')} <small>of {String(pageCount).padStart(2, '0')}</small></strong>
-          <button type="button" disabled={currentFolio >= pageCount} onClick={() => jumpToFolio(currentFolio + 1)} title="Turn to the next folio">Next ›</button>
-          <button type="button" className="folio-new-button" onClick={() => insertPageBreak(true)} title="Append a fresh, empty folio">＋ Turn to a blank folio</button>
+          <span className="folio-navigator-kicker"><span>✧</span> THE MANUSCRIPT</span>
+          <button type="button" disabled={currentFolio <= 1} onClick={() => jumpToFolio(currentFolio - 1)} title="Go to the previous page">‹ Previous</button>
+          <strong>Page {String(currentFolio).padStart(2, '0')} <small>of {String(pageCount).padStart(2, '0')}</small></strong>
+          <button type="button" disabled={currentFolio >= pageCount} onClick={() => jumpToFolio(currentFolio + 1)} title="Go to the next page">Next ›</button>
+          <button type="button" className="folio-new-button" onClick={() => insertPageBreak(false)} title="Insert a blank page at the cursor">＋ Insert blank page</button>
         </div>
         <div className="folio-navigator-tools">
-          <button type="button" onClick={() => setFocusMode(value => !value)} title={focusMode ? 'Leave focus mode' : 'Enter focus mode'}>{focusMode ? '◉ Leave focus' : '◌ Focus'}</button>
+          <button type="button" onClick={() => setFocusMode(value => !value)} title={focusMode ? 'Leave focus mode' : 'Enter focus mode'}>{focusMode ? '◉ Focus off' : '◌ Focus'}</button>
           <button type="button" onClick={() => changeLayout({ zoom: Math.max(60, Number(preferences.zoom || 100) - 10) })} title="Zoom out">−</button>
           <span>{preferences.zoom || 100}%</span>
           <button type="button" onClick={() => changeLayout({ zoom: Math.min(200, Number(preferences.zoom || 100) + 10) })} title="Zoom in">＋</button>
         </div>
       </div>
-      <div className="paper-stage">
-        <div className={`paper-surface ${pageArrival ? 'page-arrival' : ''} turn-${pageTurnDirection}`} style={{
+      <div className={`paper-stage ${pageArrival ? 'page-turning ' + pageTurnDirection : ''}`}>
+        <div className="paper-surface" style={{
           '--paper-font': `'${font}', 'Segoe Script', 'Monotype Corsiva', Georgia, cursive`,
           '--paper-size': `${fontSize}pt`,
           '--paper-line': preferences.lineSpacing || 1.55,
           '--paper-page-width': `${paperWidth}px`,
           '--paper-page-height': `${paperHeight}px`,
-          '--paper-padding-x': preferences.margins === 'wide' ? '104px' : preferences.pageSize === 'A5' ? '54px' : '82px',
-          '--paper-padding-top': preferences.margins === 'wide' ? '104px' : '88px',
-          '--paper-padding-bottom': preferences.margins === 'wide' ? '94px' : '78px'
+          '--paper-padding-x': `${paperMarginX}px`,
+          '--paper-padding-top': `${paperMarginTop}px`,
+          '--paper-padding-bottom': `${paperMarginBottom}px`
         }}>
-          <div className="paper-watermark">☿</div>
           <EditorContent editor={editor} />
-          <div className="paper-bottom-rule"><span>MY HERALD</span><span>☿</span><span>A LEAF OF THE SCRIPTORIUM</span></div>
         </div>
       </div>
       <div className="editor-statusbar"><span>{wordCount.toLocaleString()} words</span><span>{(editor.getText() || '').length.toLocaleString()} characters</span><span>Folio {currentFolio} of {pageCount}</span><span>Zoom: {preferences.zoom || 100}%</span><span>Page size: {preferences.pageSize || 'A4'}</span></div>
