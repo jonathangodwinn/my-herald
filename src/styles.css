@@ -801,3 +801,26 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
 .editor-tool-dialog>small { color:#c5a36b; font-size:8px; letter-spacing:.18em; }
 .editor-tool-dialog h3 { margin:7px 0 18px; color:#f0e1c2; font:500 25px 'Cormorant Garamond',Georgia,serif; }
 .editor-tool-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+
+/* A blank journal leaf is an invitation, not an empty pane. */
+.tiptap-content p.is-editor-empty:before {
+  display:block;
+  float:none;
+  height:auto;
+  min-height:1.5em;
+  color:#a8916d;
+  font:italic 19px 'Cormorant Garamond',Georgia,serif;
+  letter-spacing:.01em;
+  content:attr(data-placeholder);
+}
+.paper-surface.page-arrival.turn-backward:after {
+  transform-origin:right center;
+  animation-name:herald-page-turn-back;
+}
+@keyframes herald-page-turn-back {
+  0% { opacity:0; transform:perspective(1600px) rotateY(0deg) translateX(0); }
+  10% { opacity:1; }
+  38% { transform:perspective(1600px) rotateY(36deg) translateX(2%); }
+  76% { opacity:.9; transform:perspective(1600px) rotateY(82deg) translateX(5%); }
+  100% { opacity:0; transform:perspective(1600px) rotateY(104deg) translateX(8%); }
+}
