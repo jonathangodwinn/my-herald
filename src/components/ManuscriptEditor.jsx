@@ -331,7 +331,6 @@ export default function ManuscriptEditor({
     const measure = () => {
       if (frame) cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        syncManualBreakHeights(editor);
         const count = readPageCount(editor);
         const active = folioAtPosition(editor, editor.state.selection.from);
         setPageCount(previous => previous === count ? previous : count);
@@ -415,7 +414,7 @@ export default function ManuscriptEditor({
   function jumpToFolio(targetPage) {
     if (!editor) return;
     const markers = getPageMarkers(editor);
-    const page = Math.max(1, Math.min(Number(targetPage) || 1, readPageCount(editor)));
+    const page = normalizePageTarget(targetPage, readPageCount(editor));
     const marker = markers[page - 1];
     const stage = document.querySelector('.paper-stage');
     flashPageTurn(page >= currentFolio ? 'forward' : 'backward');
@@ -568,36 +567,35 @@ export default function ManuscriptEditor({
     editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
     setShowLinkDialog(false);
   }
-  function insertPageBreak(toEnd = false) {
+  function insertPageBreak(insertBlankPage = false) {
     if (!editor) return;
-    if (toEnd) editor.commands.setTextSelection(editor.state.doc.content.size);
-    const position = editor.state.selection.from;
-    let fill = Math.max(90, paperHeight - paperMarginTop - paperMarginBottom - 120);
-    try {
-      const caret = editor.view.coordsAtPos(position);
-      const page = folioAtPosition(editor, position);
-      const marker = getPageMarkers(editor)[page - 1];
-      const nextBoundary = marker?.querySelector('.breaker')?.getBoundingClientRect().top;
-      if (Number.isFinite(nextBoundary)) {
-        const zoom = Math.max(.6, Math.min(2, Number(preferences.zoom || 100) / 100));
-        fill = Math.max(36, Math.min(paperHeight, (nextBoundary - caret.top - 8) / zoom));
-      }
-    } catch (_) {}
-    const oldPage = folioAtPosition(editor, position);
+    const before = editor.state;
+    const oldPage = folioAtPosition(editor, before.selection.from);
+    const trailingText = before.doc.textBetween(before.selection.to, before.doc.content.size, '\\n', '\\uFFFC').trim();
+    const sequence = makePageBreakSequence({ insertBlankPage, hasTrailingContent: trailingText.length > 0 });
+    const pageBreakNode = editor.schema.nodes.pageBreak;
+    const paragraphNode = editor.schema.nodes.paragraph;
+    if (!pageBreakNode || !paragraphNode) return;
+    const nodes = sequence.map(type => type === 'pageBreak' ? pageBreakNode.create() : paragraphNode.create());
     flashPageTurn('forward');
-    editor.chain().focus()
-      .insertContent({ type: 'pageBreak', attrs: { fill } })
-      .insertContent('<p></p>')
-      .run();
-    const nextCursor = Math.min(position + 2, Math.max(1, editor.state.doc.content.size - 1));
-    editor.commands.setTextSelection(nextCursor);
+    editor.chain().focus().splitBlock().command(({ tr }) => {
+      const point = tr.selection.$from;
+      if (!point.parent.isTextblock || point.depth < 1) return false;
+      const blockPosition = point.before(point.depth);
+      const currentBlock = tr.doc.nodeAt(blockPosition);
+      if (!currentBlock || !currentBlock.isTextblock) return false;
+      tr.insert(blockPosition, Fragment.fromArray(nodes));
+      const caretPosition = blockPosition + nodes[0].nodeSize + 1;
+      tr.setSelection(TextSelection.near(tr.doc.resolve(caretPosition)));
+      return true;
+    }).run();
     editor.view.dom.focus({ preventScroll: true });
     setCurrentFolio(oldPage + 1);
-    setTimeout(() => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
       const measured = readPageCount(editor);
       setPageCount(measured);
       jumpToFolio(Math.min(oldPage + 1, measured));
-    }, 140);
+    }));
   }
   function insertTable() {
     editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
@@ -706,7 +704,7 @@ export default function ManuscriptEditor({
           <button type="button" disabled={currentFolio <= 1} onClick={() => jumpToFolio(currentFolio - 1)} title="Go to the previous page">‹ Previous</button>
           <strong>Page {String(currentFolio).padStart(2, '0')} <small>of {String(pageCount).padStart(2, '0')}</small></strong>
           <button type="button" disabled={currentFolio >= pageCount} onClick={() => jumpToFolio(currentFolio + 1)} title="Go to the next page">Next ›</button>
-          <button type="button" className="folio-new-button" onClick={() => insertPageBreak(false)} title="Insert a blank page at the cursor">＋ Insert blank page</button>
+          <button type="button" className="folio-new-button" onClick={() => insertPageBreak(true)} title="Insert a new blank sheet after this page">＋ Insert blank page</button>
         </div>
         <div className="folio-navigator-tools">
           <button type="button" onClick={() => setFocusMode(value => !value)} title={focusMode ? 'Leave focus mode' : 'Enter focus mode'}>{focusMode ? '◉ Focus off' : '◌ Focus'}</button>
@@ -728,6 +726,9 @@ export default function ManuscriptEditor({
         }}>
           <EditorContent editor={editor} />
         </div>
+        {pageArrival && <div className={`page-turn-overlay ${pageTurnDirection}`} aria-hidden="true">
+          <div className="page-turn-sheet"><div className="page-turn-front"/><div className="page-turn-back"/></div>
+        </div>}
       </div>
       <div className="editor-statusbar"><span>{wordCount.toLocaleString()} words</span><span>{(editor.getText() || '').length.toLocaleString()} characters</span><span>Page {currentFolio} of {pageCount}</span><span>Zoom: {preferences.zoom || 100}%</span><span>Page size: {preferences.pageSize || 'A4'}</span></div>
       {showLinkDialog && <div className="editor-tool-backdrop" onMouseDown={event => event.target === event.currentTarget && setShowLinkDialog(false)}><section className="editor-tool-dialog"><small>THE SCRIBAL EMBELLISHMENTS</small><h3>Bind a reference to these words</h3><label className="field-label">LINK ADDRESS<input autoFocus value={linkValue} onChange={event => setLinkValue(event.target.value)} onKeyDown={event => event.key === 'Enter' && applyLink()} placeholder="https://…" /></label><div className="editor-tool-actions"><button className="ghost-btn" onClick={() => setShowLinkDialog(false)}>Cancel</button><button className="primary-btn" onClick={applyLink}>Set link</button></div></section></div>}
