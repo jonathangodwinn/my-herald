@@ -12,7 +12,7 @@ import { TableKit } from '@tiptap/extension-table';
 import { PaginationPlus } from 'tiptap-pagination-plus';
 import { Fragment } from '@tiptap/pm/model';
 import { TextSelection } from '@tiptap/pm/state';
-import { calculatePageBreakSpacerHeight, getPageFromVerticalPosition, makePageBreakSequence, normalizePageTarget } from '../lib/pagination.mjs';
+import { calculatePageBreakSpacerHeight, getPageFromVerticalPosition, makePageBreakSequence, normalizeEditorZoom, normalizePageTarget } from '../lib/pagination.mjs';
 
 const FontSize = Extension.create({
   name: 'fontSize',
@@ -61,13 +61,20 @@ const PageBreak = Node.create({
         if (disposed || !dom.isConnected || view.isDestroyed) return;
         try {
           const top = dom.getBoundingClientRect().top;
+          const style = getComputedStyle(dom);
+          const zoom = normalizeEditorZoom(style.getPropertyValue('--user-zoom').trim() || 1);
+          const pageHeight = Number.parseFloat(style.getPropertyValue('--paper-page-height')) || 1123;
+          const pageGap = Number.parseFloat(style.getPropertyValue('--paper-page-gap')) || 38;
           const boundaries = Array.from(view.dom.querySelectorAll('#pages > .rm-page-break .breaker'))
             .map(element => element.getBoundingClientRect().top)
-            .filter(value => Number.isFinite(value) && value > top + 2);
-          const boundary = boundaries[0];
-          if (!Number.isFinite(boundary)) return;
-          const zoomValue = getComputedStyle(dom).getPropertyValue('--user-zoom').trim();
-          const desired = calculatePageBreakSpacerHeight(top, boundary, zoomValue || 1);
+            .filter(value => Number.isFinite(value));
+          const previous = boundaries.filter(value => value < top - 2);
+          const next = boundaries.find(value => value > top + 2);
+          const rootTop = view.dom.getBoundingClientRect().top;
+          const pageTop = previous.length ? previous[previous.length - 1] + pageGap * zoom : rootTop;
+          const expectedBoundary = pageTop + pageHeight * zoom;
+          const boundary = Number.isFinite(next) ? next : expectedBoundary;
+          const desired = calculatePageBreakSpacerHeight(top, boundary, zoom);
           const current = Number.parseFloat(dom.style.height) || 0;
           if (Math.abs(desired - current) <= 2) return;
           dom.style.height = `${desired}px`;
@@ -184,8 +191,12 @@ export default function ManuscriptEditor({
 
   useEffect(() => {
     const zoom = Math.max(0.6, Math.min(2, Number(preferences.zoom || 100) / 100));
+    const dimensions = { A4: [794, 1123], Letter: [816, 1056], A5: [559, 794] }[preferences.pageSize] || [794, 1123];
+    const pageHeight = preferences.orientation === 'landscape' ? dimensions[0] : dimensions[1];
     document.documentElement.style.setProperty('--user-zoom', String(zoom));
-  }, [preferences.zoom]);
+    document.documentElement.style.setProperty('--paper-page-height', String(pageHeight));
+    document.documentElement.style.setProperty('--paper-page-gap', '38');
+  }, [preferences.zoom, preferences.pageSize, preferences.orientation]);
 
   useEffect(() => {
     if (!editor) return;
