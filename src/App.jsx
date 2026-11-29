@@ -2,18 +2,19 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ManuscriptEditor from './components/ManuscriptEditor.jsx';
 import ApolloStand from './components/ApolloStand.jsx';
 import ApolloMini from './components/ApolloMini.jsx';
+import CurrentProjectPanel from './components/CurrentProjectPanel.jsx';
 import Auditorium from './components/Auditorium.jsx';
 
 const TYPES = ['Manuscript', 'Poetry', 'Short Story', 'Scene', 'Worldbuilding', 'Character Notes', 'Journal', 'Fragment', 'Research', 'Essay'];
 const THEMES = [
-  { id: 'hearth', label: 'Hearth & vellum', frame: '#172019', paper: '#f2e6cf', gold: '#cda766', swatch: 'linear-gradient(135deg,#172019 48%,#f2e6cf 48%)' },
-  { id: 'moonlit', label: 'Moonlit library', frame: '#151c2b', paper: '#e9edf3', gold: '#b8c9e3', swatch: 'linear-gradient(135deg,#151c2b 48%,#e9edf3 48%)' },
-  { id: 'burgundy', label: 'Burgundy study', frame: '#281723', paper: '#f3e4dc', gold: '#dfb17e', swatch: 'linear-gradient(135deg,#281723 48%,#f3e4dc 48%)' },
-  { id: 'forest', label: 'Enchanted forest', frame: '#15251e', paper: '#e9e6d2', gold: '#b8b27c', swatch: 'linear-gradient(135deg,#15251e 48%,#e9e6d2 48%)' },
-  { id: 'ink', label: 'Ink & midnight', frame: '#161b21', paper: '#ece5d8', gold: '#c2ad82', swatch: 'linear-gradient(135deg,#161b21 48%,#ece5d8 48%)' },
-  { id: 'amethyst', label: 'Amethyst observatory', frame: '#21172e', paper: '#f0e8f4', gold: '#d0b1e4', swatch: 'linear-gradient(135deg,#21172e 48%,#f0e8f4 48%)' },
-  { id: 'sapphire', label: 'Sapphire atlas', frame: '#102337', paper: '#e6edf2', gold: '#c5b27d', swatch: 'linear-gradient(135deg,#102337 48%,#e6edf2 48%)' },
-  { id: 'ivory', label: 'Ivory & olive', frame: '#d8cdb7', paper: '#fffaf0', gold: '#9a743b', swatch: 'linear-gradient(135deg,#d8cdb7 48%,#fffaf0 48%)' }
+  { id: 'hearth', label: 'The Scriptorium', frame: '#172019', paper: '#f2e6cf', gold: '#cda766', swatch: 'linear-gradient(135deg,#172019 48%,#f2e6cf 48%)' },
+  { id: 'moonlit', label: 'Moonlit Athenaeum', frame: '#151c2b', paper: '#e9edf3', gold: '#b8c9e3', swatch: 'linear-gradient(135deg,#151c2b 48%,#e9edf3 48%)' },
+  { id: 'burgundy', label: 'The Crimson Study', frame: '#281723', paper: '#f3e4dc', gold: '#dfb17e', swatch: 'linear-gradient(135deg,#281723 48%,#f3e4dc 48%)' },
+  { id: 'forest', label: 'The Emerald Grove', frame: '#15251e', paper: '#e9e6d2', gold: '#b8b27c', swatch: 'linear-gradient(135deg,#15251e 48%,#e9e6d2 48%)' },
+  { id: 'ink', label: 'Obsidian & Copper', frame: '#161b21', paper: '#ece5d8', gold: '#c2ad82', swatch: 'linear-gradient(135deg,#161b21 48%,#ece5d8 48%)' },
+  { id: 'amethyst', label: 'The Amethyst Vault', frame: '#21172e', paper: '#f0e8f4', gold: '#d0b1e4', swatch: 'linear-gradient(135deg,#21172e 48%,#f0e8f4 48%)' },
+  { id: 'sapphire', label: 'The Sapphire Atlas', frame: '#102337', paper: '#e6edf2', gold: '#c5b27d', swatch: 'linear-gradient(135deg,#102337 48%,#e6edf2 48%)' },
+  { id: 'ivory', label: 'Ivory & Olive', frame: '#d8cdb7', paper: '#fffaf0', gold: '#9a743b', swatch: 'linear-gradient(135deg,#d8cdb7 48%,#fffaf0 48%)' }
 ];
 const FONT_OPTIONS = ['Segoe Script', 'Monotype Corsiva', 'Allura', 'Caveat', 'Alegreya', 'Cormorant Garamond', 'EB Garamond', 'Garamond', 'Palatino Linotype', 'Book Antiqua', 'Georgia', 'Times New Roman', 'Arial', 'Courier New'];
 const ICONS = { Projects: '✧', 'Independent Writing': '❧', 'Research & Notes': '⌕', 'Poetry': '❧', 'Short Stories': '✦', Fragments: '✒', Journal: '◷' };
@@ -75,8 +76,22 @@ function BookGlyph({ className = '' }) {
 }
 
 function Starfield() {
-  const stars = useMemo(() => Array.from({ length: 58 }, (_, i) => ({ id: i, left: Math.random() * 100, top: Math.random() * 100, size: 5 + Math.random() * 10, delay: Math.random() * 9, opacity: 0.14 + Math.random() * 0.34, glyph: Math.random() > 0.78 ? '✦' : Math.random() > 0.45 ? '✧' : '·' })), []);
-  return <div className="random-starfield" aria-hidden="true">{stars.map(star => <span key={star.id} style={{ left: star.left + '%', top: star.top + '%', fontSize: star.size + 'px', opacity: star.opacity, animationDelay: star.delay + 's' }}>{star.glyph}</span>)}</div>;
+  const stars = useMemo(() => Array.from({ length: 64 }, (_, i) => ({
+    id: i, left: Math.random() * 100, top: Math.random() * 100,
+    size: 5 + Math.random() * 11, delay: Math.random() * 14,
+    opacity: 0.18 + Math.random() * 0.48,
+    glyph: Math.random() > 0.8 ? '✦' : Math.random() > 0.46 ? '✧' : '·'
+  })), []);
+  return <div className="random-starfield" aria-hidden="true">
+    <img className="crossroads-night-art" src="./crossroads-night.webp" alt="" />
+    <div className="crossroads-night-shade" />
+    <svg className="crossroads-constellations" viewBox="0 0 1200 800" preserveAspectRatio="none">
+      <g><path d="M80 190 L154 130 L224 171 L304 85 L382 143 L466 94 L550 160"/><path d="M154 130 L179 252 L224 171 L267 283 L382 143"/><path d="M720 170 L796 112 L872 162 L951 76 L1041 142 L1120 98"/><path d="M796 112 L826 248 L872 162 L921 294 L1041 142"/></g>
+      <g><circle cx="154" cy="130" r="3"/><circle cx="304" cy="85" r="3"/><circle cx="466" cy="94" r="3"/><circle cx="796" cy="112" r="3"/><circle cx="951" cy="76" r="3"/><circle cx="1120" cy="98" r="3"/></g>
+    </svg>
+    <span className="crossroads-meteor meteor-one" /><span className="crossroads-meteor meteor-two" />
+    {stars.map(star => <span className="sky-star" key={star.id} style={{ left: star.left + '%', top: star.top + '%', fontSize: star.size + 'px', opacity: star.opacity, animationDelay: star.delay + 's' }}>{star.glyph}</span>)}
+  </div>;
 }
 
 function TreeBranch({ node, depth = 0, activePath, expanded, onToggle, onOpen, onContext }) {
@@ -822,7 +837,7 @@ function App() {
       <Starfield />
       <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
         <div className="brand-block">
-          <div className="brand-mark"><img src="./my-herald-logo.png" alt="" /></div>
+          <div className="brand-mark"><ApolloMini playing={apolloPlayback.playing} className="brand-apollo" /></div>
           <div className="brand-text"><div>My Herald</div><small>MESSENGER OF WORDS &amp; WORLDS</small></div>
           <button className="sidebar-collapse" onClick={() => setSidebarOpen(v => !v)} title="Collapse sidebar">‹</button>
         </div>
@@ -837,7 +852,7 @@ function App() {
           <div className="tree-root">
             {tree.map(node => <TreeBranch key={node.relativePath} node={node} activePath={activeDoc?.relativePath || activeFolder?.relativePath} expanded={expanded} onToggle={toggleExpand} onOpen={openNode} onContext={handleContext} />)}
           </div>
-          <div className="nav-label nav-label-action"><span>HERMES' WAYSTATIONS</span></div>
+          <div className="nav-label nav-label-action"><span>YOUR REPERTOIRE</span></div>
           <button className="nav-item" onClick={async () => { if (activeDoc && !(await flushPending())) return; setSearch(''); setView('search'); setActiveDoc(null); }}><span>✧</span>All writings <small>{allDocs.length}</small></button>
           <button className="nav-item" onClick={() => { setTrashItems([]); openTrash(); }}><span>♲</span>The Lost &amp; Found</button>
         </div>
