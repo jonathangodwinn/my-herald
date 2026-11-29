@@ -1663,3 +1663,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
 .apollo-mini-portrait.is-playing .apollo-mini-plucking-hand { animation-duration:.72s; }
 .apollo-mini-portrait.is-playing .apollo-mini-string-glint { animation-duration:1.1s; }
 .apollo-mini-portrait.is-playing .apollo-mini-strum { animation-duration:1.1s; }
+
+/* Reserve the save indicator's space; autosave copy must not shift the topbar. */
+.save-state { flex:0 0 122px; width:122px; min-width:122px; justify-content:flex-end; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
+.topbar-right { flex-wrap:nowrap; }
+.paper-stage,.paper-surface { overflow-anchor:none; }
