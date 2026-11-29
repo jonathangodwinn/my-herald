@@ -281,6 +281,7 @@ export default function ManuscriptEditor({
     const measure = () => {
       if (frame) cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        syncManualBreakHeights(editor);
         const count = readPageCount(editor);
         const active = folioAtPosition(editor, editor.state.selection.from);
         setPageCount(previous => previous === count ? previous : count);
@@ -340,6 +341,30 @@ export default function ManuscriptEditor({
   function readPageCount(instance) {
     const markers = getPageMarkers(instance);
     return Math.max(1, markers.length || 1);
+  }
+  function syncManualBreakHeights(instance) {
+    if (!instance?.view?.dom) return;
+    const markers = getPageMarkers(instance);
+    if (!markers.length) return;
+    const zoom = Math.max(.6, Math.min(2, Number(preferences.zoom || 100) / 100));
+    let transaction = instance.state.tr;
+    let changed = false;
+    instance.state.doc.descendants((node, position) => {
+      if (node.type.name !== 'pageBreak') return true;
+      const dom = instance.view.nodeDOM(position);
+      if (!dom?.getBoundingClientRect) return true;
+      const page = folioAtPosition(instance, position);
+      const boundary = markers[page - 1]?.querySelector('.breaker')?.getBoundingClientRect().top;
+      if (!Number.isFinite(boundary)) return true;
+      const top = dom.getBoundingClientRect().top;
+      const fill = Math.max(30, Math.min(paperHeight, Math.round((boundary - top - 6) / zoom)));
+      if (Math.abs(fill - (Number(node.attrs.fill) || 30)) > 4) {
+        transaction = transaction.setNodeMarkup(position, undefined, { ...node.attrs, fill });
+        changed = true;
+      }
+      return true;
+    });
+    if (changed) instance.view.dispatch(transaction);
   }
   function folioAtPosition(instance, position) {
     if (!instance?.view?.dom) return 1;
