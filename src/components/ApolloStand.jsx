@@ -1,57 +1,130 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+
+function clock(value) {
+  const seconds = Math.max(0, Math.floor(Number(value) || 0));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
 
 export default function ApolloStand({ tracks = [], onAddTracks, onRemoveTrack, onClose, onExposeControls, onPlaybackState }) {
   const audio = useRef(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [shuffle, setShuffle] = useState(false);
+  const [repeat, setRepeat] = useState(false);
   const [error, setError] = useState('');
   const track = tracks[index];
 
   useEffect(() => {
-    if (!audio.current || !track) return;
-    audio.current.src = track.url;
-    audio.current.load();
-    if (playing) audio.current.play().catch(() => { setPlaying(false); setError('The music could not be opened. Please re-add the track.'); });
+    const player = audio.current;
+    setCurrentTime(0);
+    setDuration(0);
+    if (!player || !track) {
+      if (player) { player.pause(); player.removeAttribute('src'); player.load(); }
+      setPlaying(false);
+      return;
+    }
+    player.src = track.url;
+    player.load();
+    if (playing) player.play().catch(() => { setPlaying(false); setError('The melody could not be opened. Please add the file again.'); });
   }, [track?.url]);
 
-  const toggle = async () => {
+  const seek = useCallback(seconds => {
+    const player = audio.current;
+    if (!player || !Number.isFinite(seconds)) return;
+    const next = Math.max(0, Math.min(Number(seconds), duration || Number(seconds)));
+    player.currentTime = next;
+    setCurrentTime(next);
+  }, [duration]);
+
+  const toggle = useCallback(async () => {
     if (!track) { onAddTracks?.(); return; }
     setError('');
     if (playing) { audio.current?.pause(); setPlaying(false); }
     else {
       try { await audio.current?.play(); setPlaying(true); }
-      catch (_) { setError('This track could not be played. Try adding it again.'); }
+      catch (_) { setError('This melody could not be played. Please re-add it from your device.'); }
     }
+  }, [track, playing, onAddTracks]);
+
+  const next = useCallback(() => {
+    if (!tracks.length) return;
+    if (tracks.length === 1) {
+      if (audio.current) { audio.current.currentTime = 0; audio.current.play().catch(() => setPlaying(false)); }
+      return;
+    }
+    const nextIndex = shuffle ? Math.floor(Math.random() * tracks.length) : (index + 1) % tracks.length;
+    setIndex(nextIndex);
+    setPlaying(true);
+  }, [tracks.length, index, shuffle]);
+
+  const previous = useCallback(() => {
+    if (!tracks.length) return;
+    if (audio.current && audio.current.currentTime > 3) { audio.current.currentTime = 0; return; }
+    if (tracks.length === 1) { if (audio.current) audio.current.currentTime = 0; return; }
+    setIndex(i => (shuffle ? Math.floor(Math.random() * tracks.length) : (i - 1 + tracks.length) % tracks.length));
+    setPlaying(true);
+  }, [tracks.length, shuffle]);
+
+  useEffect(() => {
+    onExposeControls?.({ toggle, seek, next, previous });
+  }, [onExposeControls, toggle, seek, next, previous]);
+
+  useEffect(() => {
+    onPlaybackState?.({ playing, trackName: track?.name || '', currentTime, duration, trackIndex: index, trackCount: tracks.length });
+  }, [playing, track?.name, currentTime, duration, index, tracks.length, onPlaybackState]);
+
+  const handleEnded = () => {
+    if (repeat && audio.current) {
+      audio.current.currentTime = 0;
+      audio.current.play().catch(() => setPlaying(false));
+    } else if (tracks.length > 1) next();
+    else setPlaying(false);
   };
-  useEffect(() => { onExposeControls?.(toggle); }, [onExposeControls, playing, track?.url]);
-  useEffect(() => { onPlaybackState?.(playing, track?.name || ''); }, [playing, track?.name, onPlaybackState]);
-  const next = () => { if (tracks.length) { setIndex(i => (i + 1) % tracks.length); setPlaying(true); } };
-  const previous = () => { if (tracks.length) { setIndex(i => (i - 1 + tracks.length) % tracks.length); setPlaying(true); } };
+
+  const chooseTrack = async selectedIndex => {
+    setIndex(selectedIndex);
+    setError('');
+    setPlaying(true);
+  };
+
+  const removeTrack = item => {
+    if (item.path === track?.path) { audio.current?.pause(); setPlaying(false); setCurrentTime(0); }
+    onRemoveTrack?.(item);
+    setIndex(current => Math.max(0, Math.min(current, tracks.length - 2)));
+  };
 
   return <section className="apollo-panel" aria-label="Apollo's Stand music station">
     <header className="apollo-heading">
       <div className="apollo-emblem" aria-hidden="true"><img src="./apollo-stand.svg" alt="" /></div>
-      <div><small>THE MUSICIAN'S WAYSTATION</small><h2>Apollo's Stand</h2><p>Let the strings carry the silence.</p></div>
+      <div><small>THE SUNLIT MUSIC HALL</small><h2>Apollo's Stand</h2><p>Let the strings carry the silence.</p></div>
       <button className="modal-close" onClick={onClose} aria-label="Close Apollo's Stand">×</button>
     </header>
     <div className="apollo-now">
-      <div className="apollo-vinyl" aria-hidden="true"><span>☼</span></div>
-      <div className="apollo-track-info"><small>NOW PLAYING</small><strong>{track?.name || 'The hall awaits its first melody'}</strong><span>{track ? 'Your own music, kept on your device' : 'Add piano, harp, or any music you love'}</span></div>
+      <div className={playing ? 'apollo-vinyl is-playing' : 'apollo-vinyl'} aria-hidden="true"><span>☼</span></div>
+      <div className="apollo-track-info"><small>NOW PLAYING</small><strong>{track?.name || 'The hall awaits its first melody'}</strong><span>{track ? 'Your own music, kept on your device' : 'Bring piano, harp, or any music you love'}</span></div>
+    </div>
+    <div className="apollo-timeline">
+      <div className="apollo-time-labels"><span>{clock(currentTime)}</span><span>{clock(duration)}</span></div>
+      <input aria-label="Seek through the current melody" type="range" min="0" max={Math.max(1, duration || 1)} step="0.1" value={Math.min(currentTime, duration || 1)} disabled={!duration} onChange={event => seek(Number(event.target.value))} />
     </div>
     <div className="apollo-controls">
       <button onClick={previous} disabled={!tracks.length} title="Previous track">⏮</button>
+      <button className={shuffle ? 'apollo-mode active' : 'apollo-mode'} onClick={() => setShuffle(value => !value)} title={shuffle ? 'Shuffle is on' : 'Turn shuffle on'}>⤨</button>
       <button className="apollo-play" onClick={toggle} title={playing ? 'Pause' : 'Play'}>{playing ? 'Ⅱ' : '▶'}</button>
       <button onClick={next} disabled={!tracks.length} title="Next track">⏭</button>
+      <button className={repeat ? 'apollo-mode active' : 'apollo-mode'} onClick={() => setRepeat(value => !value)} title={repeat ? 'Repeat is on' : 'Turn repeat on'}>↻</button>
       <button className="apollo-add" onClick={onAddTracks}>＋ Add music</button>
     </div>
     {error && <p className="apollo-error" role="alert">{error}</p>}
     <div className="apollo-library"><small>YOUR REPERTOIRE · {tracks.length} TRACK{tracks.length === 1 ? '' : 'S'}</small>
       {tracks.length ? tracks.map((item, i) => <div className={i === index ? 'apollo-list-row active' : 'apollo-list-row'} key={item.id || item.url}>
-        <button className="apollo-track-select" onClick={() => { setIndex(i); setPlaying(true); }}>{i === index && playing ? '♫' : '♬'} <span>{item.name}</span></button>
-        <button className="apollo-remove" onClick={() => { if (i === index) { audio.current?.pause(); setPlaying(false); } onRemoveTrack?.(item); setIndex(v => Math.max(0, Math.min(v, tracks.length - 2))); }} title="Remove from Apollo's repertoire">×</button>
+        <button className="apollo-track-select" onClick={() => chooseTrack(i)}>{i === index && playing ? '♫' : '♬'} <span>{item.name}</span></button>
+        <button className="apollo-remove" onClick={() => removeTrack(item)} title="Remove from Apollo's repertoire">×</button>
       </div>) : <p className="apollo-empty">No music has yet been brought to the stand.</p>}
     </div>
-    <audio ref={audio} onEnded={next} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
-    <footer>☿ &nbsp; Your music stays in its original folder. My Herald remembers its place, not a copy of the sound.</footer>
+    <audio ref={audio} onLoadedMetadata={event => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)} onDurationChange={event => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)} onTimeUpdate={event => setCurrentTime(event.currentTarget.currentTime || 0)} onEnded={handleEnded} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
+    <footer>☼ &nbsp; Your music stays in its original folder. My Herald remembers its place, not a copy of the sound.</footer>
   </section>;
 }
