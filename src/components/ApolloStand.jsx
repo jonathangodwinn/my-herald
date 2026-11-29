@@ -121,7 +121,18 @@ export default function ApolloStand({ tracks = [], onAddTracks, onRemoveTrack, o
     <div className="apollo-now">
       <div className={playing ? 'apollo-lyre-stage is-playing' : 'apollo-lyre-stage'} aria-hidden="true">
         <span className="apollo-lyre-orbit orbit-one"/><span className="apollo-lyre-orbit orbit-two"/>
-        <span className="apollo-lyre-symbol">♬</span>
+        <span className="apollo-lyre-symbol">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <defs><linearGradient id="apollo-stage-gold" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff0c2"/><stop offset=".55" stopColor="var(--gold)"/><stop offset="1" stopColor="#8c6034"/></linearGradient></defs>
+            <g fill="none" stroke="url(#apollo-stage-gold)" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M29 77 C16 54 17 25 36 15 C54 5 69 15 66 32 C64 44 49 44 47 33 C46 27 53 22 59 26" strokeWidth="5"/>
+              <path d="M66 32 C69 55 81 74 70 82 C58 91 40 85 29 77" strokeWidth="5"/>
+              <path d="M29 77 Q51 88 70 82" strokeWidth="4"/>
+              <path d="M37 28 L42 78 M45 23 L49 81 M53 23 L56 83 M61 30 L63 83" strokeWidth="1.5"/>
+            </g>
+            <circle cx="51" cy="85" r="3.5" fill="var(--gold-bright)"/>
+          </svg>
+        </span>
       </div>
       <div className="apollo-track-info"><small>NOW PLAYING</small><strong>{track?.name || 'The hall awaits its first melody'}</strong><span>{track ? 'Your own music, kept on your device' : 'Bring piano, harp, or any music you love'}</span></div>
     </div>
