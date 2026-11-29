@@ -420,7 +420,7 @@ button { -webkit-tap-highlight-color:transparent; }
 .paper-watermark,.paper-bottom-rule,.paper-surface:before { display:none!important; }
 .tiptap-content.rm-with-pagination {
   position:relative; min-height:var(--paper-page-height,1123px); overflow:visible!important;
-  width:var(--paper-page-width,794px); box-sizing:border-box; padding:var(--paper-padding-top,88px) var(--paper-padding-x,82px) var(--paper-padding-bottom,78px)!important;
+  width:var(--paper-page-width,794px); box-sizing:border-box; padding:0!important;
   color:var(--ink)!important; background:var(--paper)!important; border:1px solid var(--paper-border)!important;
   box-shadow:0 18px 50px #0006,inset 0 0 70px color-mix(in srgb,var(--gold) 5%,transparent),inset 0 0 0 7px #fff2;
   font-family:var(--paper-font,'Cormorant Garamond',Georgia,serif)!important;
@@ -506,4 +506,11 @@ button { -webkit-tap-highlight-color:transparent; }
   .apollo-medallion-ring,.apollo-medallion-glint,.apollo-lyre-symbol,.apollo-cosmos-meteor,
   .page-turn-sheet { animation-duration:.01ms!important; animation-iteration-count:1!important; }
   * { scroll-behavior:auto!important; transition-duration:.01ms!important; }
+}
+
+@media print {
+  .random-starfield,.folio-navigator,.page-turn-overlay { display:none!important; }
+  .paper-stage,.paper-surface { overflow:visible!important; width:auto!important; max-width:none!important; zoom:1!important; margin:0!important; padding:0!important; }
+  .tiptap-content.rm-with-pagination { width:auto!important; min-height:0!important; padding:0!important; border:0!important; box-shadow:none!important; background:white!important; }
+  .herald-page-break { height:0!important; min-height:0!important; margin:0!important; padding:0!important; border:0!important; page-break-after:always!important; break-after:page!important; }
 }
