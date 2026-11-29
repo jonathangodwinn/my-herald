@@ -169,7 +169,7 @@ function htmlDocumentFragment(html, font, lineSpacing) {
     blockquote{margin:10pt 24pt;border-left:2px solid #a7834f;padding-left:12pt;color:#745c43}
     table{border-collapse:collapse;width:100%}td,th{border:1px solid #b9aa8d;padding:5pt}
     img{max-width:100%;height:auto}.page-break{page-break-after:always;break-after:page}
-  </style></head><body>${html || '<p></p>'}</body></html>`;
+  .page-break,.herald-page-break,[data-herald-page-break]{display:block;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;page-break-after:always;break-after:page;}</style></head><body>${html || '<p></p>'}</body></html>`;
 }
 async function makeDocx(html, title, font, lineSpacing) {
   const wrapped = htmlDocumentFragment(html, font, lineSpacing);
