@@ -397,7 +397,8 @@ export default function ManuscriptEditor({
     if (stage && marker) {
       const stageRect = stage.getBoundingClientRect();
       const markerRect = marker.getBoundingClientRect();
-      const nextTop = stage.scrollTop + markerRect.top - stageRect.top - 10;
+      const zoom = Math.max(.6, Math.min(2, Number(preferences.zoom || 100) / 100));
+      const nextTop = stage.scrollTop + (markerRect.top - stageRect.top) / zoom - 10;
       stage.scrollTo({ top: Math.max(0, nextTop), behavior: 'smooth' });
     }
   }
@@ -531,7 +532,10 @@ export default function ManuscriptEditor({
       const page = folioAtPosition(editor, position);
       const marker = getPageMarkers(editor)[page - 1];
       const nextBoundary = marker?.querySelector('.breaker')?.getBoundingClientRect().top;
-      if (Number.isFinite(nextBoundary)) fill = Math.max(36, Math.min(paperHeight, nextBoundary - caret.top - 8));
+      if (Number.isFinite(nextBoundary)) {
+        const zoom = Math.max(.6, Math.min(2, Number(preferences.zoom || 100) / 100));
+        fill = Math.max(36, Math.min(paperHeight, (nextBoundary - caret.top - 8) / zoom));
+      }
     } catch (_) {}
     const oldPage = folioAtPosition(editor, position);
     flashPageTurn('forward');
@@ -679,7 +683,7 @@ export default function ManuscriptEditor({
           <EditorContent editor={editor} />
         </div>
       </div>
-      <div className="editor-statusbar"><span>{wordCount.toLocaleString()} words</span><span>{(editor.getText() || '').length.toLocaleString()} characters</span><span>Folio {currentFolio} of {pageCount}</span><span>Zoom: {preferences.zoom || 100}%</span><span>Page size: {preferences.pageSize || 'A4'}</span></div>
+      <div className="editor-statusbar"><span>{wordCount.toLocaleString()} words</span><span>{(editor.getText() || '').length.toLocaleString()} characters</span><span>Page {currentFolio} of {pageCount}</span><span>Zoom: {preferences.zoom || 100}%</span><span>Page size: {preferences.pageSize || 'A4'}</span></div>
       {showLinkDialog && <div className="editor-tool-backdrop" onMouseDown={event => event.target === event.currentTarget && setShowLinkDialog(false)}><section className="editor-tool-dialog"><small>THE SCRIBAL EMBELLISHMENTS</small><h3>Bind a reference to these words</h3><label className="field-label">LINK ADDRESS<input autoFocus value={linkValue} onChange={event => setLinkValue(event.target.value)} onKeyDown={event => event.key === 'Enter' && applyLink()} placeholder="https://…" /></label><div className="editor-tool-actions"><button className="ghost-btn" onClick={() => setShowLinkDialog(false)}>Cancel</button><button className="primary-btn" onClick={applyLink}>Set link</button></div></section></div>}
     </div>
   );
