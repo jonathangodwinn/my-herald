@@ -10,6 +10,9 @@ import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
 import { TableKit } from '@tiptap/extension-table';
 import { PaginationPlus } from 'tiptap-pagination-plus';
+import { Fragment } from '@tiptap/pm/model';
+import { TextSelection } from '@tiptap/pm/state';
+import { calculatePageBreakSpacerHeight, getPageFromVerticalPosition, makePageBreakSequence, normalizePageTarget } from '../lib/pagination.mjs';
 
 const FontSize = Extension.create({
   name: 'fontSize',
@@ -31,27 +34,74 @@ const PageBreak = Node.create({
   name: 'pageBreak',
   group: 'block',
   atom: true,
-  selectable: true,
-  addAttributes() {
-    return {
-      fill: {
-        default: 30,
-        parseHTML: element => Number(element.getAttribute('data-fill-height')) || 30,
-        renderHTML: attributes => ({ 'data-fill-height': String(Math.max(30, Number(attributes.fill) || 30)) })
-      }
-    };
-  },
+  selectable: false,
   parseHTML() { return [{ tag: 'div[data-herald-page-break]' }, { tag: 'div.page-break' }]; },
-  renderHTML({ HTMLAttributes }) {
-    const fill = Math.max(30, Number(HTMLAttributes['data-fill-height']) || 30);
+  renderHTML() {
     return ['div', {
-      ...HTMLAttributes,
       'data-herald-page-break': 'true',
       class: 'herald-page-break page-break',
-      style: `height:${fill}px`,
-      'aria-label': 'A new blank page begins here'
-    }, ['span', { class: 'herald-page-break-label' }, '☿  A NEW PAGE BEGINS  ☿']];
+      'aria-label': 'A new page begins here'
+    }];
   },
+  addNodeView() {
+    return ({ view, editor }) => {
+      const dom = document.createElement('div');
+      dom.className = 'herald-page-break page-break';
+      dom.setAttribute('data-herald-page-break', 'true');
+      dom.setAttribute('contenteditable', 'false');
+      dom.setAttribute('aria-hidden', 'true');
+      let raf = 0;
+      let disposed = false;
+      let dispatchPending = false;
+      const measure = () => {
+        raf = 0;
+        if (disposed || !dom.isConnected || view.isDestroyed) return;
+        try {
+          const top = dom.getBoundingClientRect().top;
+          const boundaries = Array.from(view.dom.querySelectorAll('#pages > .rm-page-break .breaker'))
+            .map(element => element.getBoundingClientRect().top)
+            .filter(value => Number.isFinite(value) && value > top + 2);
+          const boundary = boundaries[0];
+          if (!Number.isFinite(boundary)) return;
+          const zoomValue = getComputedStyle(dom).getPropertyValue('--user-zoom').trim();
+          const desired = calculatePageBreakSpacerHeight(top, boundary, zoomValue || 1);
+          const current = Number.parseFloat(dom.style.height) || 0;
+          if (Math.abs(desired - current) <= 2) return;
+          dom.style.height = `${desired}px`;
+          if (!dispatchPending) {
+            dispatchPending = true;
+            requestAnimationFrame(() => {
+              dispatchPending = false;
+              if (!disposed && !view.isDestroyed) {
+                view.dispatch(view.state.tr.setMeta('addToHistory', false).setMeta('heraldPageBreakLayout', true));
+              }
+            });
+          }
+        } catch (_) {}
+      };
+      const schedule = () => {
+        if (disposed) return;
+        if (raf) cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(measure);
+      };
+      const onTransaction = () => schedule();
+      const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+      observer?.observe(view.dom);
+      editor.on('transaction', onTransaction);
+      schedule();
+      return {
+        dom,
+        update() { schedule(); return true; },
+        ignoreMutation() { return true; },
+        destroy() {
+          disposed = true;
+          if (raf) cancelAnimationFrame(raf);
+          observer?.disconnect();
+          editor.off('transaction', onTransaction);
+        }
+      };
+    };
+  }
 });
 
 const FONT_OPTIONS = [
