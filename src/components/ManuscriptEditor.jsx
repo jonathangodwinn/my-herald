@@ -94,6 +94,10 @@ export default function ManuscriptEditor({
   const [fontSize, setFontSize] = useState(String(preferences.fontSize || 12));
   const [wordCount, setWordCount] = useState(doc.meta?.wordCount || 0);
   const [pageCount, setPageCount] = useState(countFolioBreaks(doc.tiptapJson));
+  const [currentFolio, setCurrentFolio] = useState(1);
+  const [focusMode, setFocusMode] = useState(false);
+  const [showLinkDialog, setShowLinkDialog] = useState(false);
+  const [linkValue, setLinkValue] = useState('https://');
   const [pageArrival, setPageArrival] = useState(false);
   const pageArrivalTimer = useRef(null);
   const lastFindIndex = useRef(-1);
@@ -118,6 +122,9 @@ export default function ManuscriptEditor({
       PageBreak
     ],
     content: initialContent,
+    onSelectionUpdate: ({ editor: instance }) => {
+      setCurrentFolio(folioAtPosition(instance.state.doc, instance.state.selection.from));
+    },
     editorProps: {
       attributes: {
         class: 'tiptap-content',
@@ -130,9 +137,11 @@ export default function ManuscriptEditor({
       const html = instance.getHTML();
       const json = instance.getJSON();
       const words = countWords(instance.getText());
+      const folios = countFolioBreaks(json);
       setWordCount(words);
-      setPageCount(countFolioBreaks(json));
-      updateRefs.current.onChange({ html, tiptapJson: json, wordCount: words, font: updateRefs.current.font, lineSpacing: updateRefs.current.lineSpacing });
+      setPageCount(folios);
+      setCurrentFolio(folioAtPosition(instance.state.doc, instance.state.selection.from));
+      updateRefs.current.onChange({ html, tiptapJson: json, wordCount: words, pageCount: folios, font: updateRefs.current.font, lineSpacing: updateRefs.current.lineSpacing });
     }
   }, [doc.relativePath]);
 
@@ -151,6 +160,7 @@ export default function ManuscriptEditor({
       editor.commands.setContent(content, { emitUpdate: false });
       setWordCount(countWords(editor.getText()));
       setPageCount(countFolioBreaks(editor.getJSON()));
+      setCurrentFolio(1);
     } else {
       setWordCount(doc.meta?.wordCount || countWords(doc.html || ''));
       setPageCount(countFolioBreaks(doc.tiptapJson));
@@ -202,6 +212,33 @@ export default function ManuscriptEditor({
   }, [onSaveNow, editor]);
 
   useEffect(() => {
+    if (!editor) return;
+    const root = editor.view.dom;
+    const syncFolioSurface = () => {
+      let folio = 1;
+      Array.from(root.children).forEach(child => {
+        if (child.matches?.('[data-herald-page-break]')) {
+          child.style.display = 'none';
+          folio += 1;
+        } else {
+          child.style.display = folio === currentFolio ? '' : 'none';
+          child.dataset.heraldFolio = String(folio);
+        }
+      });
+      root.dataset.heraldFolioView = 'single';
+    };
+    syncFolioSurface();
+    editor.on('update', syncFolioSurface);
+    editor.on('transaction', syncFolioSurface);
+    return () => {
+      editor.off('update', syncFolioSurface);
+      editor.off('transaction', syncFolioSurface);
+      root.removeAttribute('data-herald-folio-view');
+      Array.from(root.children).forEach(child => { child.style.display = ''; delete child.dataset.heraldFolio; });
+    };
+  }, [editor, currentFolio]);
+
+  useEffect(() => {
     const styleId = 'my-herald-print-page-settings';
     let style = document.getElementById(styleId);
     if (!style) { style = document.createElement('style'); style.id = styleId; document.head.appendChild(style); }
@@ -214,6 +251,30 @@ export default function ManuscriptEditor({
 
   function countWords(text) {
     return (String(text || '').trim().match(/\S+/g) || []).length;
+  }
+  function folioAtPosition(docState, position) {
+    let page = 1;
+    docState.descendants((node, nodePosition) => {
+      if (node.type.name === 'pageBreak' && nodePosition < position) page += 1;
+    });
+    return page;
+  }
+  function jumpToFolio(targetPage) {
+    if (!editor) return;
+    const breaks = [];
+    const document = editor.state.doc;
+    document.descendants((node, position) => { if (node.type.name === 'pageBreak') breaks.push({ from: position, to: position + node.nodeSize }); });
+    const page = Math.max(1, Math.min(Number(targetPage) || 1, breaks.length + 1));
+    const start = page === 1 ? 0 : breaks[page - 2].to;
+    const end = page <= breaks.length ? breaks[page - 1].from : document.content.size;
+    let cursor = null;
+    document.nodesBetween(start, end, (node, position) => {
+      if (cursor === null && node.isTextblock) { cursor = position + 1; return false; }
+      return cursor === null;
+    });
+    if (cursor === null) cursor = Math.max(1, Math.min(start + 1, document.content.size - 1));
+    setCurrentFolio(page);
+    editor.chain().focus().setTextSelection(cursor).scrollIntoView().run();
   }
   function collectFindMatches() {
     if (!editor || !findValue) return [];
@@ -325,18 +386,26 @@ export default function ManuscriptEditor({
     if (dataUrl) editor?.chain().focus().setImage({ src: dataUrl, alt: 'Inserted image' }).run();
   }
   function insertLink() {
-    const url = window.prompt('Enter the link address');
-    if (!url || !editor) return;
+    if (!editor) return;
+    setLinkValue(editor.getAttributes('link').href || 'https://');
+    setShowLinkDialog(true);
+  }
+  function applyLink() {
+    const url = linkValue.trim();
+    if (!editor || !url) return;
     editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+    setShowLinkDialog(false);
   }
   function insertPageBreak(toEnd = true) {
     if (!editor) return;
     const chain = editor.chain().focus();
     if (toEnd) chain.setTextSelection(editor.state.doc.content.size);
     chain.insertContent({ type: 'pageBreak' }).insertContent('<p></p>').scrollIntoView().run();
+    const nextPage = toEnd ? countFolioBreaks(editor.getJSON()) : folioAtPosition(editor.state.doc, editor.state.selection.from);
+    setCurrentFolio(nextPage);
     setPageArrival(true);
     if (pageArrivalTimer.current) clearTimeout(pageArrivalTimer.current);
-    pageArrivalTimer.current = setTimeout(() => setPageArrival(false), 1050);
+    pageArrivalTimer.current = setTimeout(() => setPageArrival(false), 1250);
   }
   function insertTable() {
     editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
@@ -359,7 +428,7 @@ export default function ManuscriptEditor({
   if (!editor) return <div className="editor-loading">Preparing the manuscript…</div>;
 
   return (
-    <div className="document-workspace">
+    <div className={`document-workspace ${focusMode ? 'focus-mode' : ''}`}>
       <div className="document-toolbar-wrap">
         <div className="document-topline">
           <div className="doc-crumb">THE SCRIPTORIUM <span>☿</span> {doc.docType || 'MANUSCRIPT'}</div>
@@ -368,7 +437,6 @@ export default function ManuscriptEditor({
         <div className="doc-title-row">
           <input className="document-title-input" value={titleValue} onChange={e => setTitleValue(e.target.value)} onBlur={() => onRename(titleValue)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} aria-label="Document title" />
           <div className="doc-actions">
-            <button className="new-sheet-action" onClick={() => insertPageBreak(true)} title="Turn to a fresh page at the end of this manuscript">＋ Turn page</button>
             <button className={`subtle-action star-action ${starred ? 'starred' : ''}`} onClick={onToggleStar} title={starred ? 'Remove this waymark' : 'Mark this writing'}>{starred ? '★ Marked' : '☆ Mark'}</button>
             <button className="subtle-action" onClick={onSaveNow} title="Save this manuscript now">↧ Inscribe</button>
             <button className="subtle-action" onClick={onSnapshots} title="Open the chronicle of earlier versions">◷ Chronicle</button>
@@ -443,6 +511,21 @@ export default function ManuscriptEditor({
           <div className="layout-actions"><span>These settings follow the manuscript into Word export and print.</span><button onClick={() => window.print()}>Print / PDF</button></div>
         </div>}
       </div>
+      <div className="folio-navigator">
+        <div className="folio-navigator-main">
+          <span className="folio-navigator-kicker"><span>☼</span> THE OPEN FOLIO</span>
+          <button type="button" disabled={currentFolio <= 1} onClick={() => jumpToFolio(currentFolio - 1)} title="Turn to the previous folio">‹ Previous</button>
+          <strong>Folio {String(currentFolio).padStart(2, '0')} <small>of {String(pageCount).padStart(2, '0')}</small></strong>
+          <button type="button" disabled={currentFolio >= pageCount} onClick={() => jumpToFolio(currentFolio + 1)} title="Turn to the next folio">Next ›</button>
+          <button type="button" className="folio-new-button" onClick={() => insertPageBreak(true)} title="Append a fresh, empty folio">＋ Turn to a blank folio</button>
+        </div>
+        <div className="folio-navigator-tools">
+          <button type="button" onClick={() => setFocusMode(value => !value)} title={focusMode ? 'Leave focus mode' : 'Enter focus mode'}>{focusMode ? '◉ Leave focus' : '◌ Focus'}</button>
+          <button type="button" onClick={() => changeLayout({ zoom: Math.max(60, Number(preferences.zoom || 100) - 10) })} title="Zoom out">−</button>
+          <span>{preferences.zoom || 100}%</span>
+          <button type="button" onClick={() => changeLayout({ zoom: Math.min(200, Number(preferences.zoom || 100) + 10) })} title="Zoom in">＋</button>
+        </div>
+      </div>
       <div className="paper-stage">
         <div className={`paper-surface ${pageArrival ? 'page-arrival' : ''}`} style={{
           '--paper-font': `'${font}', 'Segoe Script', 'Monotype Corsiva', Georgia, cursive`,
@@ -459,7 +542,8 @@ export default function ManuscriptEditor({
           <div className="paper-bottom-rule"><span>MY HERALD</span><span>☿</span><span>A LEAF OF THE SCRIPTORIUM</span></div>
         </div>
       </div>
-      <div className="editor-statusbar"><span>{wordCount.toLocaleString()} words</span><span>{(editor.getText() || '').length.toLocaleString()} characters</span><span>{pageCount} folio{pageCount === 1 ? '' : 's'}</span><span>Zoom: {preferences.zoom || 100}%</span><span>Page size: {preferences.pageSize || 'A4'}</span></div>
+      <div className="editor-statusbar"><span>{wordCount.toLocaleString()} words</span><span>{(editor.getText() || '').length.toLocaleString()} characters</span><span>Folio {currentFolio} of {pageCount}</span><span>Zoom: {preferences.zoom || 100}%</span><span>Page size: {preferences.pageSize || 'A4'}</span></div>
+      {showLinkDialog && <div className="editor-tool-backdrop" onMouseDown={event => event.target === event.currentTarget && setShowLinkDialog(false)}><section className="editor-tool-dialog"><small>THE SCRIBAL EMBELLISHMENTS</small><h3>Bind a reference to these words</h3><label className="field-label">LINK ADDRESS<input autoFocus value={linkValue} onChange={event => setLinkValue(event.target.value)} onKeyDown={event => event.key === 'Enter' && applyLink()} placeholder="https://…" /></label><div className="editor-tool-actions"><button className="ghost-btn" onClick={() => setShowLinkDialog(false)}>Cancel</button><button className="primary-btn" onClick={applyLink}>Set link</button></div></section></div>}
     </div>
   );
 }
