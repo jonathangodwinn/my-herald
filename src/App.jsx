@@ -2,18 +2,19 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ManuscriptEditor from './components/ManuscriptEditor.jsx';
 import ApolloStand from './components/ApolloStand.jsx';
 import ApolloMini from './components/ApolloMini.jsx';
+import CurrentProjectPanel from './components/CurrentProjectPanel.jsx';
 import Auditorium from './components/Auditorium.jsx';
 
 const TYPES = ['Manuscript', 'Poetry', 'Short Story', 'Scene', 'Worldbuilding', 'Character Notes', 'Journal', 'Fragment', 'Research', 'Essay'];
 const THEMES = [
-  { id: 'hearth', label: 'Hearth & vellum', frame: '#172019', paper: '#f2e6cf', gold: '#cda766', swatch: 'linear-gradient(135deg,#172019 48%,#f2e6cf 48%)' },
-  { id: 'moonlit', label: 'Moonlit library', frame: '#151c2b', paper: '#e9edf3', gold: '#b8c9e3', swatch: 'linear-gradient(135deg,#151c2b 48%,#e9edf3 48%)' },
-  { id: 'burgundy', label: 'Burgundy study', frame: '#281723', paper: '#f3e4dc', gold: '#dfb17e', swatch: 'linear-gradient(135deg,#281723 48%,#f3e4dc 48%)' },
-  { id: 'forest', label: 'Enchanted forest', frame: '#15251e', paper: '#e9e6d2', gold: '#b8b27c', swatch: 'linear-gradient(135deg,#15251e 48%,#e9e6d2 48%)' },
-  { id: 'ink', label: 'Ink & midnight', frame: '#161b21', paper: '#ece5d8', gold: '#c2ad82', swatch: 'linear-gradient(135deg,#161b21 48%,#ece5d8 48%)' },
-  { id: 'amethyst', label: 'Amethyst observatory', frame: '#21172e', paper: '#f0e8f4', gold: '#d0b1e4', swatch: 'linear-gradient(135deg,#21172e 48%,#f0e8f4 48%)' },
-  { id: 'sapphire', label: 'Sapphire atlas', frame: '#102337', paper: '#e6edf2', gold: '#c5b27d', swatch: 'linear-gradient(135deg,#102337 48%,#e6edf2 48%)' },
-  { id: 'ivory', label: 'Ivory & olive', frame: '#d8cdb7', paper: '#fffaf0', gold: '#9a743b', swatch: 'linear-gradient(135deg,#d8cdb7 48%,#fffaf0 48%)' }
+  { id: 'hearth', label: 'The Scriptorium', frame: '#0c1728', paper: '#f2e3c7', gold: '#d7aa5e', swatch: 'linear-gradient(135deg,#0c1728 48%,#f2e3c7 48%)' },
+  { id: 'moonlit', label: 'Moonlit Athenaeum', frame: '#0c1729', paper: '#e8edf3', gold: '#c1d3e8', swatch: 'linear-gradient(135deg,#0c1729 48%,#e8edf3 48%)' },
+  { id: 'burgundy', label: 'The Crimson Study', frame: '#1d111b', paper: '#f3e4dc', gold: '#e0b27c', swatch: 'linear-gradient(135deg,#1d111b 48%,#f3e4dc 48%)' },
+  { id: 'forest', label: 'The Emerald Grove', frame: '#0f211a', paper: '#e9e6d2', gold: '#c2b77a', swatch: 'linear-gradient(135deg,#0f211a 48%,#e9e6d2 48%)' },
+  { id: 'ink', label: 'Obsidian & Copper', frame: '#11171e', paper: '#ece5d8', gold: '#c8a77b', swatch: 'linear-gradient(135deg,#11171e 48%,#ece5d8 48%)' },
+  { id: 'amethyst', label: 'The Amethyst Vault', frame: '#191225', paper: '#f0e8f4', gold: '#d1b1e5', swatch: 'linear-gradient(135deg,#191225 48%,#f0e8f4 48%)' },
+  { id: 'sapphire', label: 'The Sapphire Atlas', frame: '#0d1d2e', paper: '#e6edf2', gold: '#d0b77c', swatch: 'linear-gradient(135deg,#0d1d2e 48%,#e6edf2 48%)' },
+  { id: 'ivory', label: 'Ivory & Olive', frame: '#e2d6c1', paper: '#fffaf0', gold: '#91672f', swatch: 'linear-gradient(135deg,#e2d6c1 48%,#fffaf0 48%)' }
 ];
 const FONT_OPTIONS = ['Segoe Script', 'Monotype Corsiva', 'Allura', 'Caveat', 'Alegreya', 'Cormorant Garamond', 'EB Garamond', 'Garamond', 'Palatino Linotype', 'Book Antiqua', 'Georgia', 'Times New Roman', 'Arial', 'Courier New'];
 const ICONS = { Projects: '✧', 'Independent Writing': '❧', 'Research & Notes': '⌕', 'Poetry': '❧', 'Short Stories': '✦', Fragments: '✒', Journal: '◷' };
@@ -75,8 +76,22 @@ function BookGlyph({ className = '' }) {
 }
 
 function Starfield() {
-  const stars = useMemo(() => Array.from({ length: 58 }, (_, i) => ({ id: i, left: Math.random() * 100, top: Math.random() * 100, size: 5 + Math.random() * 10, delay: Math.random() * 9, opacity: 0.14 + Math.random() * 0.34, glyph: Math.random() > 0.78 ? '✦' : Math.random() > 0.45 ? '✧' : '·' })), []);
-  return <div className="random-starfield" aria-hidden="true">{stars.map(star => <span key={star.id} style={{ left: star.left + '%', top: star.top + '%', fontSize: star.size + 'px', opacity: star.opacity, animationDelay: star.delay + 's' }}>{star.glyph}</span>)}</div>;
+  const stars = useMemo(() => Array.from({ length: 64 }, (_, i) => ({
+    id: i, left: Math.random() * 100, top: Math.random() * 100,
+    size: 5 + Math.random() * 11, delay: Math.random() * 14,
+    opacity: 0.18 + Math.random() * 0.48,
+    glyph: Math.random() > 0.8 ? '✦' : Math.random() > 0.46 ? '✧' : '·'
+  })), []);
+  return <div className="random-starfield" aria-hidden="true">
+    <img className="crossroads-night-art" src="./crossroads-night.webp" alt="" />
+    <div className="crossroads-night-shade" />
+    <svg className="crossroads-constellations" viewBox="0 0 1200 800" preserveAspectRatio="none">
+      <g><path d="M80 190 L154 130 L224 171 L304 85 L382 143 L466 94 L550 160"/><path d="M154 130 L179 252 L224 171 L267 283 L382 143"/><path d="M720 170 L796 112 L872 162 L951 76 L1041 142 L1120 98"/><path d="M796 112 L826 248 L872 162 L921 294 L1041 142"/></g>
+      <g><circle cx="154" cy="130" r="3"/><circle cx="304" cy="85" r="3"/><circle cx="466" cy="94" r="3"/><circle cx="796" cy="112" r="3"/><circle cx="951" cy="76" r="3"/><circle cx="1120" cy="98" r="3"/></g>
+    </svg>
+    <span className="crossroads-meteor meteor-one" /><span className="crossroads-meteor meteor-two" />
+    {stars.map(star => <span className="sky-star" key={star.id} style={{ left: star.left + '%', top: star.top + '%', fontSize: star.size + 'px', opacity: star.opacity, animationDelay: star.delay + 's' }}>{star.glyph}</span>)}
+  </div>;
 }
 
 function TreeBranch({ node, depth = 0, activePath, expanded, onToggle, onOpen, onContext }) {
@@ -121,7 +136,7 @@ function App() {
   const [tree, setTree] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [appVersion, setAppVersion] = useState('0.7.5');
+  const [appVersion, setAppVersion] = useState('0.8.0');
   const [isClosing, setIsClosing] = useState(false);
   const [libraryRoot, setLibraryRoot] = useState('');
   const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '', apolloTracks: [] });
@@ -752,37 +767,87 @@ function App() {
     </button>
   );
 
-  const renderHome = () => (
-    <div className="home-content">
-      <section className="welcome-banner">
-        <div className="banner-stars">✧　·　✦　　·　✧</div>
-        <div className="banner-emblem"><img src="./my-herald-logo.png" alt="My Herald emblem" onError={e => { e.currentTarget.style.display = 'none'; }} /></div>
-        <div className="banner-copy">
-          <div className="eyebrow">A WAYSTATION FOR WORDS</div>
-          <h1>Welcome to<br /><em>the crossroads.</em></h1>
-          <p>Set your stories, verses and fragments upon the road. My Herald keeps each one in its proper place, ready when inspiration calls.</p>
-          <div className="banner-actions"><button className="primary-btn" onClick={() => newDocument('Independent Writing')}>＋ New writing</button><button className="ghost-btn" onClick={newProject}>＋ New project</button></div>
+  const renderHome = () => {
+    const recentDocuments = getRecentDocuments();
+    const recentDocument = recentDocuments[0] || null;
+    let currentProject = null;
+    if (recentDocument) {
+      const parts = recentDocument.relativePath.split('/');
+      for (let length = parts.length - 1; length > 0; length -= 1) {
+        const candidate = findNode(tree, parts.slice(0, length).join('/'));
+        if (candidate && candidate.kind === 'folder' && candidate.folderType === 'project') {
+          currentProject = candidate;
+          break;
+        }
+      }
+      if (!currentProject) currentProject = findNode(tree, getParent(recentDocument.relativePath));
+    }
+    if (!currentProject) currentProject = tree.find(item => item.name === 'Independent Writing') || tree.find(item => item.name === 'Projects');
+    const openRecent = () => recentDocument && openNode(recentDocument);
+    const openProject = () => currentProject ? openNode(currentProject) : newProject();
+    const exportRecent = async () => {
+      if (!recentDocument) return;
+      if (activeDoc && activeDoc.relativePath === recentDocument.relativePath && !(await flushPending())) return;
+      try {
+        const result = await window.herald.exportCopy({ relativePath: recentDocument.relativePath, title: recentDocument.title });
+        if (result && (result.success || result.path)) setToast('A Word copy has been prepared for the road.');
+        else if (!result || !result.canceled) setToast('The export could not be completed.');
+      } catch (_) { setToast('The export could not be completed.'); }
+    };
+    const shareRecent = async () => {
+      if (!recentDocument) return;
+      try { await window.herald.revealItem(getParent(recentDocument.relativePath)); }
+      catch (_) { setToast('The manuscript location could not be opened.'); }
+    };
+    return (
+      <div className="home-content crossroads-home">
+        <div className="crossroads-hero-grid">
+          <section className="welcome-banner">
+            <div className="banner-copy">
+              <div className="eyebrow"><span>✦</span> A SCRIPTORIUM FOR DREAMERS <span>✦</span></div>
+              <h1>Welcome to<br /><em>the Scriptorium.</em></h1>
+              <p>Let the words flow, and the stars guide your hand. Your stories, poems and worlds find a home here.</p>
+              <div className="banner-actions">
+                <button className="primary-btn" onClick={() => newDocument('Independent Writing')}><span>✒</span> New Writing</button>
+                <button className="ghost-btn" onClick={() => { const projects = tree.find(item => item.name === "Projects"); if (projects) setOpenFolder(projects); else newProject(); }}><span>▰</span> Open Project</button>
+              </div>
+              <div className="banner-motto">WRITE · DREAM · INSPIRE</div>
+            </div>
+            <div className="banner-sky-ornament" aria-hidden="true"><span className="banner-orbit orbit-a"/><span className="banner-orbit orbit-b"/><span className="banner-star star-1">✦</span><span className="banner-star star-2">✧</span><span className="banner-star star-3">✦</span></div>
+            <div className="banner-caption">✦ THE ROADS ARE OPEN · THE PAGE IS YOURS ✦</div>
+          </section>
+          <CurrentProjectPanel
+            document={recentDocument}
+            projectName={currentProject ? currentProject.name : 'Independent Writing'}
+            pageCount={recentDocument ? (recentDocument.pageCount || pageCountFromJson(recentDocument.tiptapJson)) : 1}
+            wordCount={recentDocument ? (recentDocument.wordCount || 0) : 0}
+            onOpen={openRecent}
+            onOpenProject={openProject}
+            onNewProject={newProject}
+            onImport={doImport}
+            onExport={exportRecent}
+            onShare={shareRecent}
+          />
         </div>
-        <div className="banner-caption">✦ CARRY YOUR WORDS. KEEP THEIR STORIES. ✦</div>
-      </section>
-      <div className="stats-row">
-        <div className="stat"><span className="stat-glyph">✧</span><strong>{allDocs.length}</strong><small>WRITINGS</small></div>
-        <div className="stat"><span className="stat-glyph">▰</span><strong>{tree.find(n => n.name === 'Projects')?.children?.length || 0}</strong><small>PROJECTS</small></div>
-        <div className="stat"><span className="stat-glyph">✒</span><strong>{allDocs.reduce((sum, doc) => sum + (doc.wordCount || 0), 0).toLocaleString()}</strong><small>WORDS IN YOUR LIBRARY</small></div>
+        <div className="stats-row">
+          <div className="stat"><span className="stat-glyph">✧</span><strong>{allDocs.length}</strong><small>WRITINGS</small></div>
+          <div className="stat"><span className="stat-glyph">▰</span><strong>{tree.find(n => n.name === 'Projects')?.children?.length || 0}</strong><small>PROJECTS</small></div>
+          <div className="stat"><span className="stat-glyph">✒</span><strong>{allDocs.reduce((sum, doc) => sum + (doc.wordCount || 0), 0).toLocaleString()}</strong><small>WORDS IN YOUR LIBRARY</small></div>
+        </div>
+        <div className="section-heading"><div><span className="eyebrow">PICK UP THE THREAD</span><h2>Recent Works</h2></div><span className="heading-flourish">✦ ───────── ✦</span></div>
+        <div className="library-grid">
+          {recentDocuments.length ? recentDocuments.map(renderFolderCard) : <div className="empty-library"><div className="empty-star">✧</div><h3>The first page is still blank.</h3><p>Create a project, open a chapter, and give it its first sentence.</p><button className="ghost-btn" onClick={newProject}>Create your first project</button></div>}
+        </div>
+        <div className="section-heading"><div><span className="eyebrow">YOUR COLLECTIONS</span><h2>Places to begin</h2></div></div>
+        <div className="quick-collections">
+          {['Projects', 'Independent Writing', 'Research & Notes'].map(name => {
+            const node = tree.find(item => item.name === name);
+            return node && <button className="collection-card" key={name} onClick={() => setOpenFolder(node)}><span>{ICONS[name] || '✦'}</span><div><strong>{name}</strong><small>{node.itemCount || 0} writings and folders</small></div><b>↗</b></button>;
+          })}
+        </div>
       </div>
-      <div className="section-heading"><div><span className="eyebrow">PICK UP THE THREAD</span><h2>Recently opened</h2></div><span className="heading-flourish">✦ ───────── ✦</span></div>
-      <div className="library-grid">
-        {getRecentDocuments().length ? getRecentDocuments().map(renderFolderCard) : <div className="empty-library"><div className="empty-star">✧</div><h3>The first page is still blank.</h3><p>Create a project, open a chapter, and give it its first sentence.</p><button className="ghost-btn" onClick={newProject}>Create your first project</button></div>}
-      </div>
-      <div className="section-heading"><div><span className="eyebrow">YOUR COLLECTIONS</span><h2>Places to begin</h2></div></div>
-      <div className="quick-collections">
-        {['Projects', 'Independent Writing', 'Research & Notes'].map(name => {
-          const node = tree.find(item => item.name === name);
-          return node && <button className="collection-card" key={name} onClick={() => setOpenFolder(node)}><span>{ICONS[name] || '✦'}</span><div><strong>{name}</strong><small>{node.itemCount || 0} writings and folders</small></div><b>↗</b></button>;
-        })}
-      </div>
-    </div>
-  );
+    );
+  };
 
   const renderFolder = () => (
     <div className="folder-view">
@@ -822,7 +887,7 @@ function App() {
       <Starfield />
       <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
         <div className="brand-block">
-          <div className="brand-mark"><img src="./my-herald-logo.png" alt="" /></div>
+          <div className="brand-mark"><ApolloMini playing={apolloPlayback.playing} className="brand-apollo" /></div>
           <div className="brand-text"><div>My Herald</div><small>MESSENGER OF WORDS &amp; WORLDS</small></div>
           <button className="sidebar-collapse" onClick={() => setSidebarOpen(v => !v)} title="Collapse sidebar">‹</button>
         </div>
@@ -837,7 +902,7 @@ function App() {
           <div className="tree-root">
             {tree.map(node => <TreeBranch key={node.relativePath} node={node} activePath={activeDoc?.relativePath || activeFolder?.relativePath} expanded={expanded} onToggle={toggleExpand} onOpen={openNode} onContext={handleContext} />)}
           </div>
-          <div className="nav-label nav-label-action"><span>HERMES' WAYSTATIONS</span></div>
+          <div className="nav-label nav-label-action"><span>YOUR REPERTOIRE</span></div>
           <button className="nav-item" onClick={async () => { if (activeDoc && !(await flushPending())) return; setSearch(''); setView('search'); setActiveDoc(null); }}><span>✧</span>All writings <small>{allDocs.length}</small></button>
           <button className="nav-item" onClick={() => { setTrashItems([]); openTrash(); }}><span>♲</span>The Lost &amp; Found</button>
         </div>

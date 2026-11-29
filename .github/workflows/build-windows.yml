@@ -3,7 +3,7 @@ name: Build My Herald for Windows
 on:
   workflow_dispatch:
   push:
-    branches: [ main, feature/0.7-apollo-auditorium, feature/0.7.3-lyre-folios, feature/0.7.4-apollo-visual-polish, feature/0.7.5-word-flow-themes ]
+    branches: [ main, feature/0.7-apollo-auditorium, feature/0.7.3-lyre-folios, feature/0.7.4-apollo-visual-polish, feature/0.7.5-word-flow-themes, rework/0.8-scriptorium-stable-core ]
 
 permissions:
   contents: read
@@ -26,6 +26,9 @@ jobs:
 
       - name: Install dependencies
         run: npm install
+
+      - name: Test editor lifecycle and document-flow helpers
+        run: npm test
 
       - name: Build Windows installer
         run: npm run dist:win -- --publish never

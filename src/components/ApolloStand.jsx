@@ -96,14 +96,44 @@ export default function ApolloStand({ tracks = [], onAddTracks, onRemoveTrack, o
     setIndex(current => Math.max(0, Math.min(current, tracks.length - 2)));
   };
 
-  return <section className="apollo-panel" aria-label="Apollo's Stand music station">
+  return <section className="apollo-panel apollo-hall" aria-label="Apollo's Stand music station">
+    <div className="apollo-cosmos" aria-hidden="true">
+      <img src="./crossroads-night.webp" alt="" />
+      <svg viewBox="0 0 600 220" className="apollo-cosmos-lyre">
+        <defs><linearGradient id="hall-gold" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff0c2"/><stop offset=".5" stopColor="#d4a24f"/><stop offset="1" stopColor="#8f5f2e"/></linearGradient></defs>
+        <g fill="none" stroke="url(#hall-gold)" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M258 178 C235 132 242 60 280 30 C316 3 350 27 341 64 C336 84 310 85 304 66 C300 51 313 42 326 49" strokeWidth="6"/>
+          <path d="M342 64 C350 112 371 160 405 179 C434 196 455 176 450 150 C444 119 419 97 392 89" strokeWidth="6"/>
+          <path d="M281 30 C306 49 321 68 341 64" strokeWidth="3"/>
+          <path d="M278 175 Q351 199 432 178" strokeWidth="6"/>
+          <path d="M289 56 L303 170 M306 50 L318 176 M324 58 L334 180 M342 69 L350 181 M360 80 L367 181 M379 86 L385 181 M398 93 L401 181 M417 106 L417 180" strokeWidth="1.5" opacity=".8"/>
+        </g>
+        <circle cx="355" cy="191" r="7" fill="#f0c56d"/><path d="M355 174v34M338 191h34M343 179l24 24M367 179l-24 24" stroke="#e0b45d" strokeWidth="1.5" opacity=".7"/>
+      </svg>
+      <span className="apollo-cosmos-star star-a">✦</span><span className="apollo-cosmos-star star-b">✧</span><span className="apollo-cosmos-star star-c">✦</span>
+      <span className="apollo-cosmos-meteor" />
+    </div>
     <header className="apollo-heading">
       <div className="apollo-emblem" aria-hidden="true"><ApolloMini playing={playing} /></div>
       <div><small>THE SUNLIT MUSIC HALL</small><h2>Apollo's Stand</h2><p>Let the strings carry the silence.</p></div>
       <button className="modal-close" onClick={onClose} aria-label="Close Apollo's Stand">×</button>
     </header>
     <div className="apollo-now">
-      <div className={playing ? 'apollo-vinyl is-playing' : 'apollo-vinyl'} aria-hidden="true"><span>☼</span></div>
+      <div className={playing ? 'apollo-lyre-stage is-playing' : 'apollo-lyre-stage'} aria-hidden="true">
+        <span className="apollo-lyre-orbit orbit-one"/><span className="apollo-lyre-orbit orbit-two"/>
+        <span className="apollo-lyre-symbol">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <defs><linearGradient id="apollo-stage-gold" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff0c2"/><stop offset=".55" stopColor="var(--gold)"/><stop offset="1" stopColor="#8c6034"/></linearGradient></defs>
+            <g fill="none" stroke="url(#apollo-stage-gold)" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M29 77 C16 54 17 25 36 15 C54 5 69 15 66 32 C64 44 49 44 47 33 C46 27 53 22 59 26" strokeWidth="5"/>
+              <path d="M66 32 C69 55 81 74 70 82 C58 91 40 85 29 77" strokeWidth="5"/>
+              <path d="M29 77 Q51 88 70 82" strokeWidth="4"/>
+              <path d="M37 28 L42 78 M45 23 L49 81 M53 23 L56 83 M61 30 L63 83" strokeWidth="1.5"/>
+            </g>
+            <circle cx="51" cy="85" r="3.5" fill="var(--gold-bright)"/>
+          </svg>
+        </span>
+      </div>
       <div className="apollo-track-info"><small>NOW PLAYING</small><strong>{track?.name || 'The hall awaits its first melody'}</strong><span>{track ? 'Your own music, kept on your device' : 'Bring piano, harp, or any music you love'}</span></div>
     </div>
     <div className="apollo-timeline">

@@ -1,8 +1,16 @@
 # My Herald — the writer’s sanctuary
 
-**Development milestone: 0.7.5 · The Living Folio**
+**Development milestone: 0.8.0 · The Scriptorium**
 
 My Herald is an Electron desktop writing studio with a cozy mythic library interface, a Word-style rich-text editor, real local folders and `.docx` chapter files, recovery copies, version snapshots, and optional Discord Rich Presence.
+
+## 0.8.0 · The Scriptorium visual overhaul
+
+- Recasts the Crossroads as a dark, star-lit writing waystation with a parchment-and-gold visual language.
+- Uses the animated Apollo lyre medallion in the brand and top rail, with a matching Apollo music hall.
+- Adds the live Current Project desk, recent writings and direct project actions.
+- Preserves the stable 0.7.5 manuscript editor and its established folio, page-turn, autosave and Word-file workflows while applying the new Scriptorium skin.
+- Adds an editor lifecycle regression test so an editor variable cannot be referenced by a React effect before initialization.
 
 ## 0.7.0 development milestone
 
