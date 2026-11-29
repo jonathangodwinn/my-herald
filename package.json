@@ -1,6 +1,6 @@
 {
   "name": "my-herald",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "private": true,
   "description": "My Herald — a mythic, cozy writing studio for long manuscripts",
   "main": "electron/main.cjs",
@@ -25,6 +25,7 @@
     "@tiptap/extension-text-style": "3.35.1",
     "@tiptap/react": "3.35.1",
     "@tiptap/starter-kit": "3.35.1",
+    "tiptap-pagination-plus": "3.1.0",
     "html-to-docx": "1.8.0",
     "mammoth": "1.12.3",
     "react": "19.3.1",
