@@ -1637,3 +1637,18 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
   .tiptap-content.rm-with-pagination #pages { display:none!important; }
   .tiptap-content.rm-with-pagination .herald-page-break { height:0!important; min-height:0!important; border:0!important; page-break-after:always!important; break-after:page!important; }
 }
+
+
+/* Theme-aware hover contrast, including the light Ivory reading room. */
+.nav-item.selected,.tree-row.active .tree-name { color:var(--gold-bright); }
+.nav-item:hover,.nav-item:focus-visible {
+  color:var(--gold-bright);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 18%,transparent),transparent 92%);
+  border-color:color-mix(in srgb,var(--gold) 62%,transparent);
+}
+.nav-item:hover>span,.tree-row:hover .tree-name,.tree-row:hover .tree-caret,.tree-row:hover .tree-more {
+  color:var(--gold-bright);
+}
+.tree-row.active { background:color-mix(in srgb,var(--gold) 17%,transparent); }
+.tree-row.active .tree-name { color:var(--gold-bright); }
+.tiptap-content .herald-page-break:after { content:none!important; display:none!important; }
