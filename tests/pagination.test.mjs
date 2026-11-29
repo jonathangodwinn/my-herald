@@ -12,8 +12,12 @@ test('zoom is clamped and accepts percentage or scale values', () => {
   assert.equal(normalizeEditorZoom(100), 1);
   assert.equal(normalizeEditorZoom(125), 1.25);
   assert.equal(normalizeEditorZoom(0.8), 0.8);
+  assert.equal(normalizeEditorZoom(1), 1);
+  assert.equal(normalizeEditorZoom(2), 2);
   assert.equal(normalizeEditorZoom(500), 2);
   assert.equal(normalizeEditorZoom(10), 0.6);
+  assert.equal(normalizeEditorZoom('125'), 1.25);
+  assert.equal(normalizeEditorZoom('invalid'), 1);
 });
 
 test('page-break spacer fills only the remaining visible page area', () => {
