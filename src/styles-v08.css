@@ -913,3 +913,111 @@ button { -webkit-tap-highlight-color:transparent; }
   border-radius:0!important;
   filter:drop-shadow(0 12px 28px #000b);
 }
+
+/* Keep the leaf-turn sheet pinned to the visible editor viewport while the
+   manuscript itself scrolls underneath it. */
+.page-turn-overlay {
+  position:sticky!important;
+  top:0!important;
+  left:0!important;
+  right:0!important;
+  bottom:auto!important;
+  display:block!important;
+  width:100%!important;
+  height:0!important;
+  min-height:0!important;
+  margin:0!important;
+  overflow:visible!important;
+  pointer-events:none!important;
+  perspective:1800px;
+}
+.page-turn-sheet {
+  position:absolute!important;
+  top:2vh!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:auto!important;
+  margin:0!important;
+  transform-origin:left center;
+  overflow:hidden;
+}
+.page-turn-overlay.backward .page-turn-sheet { transform-origin:right center; }
+@keyframes leaf-turn-forward {
+  0% { transform:translateX(-50%) rotateY(0deg); filter:brightness(1); opacity:1; }
+  45% { filter:brightness(1.12); }
+  100% { transform:translateX(-50%) rotateY(-160deg); filter:brightness(.82); opacity:0; }
+}
+@keyframes leaf-turn-backward {
+  0% { transform:translateX(-50%) rotateY(0deg); filter:brightness(1); opacity:1; }
+  100% { transform:translateX(-50%) rotateY(160deg); filter:brightness(.82); opacity:0; }
+}
+
+/* Miniature scene paintings make the atmosphere gallery feel like a set
+   of different libraries, not eight recoloured buttons. */
+.theme-hearth .theme-preview {
+  background:
+    radial-gradient(circle at 50% 67%,#ffd98a 0 2px,#e89e3d75 3px,transparent 15px),
+    linear-gradient(90deg,transparent 11%,#b8874e44 12% 13%,transparent 14% 86%,#b8874e44 87% 88%,transparent 89%),
+    linear-gradient(180deg,#091426 0%,#223a53 52%,#9b6d37 100%)!important;
+}
+.theme-moonlit .theme-preview {
+  background:
+    radial-gradient(circle at 76% 23%,#fff4d3 0 7px,#d8e4ef55 8px,transparent 17px),
+    radial-gradient(circle at 18% 22%,#d7e8ff 0 1px,transparent 2px),
+    radial-gradient(circle at 43% 34%,#d7e8ff 0 1px,transparent 2px),
+    linear-gradient(160deg,#07132b 0%,#183858 55%,#7896a8 100%)!important;
+}
+.theme-burgundy .theme-preview {
+  background:
+    radial-gradient(ellipse at 51% 36%,#ffc77c 0 2px,#e18a5f77 4px,transparent 20px),
+    repeating-linear-gradient(90deg,transparent 0 13px,#e5b07c28 14px 15px),
+    linear-gradient(135deg,#180d1b,#69243d 56%,#a25a52)!important;
+}
+.theme-forest .theme-preview {
+  background:
+    radial-gradient(ellipse at 20% 38%,#9fba71 0 5px,transparent 18px),
+    radial-gradient(ellipse at 58% 32%,#b2c982 0 4px,transparent 17px),
+    radial-gradient(ellipse at 87% 42%,#8daa68 0 6px,transparent 19px),
+    linear-gradient(180deg,#0b2118 0%,#1e5439 56%,#a1a16d 100%)!important;
+}
+.theme-ink .theme-preview {
+  background:
+    radial-gradient(circle at 78% 22%,#e0a66b 0 2px,transparent 10px),
+    linear-gradient(110deg,transparent 0 48%,#d29a5a55 49% 50%,transparent 51%),
+    linear-gradient(135deg,#080e16,#293744 58%,#8b6040)!important;
+}
+.theme-amethyst .theme-preview {
+  background:
+    radial-gradient(circle at 68% 28%,#e5caff 0 2px,transparent 12px),
+    radial-gradient(circle at 24% 68%,#b78bff 0 3px,transparent 15px),
+    radial-gradient(circle at 76% 74%,#7341ba 0 4px,transparent 18px),
+    linear-gradient(145deg,#120b25,#4b316b 58%,#a17bc2)!important;
+}
+.theme-sapphire .theme-preview {
+  background:
+    radial-gradient(ellipse at 50% 18%,#b7f5e4aa 0 4px,transparent 25px),
+    linear-gradient(160deg,transparent 22%,#86e8d477 29%,transparent 43%),
+    linear-gradient(25deg,transparent 36%,#a7dce888 44%,transparent 58%),
+    linear-gradient(180deg,#071b32,#15516d 60%,#9ac8cc)!important;
+}
+.theme-ivory .theme-preview {
+  background:
+    radial-gradient(ellipse at 73% 26%,#fff5d6 0 8px,transparent 19px),
+    repeating-linear-gradient(0deg,transparent 0 12px,#856c4633 13px 14px),
+    linear-gradient(135deg,#8f8459,#d7c59f 58%,#fff6e3)!important;
+}
+.theme-preview { background-size:cover!important; }
+.theme-preview i { mix-blend-mode:screen; }
+
+/* The original medallion was used at its 42px top-rail size inside a 76px
+   music-hall bezel. Let it fill the bezel so its eight-frame movement reads. */
+.apollo-emblem .apollo-medallion {
+  width:70px!important;
+  height:70px!important;
+  flex:0 0 70px!important;
+}
+.brand-mark.brand-herald-mark img {
+  object-fit:contain!important;
+  object-position:center!important;
+  padding:2px;
+}

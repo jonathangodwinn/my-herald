@@ -409,15 +409,15 @@ export default function ManuscriptEditor({
     setTurnSequence(sequence => sequence + 1);
     setPageArrival(true);
     if (pageArrivalTimer.current) clearTimeout(pageArrivalTimer.current);
-    pageArrivalTimer.current = setTimeout(() => setPageArrival(false), 850);
+    pageArrivalTimer.current = setTimeout(() => setPageArrival(false), 1100);
   }
-  function jumpToFolio(targetPage) {
+  function jumpToFolio(targetPage, animate = true) {
     if (!editor) return;
     const markers = getPageMarkers(editor);
     const page = Math.max(1, Math.min(Number(targetPage) || 1, readPageCount(editor)));
     const marker = markers[page - 1];
     const stage = document.querySelector('.paper-stage');
-    flashPageTurn(page >= currentFolio ? 'forward' : 'backward');
+    if (animate) flashPageTurn(page >= currentFolio ? 'forward' : 'backward');
 
     const boundaries = Array.from(editor.view.dom.querySelectorAll('#pages > .rm-page-break .breaker'))
       .map(element => element.getBoundingClientRect().top);
@@ -600,7 +600,7 @@ export default function ManuscriptEditor({
         const target = Math.min(oldPage + 1, measured);
         setPageCount(measured);
         setCurrentFolio(target);
-        jumpToFolio(target);
+        jumpToFolio(target, false);
       });
     }));
   }
