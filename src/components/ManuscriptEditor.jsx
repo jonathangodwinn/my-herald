@@ -135,6 +135,7 @@ export default function ManuscriptEditor({
   const [linkValue, setLinkValue] = useState('https://');
   const [pageArrival, setPageArrival] = useState(false);
   const [pageTurnDirection, setPageTurnDirection] = useState('forward');
+  const [turnSequence, setTurnSequence] = useState(0);
   const pageArrivalTimer = useRef(null);
   const menuRootRef = useRef(null);
   const lastFindIndex = useRef(-1);
@@ -376,13 +377,13 @@ export default function ManuscriptEditor({
       if (!Number.isFinite(boundary)) return true;
       const top = dom.getBoundingClientRect().top;
       const fill = Math.max(30, Math.min(paperHeight, Math.round((boundary - top - 6) / zoom)));
-      if (Math.abs(fill - (Number(node.attrs.fill) || 30)) > 4) {
+      if (Math.abs(fill - (Number(node.attrs.fill) || 30)) > 3) {
         transaction = transaction.setNodeMarkup(position, undefined, { ...node.attrs, fill });
         changed = true;
       }
       return true;
     });
-    if (changed) instance.view.dispatch(transaction);
+    if (changed) instance.view.dispatch(transaction.setMeta('addToHistory', false));
   }
   function folioAtPosition(instance, position) {
     if (!instance?.view?.dom) return 1;
@@ -405,6 +406,7 @@ export default function ManuscriptEditor({
   }
   function flashPageTurn(direction) {
     setPageTurnDirection(direction);
+    setTurnSequence(sequence => sequence + 1);
     setPageArrival(true);
     if (pageArrivalTimer.current) clearTimeout(pageArrivalTimer.current);
     pageArrivalTimer.current = setTimeout(() => setPageArrival(false), 850);
@@ -567,34 +569,40 @@ export default function ManuscriptEditor({
   }
   function insertPageBreak(toEnd = false) {
     if (!editor) return;
-    if (toEnd) editor.commands.setTextSelection(editor.state.doc.content.size);
-    const position = editor.state.selection.from;
-    let fill = Math.max(90, paperHeight - paperMarginTop - paperMarginBottom - 120);
+    if (toEnd) editor.commands.setTextSelection(Math.max(1, editor.state.doc.content.size - 1));
+    const { from, to } = editor.state.selection;
+    const oldPage = folioAtPosition(editor, from);
+    const marker = getPageMarkers(editor)[oldPage - 1];
+    const boundary = marker?.querySelector('.breaker')?.getBoundingClientRect().top;
+    const zoom = Math.max(.6, Math.min(2, Number(preferences.zoom || 100) / 100));
+    let fill = Math.max(30, paperHeight - paperMarginTop - paperMarginBottom - 100);
     try {
-      const caret = editor.view.coordsAtPos(position);
-      const page = folioAtPosition(editor, position);
-      const marker = getPageMarkers(editor)[page - 1];
-      const nextBoundary = marker?.querySelector('.breaker')?.getBoundingClientRect().top;
-      if (Number.isFinite(nextBoundary)) {
-        const zoom = Math.max(.6, Math.min(2, Number(preferences.zoom || 100) / 100));
-        fill = Math.max(36, Math.min(paperHeight, (nextBoundary - caret.top - 8) / zoom));
-      }
+      const caret = editor.view.coordsAtPos(from);
+      if (Number.isFinite(boundary)) fill = Math.max(30, Math.min(paperHeight, Math.round((boundary - caret.bottom - 8) / zoom)));
     } catch (_) {}
-    const oldPage = folioAtPosition(editor, position);
     flashPageTurn('forward');
-    editor.chain().focus()
-      .insertContent({ type: 'pageBreak', attrs: { fill } })
-      .insertContent('<p></p>')
-      .run();
-    const nextCursor = Math.min(position + 2, Math.max(1, editor.state.doc.content.size - 1));
-    editor.commands.setTextSelection(nextCursor);
+    const inserted = editor.commands.insertContentAt({ from, to }, [
+      { type: 'pageBreak', attrs: { fill } },
+      { type: 'paragraph' }
+    ], { updateSelection: false });
+    if (!inserted) {
+      setFindStatus('A page break could not be inserted here. Place the cursor inside the manuscript and try again.');
+      return;
+    }
+    const nextCursor = Math.min(from + 2, Math.max(1, editor.state.doc.content.size - 1));
+    try { editor.commands.setTextSelection(nextCursor); } catch (_) {}
     editor.view.dom.focus({ preventScroll: true });
     setCurrentFolio(oldPage + 1);
-    setTimeout(() => {
-      const measured = readPageCount(editor);
-      setPageCount(measured);
-      jumpToFolio(Math.min(oldPage + 1, measured));
-    }, 140);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      syncManualBreakHeights(editor);
+      requestAnimationFrame(() => {
+        const measured = readPageCount(editor);
+        const target = Math.min(oldPage + 1, measured);
+        setPageCount(measured);
+        setCurrentFolio(target);
+        jumpToFolio(target);
+      });
+    }));
   }
   function insertTable() {
     editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
@@ -797,6 +805,7 @@ export default function ManuscriptEditor({
         </div>
       </div>
       <div className={`paper-stage ${pageArrival ? 'page-turning ' + pageTurnDirection : ''}`}>
+        {pageArrival && <div className={"page-turn-overlay " + pageTurnDirection} key={turnSequence} aria-hidden="true"><div className="page-turn-sheet"><div className="page-turn-front" /><div className="page-turn-back" /></div></div>}
         <div className="paper-surface" style={{
           '--paper-font': `'${font}', 'Segoe Script', 'Monotype Corsiva', Georgia, cursive`,
           '--paper-size': `${fontSize}pt`,
