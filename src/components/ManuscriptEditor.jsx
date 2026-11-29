@@ -40,7 +40,8 @@ const PageBreak = Node.create({
     return ['div', {
       'data-herald-page-break': 'true',
       class: 'herald-page-break page-break',
-      'aria-label': 'A new page begins here'
+      'aria-label': 'A new page begins here',
+      style: 'display:block;height:0;min-height:0;page-break-after:always;break-after:page;'
     }];
   },
   addNodeView() {
@@ -50,6 +51,8 @@ const PageBreak = Node.create({
       dom.setAttribute('data-herald-page-break', 'true');
       dom.setAttribute('contenteditable', 'false');
       dom.setAttribute('aria-hidden', 'true');
+      dom.style.pageBreakAfter = 'always';
+      dom.style.breakAfter = 'page';
       let raf = 0;
       let disposed = false;
       let dispatchPending = false;
