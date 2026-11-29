@@ -6,11 +6,14 @@ import Auditorium from './components/Auditorium.jsx';
 
 const TYPES = ['Manuscript', 'Poetry', 'Short Story', 'Scene', 'Worldbuilding', 'Character Notes', 'Journal', 'Fragment', 'Research', 'Essay'];
 const THEMES = [
-  { id: 'hearth', label: 'Hearth & vellum', frame: '#1a201c', paper: '#f2e6cf', gold: '#c29a59', swatch: 'linear-gradient(135deg,#1a201c 48%,#f2e6cf 48%)' },
-  { id: 'moonlit', label: 'Moonlit library', frame: '#171d28', paper: '#e6e3da', gold: '#9eacc0', swatch: 'linear-gradient(135deg,#171d28 48%,#e6e3da 48%)' },
-  { id: 'burgundy', label: 'Burgundy study', frame: '#28191b', paper: '#f0dfcd', gold: '#bd8b6c', swatch: 'linear-gradient(135deg,#28191b 48%,#f0dfcd 48%)' },
-  { id: 'forest', label: 'Enchanted forest', frame: '#17231d', paper: '#e9e6ce', gold: '#a2a16e', swatch: 'linear-gradient(135deg,#17231d 48%,#e9e6ce 48%)' },
-  { id: 'ink', label: 'Ink & midnight', frame: '#151719', paper: '#e4ded1', gold: '#b1a078', swatch: 'linear-gradient(135deg,#151719 48%,#e4ded1 48%)' }
+  { id: 'hearth', label: 'Hearth & vellum', frame: '#172019', paper: '#f2e6cf', gold: '#cda766', swatch: 'linear-gradient(135deg,#172019 48%,#f2e6cf 48%)' },
+  { id: 'moonlit', label: 'Moonlit library', frame: '#151c2b', paper: '#e9edf3', gold: '#b8c9e3', swatch: 'linear-gradient(135deg,#151c2b 48%,#e9edf3 48%)' },
+  { id: 'burgundy', label: 'Burgundy study', frame: '#281723', paper: '#f3e4dc', gold: '#dfb17e', swatch: 'linear-gradient(135deg,#281723 48%,#f3e4dc 48%)' },
+  { id: 'forest', label: 'Enchanted forest', frame: '#15251e', paper: '#e9e6d2', gold: '#b8b27c', swatch: 'linear-gradient(135deg,#15251e 48%,#e9e6d2 48%)' },
+  { id: 'ink', label: 'Ink & midnight', frame: '#161b21', paper: '#ece5d8', gold: '#c2ad82', swatch: 'linear-gradient(135deg,#161b21 48%,#ece5d8 48%)' },
+  { id: 'amethyst', label: 'Amethyst observatory', frame: '#21172e', paper: '#f0e8f4', gold: '#d0b1e4', swatch: 'linear-gradient(135deg,#21172e 48%,#f0e8f4 48%)' },
+  { id: 'sapphire', label: 'Sapphire atlas', frame: '#102337', paper: '#e6edf2', gold: '#c5b27d', swatch: 'linear-gradient(135deg,#102337 48%,#e6edf2 48%)' },
+  { id: 'ivory', label: 'Ivory & olive', frame: '#d8cdb7', paper: '#fffaf0', gold: '#9a743b', swatch: 'linear-gradient(135deg,#d8cdb7 48%,#fffaf0 48%)' }
 ];
 const FONT_OPTIONS = ['Segoe Script', 'Monotype Corsiva', 'Allura', 'Caveat', 'Alegreya', 'Cormorant Garamond', 'EB Garamond', 'Garamond', 'Palatino Linotype', 'Book Antiqua', 'Georgia', 'Times New Roman', 'Arial', 'Courier New'];
 const ICONS = { Projects: '✧', 'Independent Writing': '❧', 'Research & Notes': '⌕', 'Poetry': '❧', 'Short Stories': '✦', Fragments: '✒', Journal: '◷' };
@@ -63,6 +66,13 @@ function getRelativeLabel(path) {
 }
 
 function Icon({ children, className = '' }) { return <span className={`icon-glyph ${className}`} aria-hidden="true">{children}</span>; }
+function BookGlyph({ className = '' }) {
+  return <svg className={`book-glyph ${className}`} viewBox="0 0 24 20" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M2.5 3.5c3.7-1.6 7-1.1 9.5 1.1v12.1c-2.6-2.1-5.8-2.7-9.5-1.1z" />
+    <path d="M21.5 3.5c-3.7-1.6-7-1.1-9.5 1.1v12.1c2.6-2.1 5.8-2.7 9.5-1.1z" />
+    <path d="M12 4.6v12.2M4.8 6.4c2-.6 4-.2 5.4.7M19.2 6.4c-2-.6-4-.2-5.4.7" />
+  </svg>;
+}
 
 function Starfield() {
   const stars = useMemo(() => Array.from({ length: 58 }, (_, i) => ({ id: i, left: Math.random() * 100, top: Math.random() * 100, size: 5 + Math.random() * 10, delay: Math.random() * 9, opacity: 0.14 + Math.random() * 0.34, glyph: Math.random() > 0.78 ? '✦' : Math.random() > 0.45 ? '✧' : '·' })), []);
@@ -111,7 +121,7 @@ function App() {
   const [tree, setTree] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [appVersion, setAppVersion] = useState('0.7.4');
+  const [appVersion, setAppVersion] = useState('0.7.5');
   const [isClosing, setIsClosing] = useState(false);
   const [libraryRoot, setLibraryRoot] = useState('');
   const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '', apolloTracks: [] });
@@ -820,7 +830,7 @@ function App() {
           <button className={`nav-item ${view === 'home' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('home'); setActiveDoc(null); setActiveFolder(null); }}><span>⌂</span>The Crossroads</button>
           <button className={`nav-item ${view === 'search' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('search'); setActiveDoc(null); }}><span>⌕</span>Consult the Archive</button>
           <button className={`nav-item ${view === 'starred' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('starred'); setActiveDoc(null); setActiveFolder(null); }}><span>★</span>Waymarks</button>
-          <button className={view === 'auditorium' ? 'nav-item selected' : 'nav-item'} onClick={enterAuditorium}><span>⌑</span>The Auditorium</button>
+          <button className={view === 'auditorium' ? 'nav-item selected' : 'nav-item'} onClick={enterAuditorium}><BookGlyph />The Auditorium</button>
           <button className="nav-item apollo-nav" onClick={() => setModal('apollo')}><img src="./lyre.svg" alt="" />Apollo's Stand</button>
           <div className="nav-label nav-label-action"><span>YOUR LIBRARY</span><button onClick={newProject} title="New project">＋</button></div>
           <div className="tree-root">
