@@ -809,7 +809,7 @@ function App() {
               <p>Let the words flow, and the stars guide your hand. Your stories, poems and worlds find a home here.</p>
               <div className="banner-actions">
                 <button className="primary-btn" onClick={() => newDocument('Independent Writing')}><span>✒</span> New Writing</button>
-                <button className="ghost-btn" onClick={newProject}><span>▰</span> Open Project</button>
+                <button className="ghost-btn" onClick={() => { const projects = tree.find(item => item.name === "Projects"); if (projects) setOpenFolder(projects); else newProject(); }}><span>▰</span> Open Project</button>
               </div>
               <div className="banner-motto">WRITE · DREAM · INSPIRE</div>
             </div>
