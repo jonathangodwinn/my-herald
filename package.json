@@ -1,6 +1,6 @@
 {
   "name": "my-herald",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "private": true,
   "description": "My Herald — a mythic, cozy writing studio for long manuscripts",
   "main": "electron/main.cjs",

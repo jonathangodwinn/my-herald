@@ -1,6 +1,6 @@
 # My Herald — the writer’s sanctuary
 
-**Development milestone: 0.8.1 · The Scriptorium**
+**Development milestone: 0.8.2 · The Living Folio**
 
 My Herald is an Electron desktop writing studio with a cozy mythic library interface, a Word-style rich-text editor, real local folders and `.docx` chapter files, recovery copies, version snapshots, and optional Discord Rich Presence.
 

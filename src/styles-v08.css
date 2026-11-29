@@ -588,3 +588,308 @@ button { -webkit-tap-highlight-color:transparent; }
 .editor-error-state details { max-width:620px; width:100%; color:var(--text-soft); text-align:left; }
 .editor-error-state summary { cursor:pointer; color:var(--gold); }
 .editor-error-state pre { overflow:auto; white-space:pre-wrap; padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--surface-deep); font-size:11px; }
+
+/* ============================================================
+   0.8.2 · The Living Folio
+   ============================================================ */
+
+/* The editor owns its scrollport. The outer library scrollport must
+   stop competing with the manuscript when a document is open. */
+.main-scroll:has(.document-workspace) {
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  overscroll-behavior:none;
+}
+.document-workspace {
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  width:100%;
+  height:100%!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+.document-toolbar-wrap {
+  position:relative!important;
+  top:auto!important;
+  z-index:20!important;
+  flex:0 0 auto!important;
+  box-shadow:0 8px 22px #0004,inset 0 1px #fff1!important;
+}
+.paper-stage {
+  position:relative!important;
+  display:block!important;
+  flex:1 1 0%!important;
+  min-height:0!important;
+  height:auto!important;
+  width:100%!important;
+  overflow:auto!important;
+  overflow-anchor:none;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+  scrollbar-gutter:stable;
+  -webkit-overflow-scrolling:touch;
+  padding:clamp(24px,3vw,48px) clamp(16px,3vw,42px) 72px!important;
+  background:
+    radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--gold) 15%,transparent),transparent 58%),
+    linear-gradient(180deg,var(--frame),var(--app-bg))!important;
+  isolation:isolate;
+}
+.paper-stage::-webkit-scrollbar { width:12px; height:12px; }
+.paper-stage::-webkit-scrollbar-track { background:color-mix(in srgb,var(--frame) 84%,black); }
+.paper-stage::-webkit-scrollbar-thumb { background:linear-gradient(180deg,var(--gold-soft),var(--gold-dim)); border:3px solid var(--frame); border-radius:20px; }
+.paper-surface {
+  position:relative!important;
+  width:var(--paper-page-width,794px)!important;
+  max-width:none!important;
+  min-height:var(--paper-page-height,1123px);
+  margin:0 auto 34px!important;
+  padding:0!important;
+  overflow:visible!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  transform:none!important;
+  zoom:var(--user-zoom,1);
+  transform-origin:top center;
+}
+.paper-surface:before {
+  display:block!important;
+  position:absolute!important;
+  z-index:4;
+  inset:7px 8px auto;
+  height:calc(var(--paper-page-height,1123px) - 14px);
+  content:"";
+  pointer-events:none;
+  border:1px solid color-mix(in srgb,var(--paper-border) 72%,transparent);
+  box-shadow:inset 0 0 0 5px color-mix(in srgb,var(--paper) 58%,transparent),inset 0 0 0 6px color-mix(in srgb,var(--gold) 18%,transparent);
+  background:
+    radial-gradient(circle at 0 0,color-mix(in srgb,var(--gold) 36%,transparent) 0 1px,transparent 2px),
+    radial-gradient(circle at 100% 0,color-mix(in srgb,var(--gold) 36%,transparent) 0 1px,transparent 2px),
+    radial-gradient(circle at 0 100%,color-mix(in srgb,var(--gold) 36%,transparent) 0 1px,transparent 2px),
+    radial-gradient(circle at 100% 100%,color-mix(in srgb,var(--gold) 36%,transparent) 0 1px,transparent 2px);
+}
+.paper-surface:after {
+  display:grid!important;
+  place-items:center;
+  position:absolute!important;
+  z-index:0;
+  top:13px; right:22px;
+  width:130px; height:130px;
+  content:"✧";
+  pointer-events:none;
+  color:color-mix(in srgb,var(--gold) 22%,transparent);
+  font:100px/1 'Cormorant Garamond',Georgia,serif;
+}
+.tiptap-content.rm-with-pagination {
+  position:relative!important;
+  z-index:1;
+  box-sizing:border-box!important;
+  width:var(--paper-page-width,794px)!important;
+  min-height:var(--paper-page-height,1123px)!important;
+  margin:0 auto 30px!important;
+  padding:0!important;
+  overflow:visible!important;
+  color:var(--ink)!important;
+  background-color:var(--paper)!important;
+  background-image:
+    radial-gradient(ellipse at 2% 2%,color-mix(in srgb,var(--gold) 11%,transparent),transparent 34%),
+    radial-gradient(ellipse at 98% 96%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 30%),
+    radial-gradient(circle at 50% 50%,#ffffff20 0 .55px,transparent .9px),
+    repeating-linear-gradient(0deg,transparent 0 30px,color-mix(in srgb,var(--ink) 4%,transparent) 30px 31px),
+    repeating-linear-gradient(90deg,transparent 0 4px,color-mix(in srgb,var(--ink) 1.2%,transparent) 4px 5px),
+    linear-gradient(115deg,color-mix(in srgb,var(--paper) 96%,white),var(--paper) 52%,color-mix(in srgb,var(--paper) 93%,var(--gold)));
+  background-size:
+    100% var(--rm-page-height,1123px),
+    100% var(--rm-page-height,1123px),
+    5px 5px,
+    100% 31px,
+    5px 5px,
+    100% var(--rm-page-height,1123px);
+  background-repeat:repeat-y,repeat-y,repeat,repeat-y,repeat,repeat-y;
+  background-position:0 0,0 0,0 0,0 4px,0 0,0 0;
+  border:1px solid color-mix(in srgb,var(--paper-border) 84%,var(--gold))!important;
+  box-shadow:0 22px 62px #0008,inset 0 0 0 7px #ffffff22,inset 0 0 48px color-mix(in srgb,var(--gold) 8%,transparent)!important;
+}
+.tiptap-content.rm-with-pagination .rm-page-header,
+.tiptap-content.rm-with-pagination .rm-page-footer {
+  position:relative;
+  z-index:2;
+  min-height:20px;
+  color:var(--soft-ink)!important;
+  font:600 9px 'Cormorant Garamond',Georgia,serif!important;
+  letter-spacing:.14em;
+  opacity:.82;
+}
+.tiptap-content.rm-with-pagination .rm-page-header {
+  border-bottom:1px solid color-mix(in srgb,var(--paper-border) 48%,transparent);
+  padding-bottom:8px!important;
+}
+.tiptap-content.rm-with-pagination .rm-page-footer {
+  border-top:1px solid color-mix(in srgb,var(--paper-border) 68%,transparent);
+  padding-top:8px!important;
+}
+.tiptap-content.rm-with-pagination .rm-pagination-gap {
+  position:relative!important;
+  background:linear-gradient(90deg,var(--frame),var(--frame2) 18%,var(--frame2) 82%,var(--frame))!important;
+  border-top:1px solid color-mix(in srgb,var(--gold) 55%,var(--line))!important;
+  border-bottom:1px solid color-mix(in srgb,var(--gold) 55%,var(--line))!important;
+  box-shadow:0 9px 23px #0005;
+}
+.tiptap-content.rm-with-pagination .rm-pagination-gap:after {
+  content:"✦  THE NEXT FOLIO  ✦";
+  position:absolute; inset:0;
+  display:grid; place-items:center;
+  color:var(--gold);
+  font:700 8px Inter,Arial,sans-serif;
+  letter-spacing:.2em;
+  text-shadow:0 0 10px var(--gold-glow);
+  pointer-events:none;
+}
+.tiptap-content.rm-with-pagination .herald-page-break {
+  display:block!important;
+  box-sizing:border-box;
+  width:100%;
+  min-height:30px;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--gold) 42%,transparent) 18%,color-mix(in srgb,var(--gold) 42%,transparent) 82%,transparent) center/100% 1px no-repeat;
+  box-shadow:none!important;
+  pointer-events:none;
+  user-select:none;
+  page-break-after:always;
+  break-after:page;
+}
+.tiptap-content.rm-with-pagination .herald-page-break-label { display:none!important; }
+.tiptap-content.rm-with-pagination p.is-editor-empty:first-child:before {
+  color:color-mix(in srgb,var(--soft-ink) 72%,transparent)!important;
+  font:italic 20px 'Cormorant Garamond',Georgia,serif!important;
+}
+.editor-statusbar {
+  flex:0 0 auto!important;
+  min-height:34px;
+  background:linear-gradient(90deg,var(--frame2),var(--panel),var(--frame2))!important;
+  color:var(--text-soft)!important;
+  border-top:1px solid var(--line)!important;
+  padding:8px 18px!important;
+}
+
+/* This element is mounted by ManuscriptEditor during an actual page action. */
+.page-turn-overlay {
+  position:absolute!important;
+  z-index:18!important;
+  top:18px!important; right:0!important; bottom:18px!important; left:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  overflow:hidden;
+  perspective:1800px;
+  pointer-events:none!important;
+}
+.page-turn-sheet {
+  position:relative!important;
+  inset:auto!important;
+  flex:0 0 auto;
+  width:min(var(--paper-page-width,794px),78%)!important;
+  height:min(var(--paper-page-height,1123px),90%)!important;
+  max-height:90%!important;
+  transform-style:preserve-3d;
+  transform-origin:left center;
+  border:1px solid color-mix(in srgb,var(--paper-border) 90%,var(--gold));
+  border-radius:3px 9px 9px 3px;
+  background:
+    radial-gradient(circle at 6% 5%,color-mix(in srgb,var(--gold) 22%,transparent),transparent 24%),
+    repeating-linear-gradient(0deg,transparent 0 30px,color-mix(in srgb,var(--ink) 5%,transparent) 30px 31px),
+    linear-gradient(110deg,#fff7e6 0%,var(--paper) 55%,color-mix(in srgb,var(--paper) 70%,var(--gold)) 100%);
+  box-shadow:0 18px 54px #0008,inset -12px 0 20px #7f5e3030,inset 0 0 0 7px #fff4;
+  animation:leaf-turn-forward .92s cubic-bezier(.35,.02,.22,1) both;
+}
+.page-turn-overlay.backward .page-turn-sheet { transform-origin:right center; animation-name:leaf-turn-backward; }
+.page-turn-front,.page-turn-back { position:absolute; inset:0; backface-visibility:hidden; }
+.page-turn-front { border:1px solid color-mix(in srgb,var(--gold) 30%,transparent); }
+.page-turn-back { transform:rotateY(180deg); background:linear-gradient(110deg,color-mix(in srgb,var(--paper) 70%,#bda477),var(--paper)); }
+@keyframes leaf-turn-forward {
+  0% { transform:rotateY(0) translateX(0); filter:brightness(1); opacity:1; }
+  45% { filter:brightness(1.11); }
+  100% { transform:rotateY(-160deg) translateX(-2%); filter:brightness(.84); opacity:0; }
+}
+@keyframes leaf-turn-backward {
+  0% { transform:rotateY(0); filter:brightness(1); opacity:1; }
+  100% { transform:rotateY(160deg); filter:brightness(.84); opacity:0; }
+}
+
+/* Theme tiles are material studies, not flat two-colour swatches. */
+.theme-grid { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:9px!important; }
+.theme-option {
+  position:relative; display:grid!important; grid-template-columns:76px minmax(0,1fr) 22px;
+  align-items:center!important; gap:10px!important; min-height:68px; padding:7px!important;
+  border:1px solid color-mix(in srgb,var(--line) 58%,transparent)!important; border-radius:9px!important;
+  background:linear-gradient(145deg,var(--panel),var(--frame2))!important; text-align:left!important;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease!important;
+}
+.theme-option:hover { transform:translateY(-2px); border-color:var(--gold)!important; box-shadow:0 8px 22px #0004; }
+.theme-option .theme-preview {
+  position:relative; display:grid; place-items:center; width:76px; height:52px; overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--gold) 60%,var(--line)); border-radius:6px;
+  box-shadow:inset 0 0 0 3px #ffffff20,0 3px 8px #0004;
+}
+.theme-option .theme-preview:before,.theme-option .theme-preview:after {
+  content:""; position:absolute; inset:5px; border:1px solid #ffffff4a; border-radius:3px; pointer-events:none;
+}
+.theme-option .theme-preview:after {
+  inset:auto 8px 7px; height:1px; border:0; background:#ffffff8a; box-shadow:0 0 8px #fff8;
+}
+.theme-option .theme-preview i {
+  position:relative; z-index:1; color:#fff1cb; font:24px/1 'Cormorant Garamond',Georgia,serif;
+  text-shadow:0 2px 8px #000,0 0 12px #fff7;
+}
+.theme-option .theme-copy { min-width:0; display:grid; gap:4px; }
+.theme-option .theme-copy strong { color:var(--text-main); font:500 13px 'Cormorant Garamond',Georgia,serif; }
+.theme-option .theme-copy small { color:var(--muted); font:9px/1.25 Inter,Arial,sans-serif; white-space:normal; }
+.theme-option .theme-check {
+  display:grid; place-items:center; width:19px; height:19px; color:#1b140b;
+  border-radius:50%; background:var(--gold); box-shadow:0 0 12px var(--gold-glow); font-size:11px;
+}
+.theme-option.chosen {
+  border-color:var(--gold)!important;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--gold) 18%,var(--panel)),var(--frame2))!important;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 45%,transparent),0 0 20px var(--gold-glow);
+}
+.theme-option.chosen .theme-preview { box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 28%,transparent),0 0 16px var(--gold-glow); }
+@media(max-width:740px) { .theme-grid { grid-template-columns:1fr!important; } }
+
+.brand-mark.brand-herald-mark {
+  width:78px!important; height:78px!important; flex:0 0 78px!important;
+  padding:0!important; border-radius:12px!important; overflow:hidden!important;
+  border:1px solid color-mix(in srgb,var(--gold) 82%,var(--line))!important;
+  background:var(--frame)!important;
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 11%,transparent),0 0 28px var(--gold-glow)!important;
+}
+.brand-mark.brand-herald-mark img {
+  display:block; width:100%; height:100%; object-fit:cover;
+  object-position:50% 7%; border-radius:0!important;
+}
+.brand-block { min-height:112px!important; height:auto!important; }
+.brand-text div { font-size:30px!important; }
+.banner-emblem {
+  position:absolute!important; z-index:1!important; right:2.5%!important; top:50%!important;
+  width:min(34%,320px)!important; height:auto!important; max-height:92%!important; aspect-ratio:1!important;
+  object-fit:contain!important; transform:translateY(-50%)!important; padding:0!important;
+  border:0!important; border-radius:0!important; opacity:.94!important;
+  filter:drop-shadow(0 10px 25px #0009)!important; mix-blend-mode:screen; pointer-events:none;
+}
+.banner-copy { position:relative; z-index:2; max-width:67%; }
+@media(max-width:850px) {
+  .brand-mark.brand-herald-mark { width:60px!important; height:60px!important; flex-basis:60px!important; }
+  .brand-block { min-height:88px!important; }
+  .banner-emblem { right:-5%!important; width:48%!important; opacity:.25!important; }
+  .banner-copy { max-width:100%; }
+}
+@media(max-width:900px) {
+  .main-scroll:has(.document-workspace) { overflow:hidden!important; }
+  .paper-stage { padding:18px 10px 44px!important; }
+}
+@media(prefers-reduced-motion:reduce) { .page-turn-sheet { animation-duration:.01ms!important; } }
