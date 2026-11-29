@@ -1,6 +1,6 @@
 # My Herald — the writer’s sanctuary
 
-**Development milestone: 0.7.5 · The Living Folio**
+****Development milestone: 0.8.0 · The Scriptorium Overhaul****
 
 My Herald is an Electron desktop writing studio with a cozy mythic library interface, a Word-style rich-text editor, real local folders and `.docx` chapter files, recovery copies, version snapshots, and optional Discord Rich Presence.
 
@@ -91,6 +91,16 @@ Recommended: keep the library on a local drive and use Google Drive mirroring as
 - Constellation points twinkle at randomized positions on each launch.
 - The frame, ambient glow and Apollo music hall respond more distinctly to Moonlit, Burgundy, Forest and Ink palettes.
 - Motion respects the Windows reduced-motion preference.
+
+## 0.8.0 · The Scriptorium Overhaul
+
+- Rebuilds the Crossroads as a graphical, illustrated writing waystation with a live Current Project desk and direct quick actions.
+- Uses the supplied animated Apollo lyre medallion consistently in the brand, topbar and Apollo's Stand.
+- Adds a night-sky architectural backdrop, connected constellations and occasional shooting stars.
+- Replaces the old fill-height page-break workaround with measured, editable page boundaries; blank pages are inserted as real empty paragraphs between boundaries.
+- Adds a theatrical page-curl overlay, page navigation, Ctrl+Enter page breaks, and Ctrl+mouse-wheel zoom.
+- Introduces eight full application palettes, including Midnight/Gold, Moonlit, Burgundy, Forest, Obsidian, Amethyst, Sapphire and Ivory.
+- Runs document-flow regression tests before the Windows installer is built.
 
 ## Discord Rich Presence setup
 
