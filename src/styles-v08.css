@@ -357,7 +357,7 @@ button { -webkit-tap-highlight-color:transparent; }
 
 /* Apollo's Stand becomes a music hall beneath a constellation. */
 .apollo-panel.apollo-hall { position:relative; isolation:isolate; overflow:hidden; border:1px solid var(--line)!important; background:linear-gradient(145deg,var(--panel2),var(--frame))!important; box-shadow:0 32px 90px #000a,inset 0 0 0 5px color-mix(in srgb,var(--gold) 5%,transparent); }
-.apollo-cosmos { position:absolute; z-index:-1; inset:0; overflow:hidden; pointer-events:none; opacity:.26; }
+.apollo-cosmos { position:absolute; z-index:0; inset:0; overflow:hidden; pointer-events:none; opacity:.26; }
 .apollo-cosmos>img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:saturate(.7) contrast(1.2); }
 .apollo-cosmos:after { content:""; position:absolute; inset:0; background:linear-gradient(180deg,color-mix(in srgb,var(--frame) 48%,transparent),var(--frame) 82%); }
 .apollo-cosmos-lyre { position:absolute; right:-6%; bottom:-12%; width:100%; height:56%; opacity:.45; filter:drop-shadow(0 0 12px var(--gold)); }
