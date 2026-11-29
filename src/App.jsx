@@ -111,7 +111,7 @@ function App() {
   const [tree, setTree] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [appVersion, setAppVersion] = useState('0.7.0');
+  const [appVersion, setAppVersion] = useState('0.7.3');
   const [isClosing, setIsClosing] = useState(false);
   const [libraryRoot, setLibraryRoot] = useState('');
   const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '', apolloTracks: [] });
@@ -249,6 +249,28 @@ function App() {
     setView('folder');
   };
 
+  const openDocumentResult = (node, result, useExternal) => {
+    const contentJson = useExternal ? result.tiptapJson : result.meta?.tiptapJson;
+    const html = useExternal ? result.html : result.meta?.html;
+    const doc = {
+      relativePath: node.relativePath,
+      title: result.title || node.name,
+      docType: result.docType || node.docType,
+      html: html || '<p></p>',
+      tiptapJson: contentJson || null,
+      meta: result.meta || {},
+      starred: Boolean(result.meta?.starred),
+      wordCount: result.meta?.wordCount || node.wordCount || 0,
+      pageCount: pageCountFromJson(contentJson)
+    };
+    activeDocRef.current = doc;
+    latestPayload.current = null;
+    setActiveDoc(doc);
+    setActiveFolder(findNode(tree, getParent(node.relativePath)));
+    setView('editor');
+    setSaveStatus('saved');
+  };
+
   const openNode = async (node, force = false) => {
     if (!force && node.kind === 'document' && activeDoc?.relativePath === node.relativePath) return;
     if (activeDoc && activeDoc.relativePath !== node.relativePath && !(await flushPending())) {
@@ -264,32 +286,18 @@ function App() {
     }
     try {
       const result = await window.herald.readDocument(node.relativePath);
-      let contentJson = result.tiptapJson;
-      let html = result.html;
       if (result.externalChange && result.meta?.tiptapJson) {
-        const useExternal = window.confirm('This Word file appears to have changed outside My Herald.\n\nPress OK to load the newer Word document. Press Cancel to open the last My Herald version.');
-        if (!useExternal) {
-          contentJson = result.meta.tiptapJson;
-          html = result.meta.html;
-        }
+        askConfirmation({
+          title: 'A newer copy has arrived',
+          description: 'This Word file has changed outside My Herald. Choose which version should be opened. The other version will remain on your device.',
+          confirmLabel: 'Load the newer Word copy',
+          cancelLabel: 'Keep the My Herald version',
+          onConfirm: () => openDocumentResult(node, result, true),
+          onCancel: () => openDocumentResult(node, result, false)
+        });
+        return;
       }
-      const doc = {
-        relativePath: node.relativePath,
-        title: result.title || node.name,
-        docType: result.docType || node.docType,
-        html: html || '<p></p>',
-        tiptapJson: contentJson || null,
-        meta: result.meta || {},
-        starred: Boolean(result.meta?.starred),
-        wordCount: result.meta?.wordCount || node.wordCount || 0,
-        pageCount: pageCountFromJson(contentJson)
-      };
-      activeDocRef.current = doc;
-      latestPayload.current = null;
-      setActiveDoc(doc);
-      setActiveFolder(findNode(tree, getParent(node.relativePath)));
-      setView('editor');
-      setSaveStatus('saved');
+      openDocumentResult(node, result, true);
     } catch (error) {
       showToast(`Could not open document: ${error.message}`);
     }
