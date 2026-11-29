@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ManuscriptEditor from './components/ManuscriptEditor.jsx';
 import ApolloStand from './components/ApolloStand.jsx';
+import ApolloMini from './components/ApolloMini.jsx';
 import Auditorium from './components/Auditorium.jsx';
 
 const TYPES = ['Manuscript', 'Poetry', 'Short Story', 'Scene', 'Worldbuilding', 'Character Notes', 'Journal', 'Fragment', 'Research', 'Essay'];
@@ -46,6 +47,10 @@ function pageCountFromJson(json) {
   const visit = node => { if (!node) return; if (node.type === 'pageBreak') breaks += 1; (node.content || []).forEach(visit); };
   visit(json);
   return breaks + 1;
+}
+function formatClock(value) {
+  const seconds = Math.max(0, Math.floor(Number(value) || 0));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 function formatDate(value) {
   if (!value) return 'Just now';
@@ -111,11 +116,10 @@ function App() {
   const [libraryRoot, setLibraryRoot] = useState('');
   const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '', apolloTracks: [] });
   const [apolloTracks, setApolloTracks] = useState([]);
-  const [apolloPlaying, setApolloPlaying] = useState(false);
-  const [apolloTrackName, setApolloTrackName] = useState('');
-  const [apolloToggle, setApolloToggle] = useState(null);
-  const exposeApolloToggle = useCallback(toggle => setApolloToggle(() => toggle), []);
-  const updateApolloPlayback = useCallback((playing, trackName) => { setApolloPlaying(playing); setApolloTrackName(trackName); }, []);
+  const [apolloPlayback, setApolloPlayback] = useState({ playing: false, trackName: '', currentTime: 0, duration: 0 });
+  const [apolloControls, setApolloControls] = useState(null);
+  const exposeApolloControls = useCallback(controls => setApolloControls(() => controls), []);
+  const updateApolloPlayback = useCallback(playback => setApolloPlayback(prev => ({ ...prev, ...playback })), []);
   const [readerFile, setReaderFile] = useState(null);
   const [readerSources, setReaderSources] = useState([]);
   const [activeFolder, setActiveFolder] = useState(null);
@@ -124,6 +128,9 @@ function App() {
   const [expanded, setExpanded] = useState(new Set(['Projects', 'Independent Writing']));
   const [saveStatus, setSaveStatus] = useState('saved');
   const [modal, setModal] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [moveDestination, setMoveDestination] = useState('');
   const [form, setForm] = useState({ name: '', description: '', type: 'Manuscript', parentRelative: '' });
   const [settingsDraft, setSettingsDraft] = useState(preferences);
   const [snapshotItems, setSnapshotItems] = useState([]);
@@ -152,6 +159,13 @@ function App() {
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(''), 2800);
   }, []);
+  const askConfirmation = useCallback(dialog => setConfirmation(dialog), []);
+  const resolveConfirmation = async accept => {
+    const pending = confirmation;
+    setConfirmation(null);
+    const action = accept ? pending?.onConfirm : pending?.onCancel;
+    if (action) await action();
+  };
 
   const refreshTree = useCallback(async () => {
     const startup = await window.herald.getStartup();
@@ -366,30 +380,24 @@ function App() {
 
   const deleteActiveDocument = async () => {
     if (!activeDoc) return;
-    const title = activeDoc.title || 'this manuscript';
-    if (!window.confirm(`Send “${title}” to the Lost & Found? You can restore it later.`)) return;
-    if (!(await flushPending())) {
-      showToast('The latest words could not be saved, so nothing was removed.');
-      return;
-    }
-    try {
-      const result = await window.herald.trashItem(activeDoc.relativePath);
-      setTree(result.tree || []);
-      setActiveDoc(null);
-      activeDocRef.current = null;
-      latestPayload.current = null;
-      if (activeFolder) {
-        const refreshedFolder = findNode(result.tree || [], activeFolder.relativePath);
-        setActiveFolder(refreshedFolder);
-        setView(refreshedFolder ? 'folder' : 'home');
-      } else {
-        setActiveFolder(null);
-        setView('home');
+    const target = activeDoc;
+    askConfirmation({
+      title: 'Send this manuscript away?',
+      description: `“${target.title || 'Untitled writing'}” will be placed in the Lost & Found. Its Word file and saved history travel with it, and you may restore it later.`,
+      confirmLabel: 'Send to the Lost & Found',
+      onConfirm: async () => {
+        if (!(await flushPending())) { showToast('The latest words could not be saved, so nothing was removed.'); return; }
+        try {
+          const result = await window.herald.trashItem(target.relativePath);
+          setTree(result.tree || []); setActiveDoc(null); activeDocRef.current = null; latestPayload.current = null;
+          if (activeFolder) {
+            const refreshedFolder = findNode(result.tree || [], activeFolder.relativePath);
+            setActiveFolder(refreshedFolder); setView(refreshedFolder ? 'folder' : 'home');
+          } else { setActiveFolder(null); setView('home'); }
+          showToast('The manuscript has been entrusted to the Lost & Found.');
+        } catch (error) { showToast(`Could not move this manuscript: ${error.message}`); }
       }
-      showToast('Manuscript safely moved to the Lost & Found.');
-    } catch (error) {
-      showToast(`Could not move this manuscript: ${error.message}`);
-    }
+    });
   };
 
   const saveNow = async () => {
@@ -489,15 +497,20 @@ function App() {
     setModal('history');
   };
   const restoreHistory = async (snapshotName) => {
-    try {
-      if (!(await flushPending())) { showToast('Save the current version before restoring an older one.'); return; }
-      if (!window.confirm('Restore this earlier version? My Herald will first keep a snapshot of the current document.')) return;
-      await window.herald.restoreSnapshot({ relativePath: activeDoc.relativePath, snapshotName });
-      const node = findNode(tree, activeDoc.relativePath) || { ...activeDoc, kind: 'document' };
-      await openNode(node, true);
-      setModal(null);
-      showToast('Earlier version restored.');
-    } catch (error) { showToast(error.message); }
+    const target = activeDoc;
+    askConfirmation({
+      title: 'Return to an earlier chapter?',
+      description: 'My Herald will preserve the current manuscript in the Chronicle before restoring the selected version.',
+      confirmLabel: 'Restore this version',
+      onConfirm: async () => {
+        try {
+          if (!(await flushPending())) { showToast('Save the current version before restoring an older one.'); return; }
+          await window.herald.restoreSnapshot({ relativePath: target.relativePath, snapshotName });
+          const node = findNode(tree, target.relativePath) || { ...target, kind: 'document' };
+          await openNode(node, true); setModal(null); showToast('The earlier version has been restored.');
+        } catch (error) { showToast(error.message); }
+      }
+    });
   };
 
   const handleContext = (node) => {
@@ -509,67 +522,77 @@ function App() {
   const contextAction = async (action) => {
     if (!contextNode) return;
     const node = contextNode;
-    try {
-      const pathContains = value => value === node.relativePath || value?.startsWith(`${node.relativePath}/`);
-      if (['rename', 'move', 'delete'].includes(action) && activeDoc && pathContains(activeDoc.relativePath)) {
-        if (!(await flushPending())) {
-          showToast('Save failed. The current page was left untouched.');
-          return;
-        }
-      }
-      if (action === 'rename') {
-        const name = window.prompt('New name', node.name);
-        if (!name?.trim()) return;
-        const result = await window.herald.renameItem({ relativePath: node.relativePath, newName: name.trim() });
-        const remapPath = value => value === node.relativePath ? result.relativePath : value?.startsWith(`${node.relativePath}/`) ? `${result.relativePath}${value.slice(node.relativePath.length)}` : value;
-        if (activeDoc && remapPath(activeDoc.relativePath) !== activeDoc.relativePath) {
-          const nextPath = remapPath(activeDoc.relativePath);
-          setActiveDoc(prev => ({ ...prev, relativePath: nextPath, ...(prev.relativePath === node.relativePath && prev.kind !== 'folder' ? { title: name.trim() } : {}) }));
-          activeDocRef.current = { ...activeDoc, relativePath: nextPath };
-          if (latestPayload.current) latestPayload.current = { ...latestPayload.current, relativePath: remapPath(latestPayload.current.relativePath), ...(latestPayload.current.relativePath === node.relativePath ? { title: name.trim() } : {}) };
-        }
-        if (activeFolder && remapPath(activeFolder.relativePath) !== activeFolder.relativePath) setActiveFolder(findNode(result.tree, remapPath(activeFolder.relativePath)));
-        setTree(result.tree || []);
-      } else if (action === 'delete') {
-        if (!window.confirm(`Send “${node.name}” to the Lost & Found? You can call it back later.`)) return;
-        const isInside = pathContains;
-        if (activeDoc && isInside(activeDoc.relativePath)) {
-          latestPayload.current = null;
-          setActiveDoc(null);
-        }
-        if (activeFolder && isInside(activeFolder.relativePath)) setActiveFolder(null);
-        const result = await window.herald.trashItem(node.relativePath);
-        setTree(result.tree || []);
-        if (!activeFolder || isInside(activeFolder.relativePath)) setView('home');
-        showToast('Sent to the Lost & Found.');
-      } else if (action === 'open') {
-        await window.herald.revealItem(node.relativePath);
-      } else if (action === 'new-subfolder') {
-        setModal(null); setContextNode(null);
-        newFolder(node.relativePath);
-        return;
-      } else if (action === 'new-chapter') {
-        setModal(null); setContextNode(null);
-        newDocument(node.relativePath);
-        return;
-      } else if (action === 'move') {
-        const destination = window.prompt('Destination folder path within your My Herald library:', 'Projects');
-        if (destination == null) return;
-        const result = await window.herald.moveItem({ relativePath: node.relativePath, destinationRelative: destination });
-        const remapPath = value => value === node.relativePath ? result.relativePath : value?.startsWith(`${node.relativePath}/`) ? `${result.relativePath}${value.slice(node.relativePath.length)}` : value;
-        if (activeDoc && remapPath(activeDoc.relativePath) !== activeDoc.relativePath) {
-          const nextPath = remapPath(activeDoc.relativePath);
-          setActiveDoc(prev => ({ ...prev, relativePath: nextPath }));
-          activeDocRef.current = { ...activeDoc, relativePath: nextPath };
-          if (latestPayload.current) latestPayload.current = { ...latestPayload.current, relativePath: remapPath(latestPayload.current.relativePath) };
-        }
-        if (activeFolder && remapPath(activeFolder.relativePath) !== activeFolder.relativePath) setActiveFolder(findNode(result.tree, remapPath(activeFolder.relativePath)));
-        setTree(result.tree || []);
-        showToast('Item moved.');
-      }
+    const pathContains = value => value === node.relativePath || value?.startsWith(`${node.relativePath}/`);
+    if (['rename', 'move', 'delete'].includes(action) && activeDoc && pathContains(activeDoc.relativePath)) {
+      if (!(await flushPending())) { showToast('The current manuscript could not be secured. The action was cancelled.'); return; }
+    }
+    if (action === 'rename') { setRenameValue(node.name); setModal('rename-item'); return; }
+    if (action === 'move') { setMoveDestination(getParent(node.relativePath)); setModal('move-item'); return; }
+    if (action === 'delete') {
       setModal(null);
-      setContextNode(null);
+      askConfirmation({
+        title: 'Send this shelf away?',
+        description: `“${node.name}” and everything kept inside it will be moved to the Lost & Found. You can call it back later.`,
+        confirmLabel: 'Send to the Lost & Found',
+        onConfirm: async () => {
+          try {
+            const result = await window.herald.trashItem(node.relativePath);
+            if (activeDoc && pathContains(activeDoc.relativePath)) { setActiveDoc(null); activeDocRef.current = null; latestPayload.current = null; }
+            if (activeFolder && pathContains(activeFolder.relativePath)) { setActiveFolder(null); setView('home'); }
+            setTree(result.tree || []); showToast('The shelf has been entrusted to the Lost & Found.');
+          } catch (error) { showToast(error.message); }
+          setContextNode(null);
+        }
+      });
+      return;
+    }
+    try {
+      if (action === 'open') await window.herald.revealItem(node.relativePath);
+      else if (action === 'new-subfolder') { setModal(null); setContextNode(null); newFolder(node.relativePath); return; }
+      else if (action === 'new-chapter') { setModal(null); setContextNode(null); newDocument(node.relativePath); return; }
+      setModal(null); setContextNode(null);
     } catch (error) { showToast(error.message); }
+  };
+
+  const performContextRename = async () => {
+    if (!contextNode || !renameValue.trim()) return;
+    const node = contextNode;
+    const cleanName = renameValue.trim();
+    try {
+      const result = await window.herald.renameItem({ relativePath: node.relativePath, newName: cleanName });
+      const remapPath = value => value === node.relativePath ? result.relativePath : value?.startsWith(`${node.relativePath}/`) ? `${result.relativePath}${value.slice(node.relativePath.length)}` : value;
+      if (activeDoc && remapPath(activeDoc.relativePath) !== activeDoc.relativePath) {
+        const nextPath = remapPath(activeDoc.relativePath);
+        setActiveDoc(prev => ({ ...prev, relativePath: nextPath, ...(prev.relativePath === node.relativePath && prev.kind !== 'folder' ? { title: cleanName } : {}) }));
+        activeDocRef.current = { ...activeDoc, relativePath: nextPath };
+        if (latestPayload.current) latestPayload.current = { ...latestPayload.current, relativePath: remapPath(latestPayload.current.relativePath), ...(latestPayload.current.relativePath === node.relativePath ? { title: cleanName } : {}) };
+      }
+      if (activeFolder && remapPath(activeFolder.relativePath) !== activeFolder.relativePath) setActiveFolder(findNode(result.tree, remapPath(activeFolder.relativePath)));
+      setTree(result.tree || []); setModal(null); setContextNode(null); showToast('The name has been inscribed.');
+    } catch (error) { showToast(error.message); }
+  };
+
+  const performContextMove = async () => {
+    if (!contextNode) return;
+    const node = contextNode;
+    const destination = moveDestination || '';
+    if (node.kind === 'folder' && (destination === node.relativePath || destination.startsWith(`${node.relativePath}/`))) { showToast('A shelf cannot be placed inside itself or one of its descendants.'); return; }
+    if (destination === getParent(node.relativePath)) { showToast('This writing already rests on that shelf.'); return; }
+    if (activeDoc && (activeDoc.relativePath === node.relativePath || activeDoc.relativePath.startsWith(`${node.relativePath}/`))) {
+      if (!(await flushPending())) { showToast('The manuscript could not be secured. Nothing was moved.'); return; }
+    }
+    try {
+      const result = await window.herald.moveItem({ relativePath: node.relativePath, destinationRelative: destination });
+      const remapPath = value => value === node.relativePath ? result.relativePath : value?.startsWith(`${node.relativePath}/`) ? `${result.relativePath}${value.slice(node.relativePath.length)}` : value;
+      if (activeDoc && remapPath(activeDoc.relativePath) !== activeDoc.relativePath) {
+        const nextPath = remapPath(activeDoc.relativePath);
+        setActiveDoc(prev => ({ ...prev, relativePath: nextPath }));
+        activeDocRef.current = { ...activeDoc, relativePath: nextPath };
+        if (latestPayload.current) latestPayload.current = { ...latestPayload.current, relativePath: remapPath(latestPayload.current.relativePath) };
+      }
+      if (activeFolder && remapPath(activeFolder.relativePath) !== activeFolder.relativePath) setActiveFolder(findNode(result.tree, remapPath(activeFolder.relativePath)));
+      setTree(result.tree || []); setModal(null); setContextNode(null); showToast('The writing has reached its new shelf.');
+    } catch (error) { showToast('The move could not be completed: ' + error.message); }
   };
 
   const openSettings = () => { setSettingsDraft(preferences); setModal('settings'); };
@@ -641,12 +664,16 @@ function App() {
     }
   };
   const permanentlyDeleteTrash = async (item) => {
-    if (!window.confirm(`Permanently delete “${item.name}”? This also removes its saved history and cannot be undone.`)) return;
-    try {
-      await window.herald.purgeTrash({ id: item.id });
-      setTrashItems(await window.herald.listTrash());
-      showToast('The writing was permanently removed.');
-    } catch (error) { showToast(error.message); }
+    askConfirmation({
+      title: 'Banish this writing for good?',
+      description: `“${item.name}” and its Chronicle history will be permanently removed from this device. This cannot be undone.`,
+      confirmLabel: 'Delete forever',
+      danger: true,
+      onConfirm: async () => {
+        try { await window.herald.purgeTrash({ id: item.id }); setTrashItems(await window.herald.listTrash()); showToast('The writing has been permanently removed.'); }
+        catch (error) { showToast(error.message); }
+      }
+    });
   };
   const restoreTrash = async (item) => {
     try {
@@ -682,6 +709,19 @@ function App() {
 
   const folderCount = node => node?.itemCount || 0;
   const getRecentDocuments = () => [...allDocs].sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0)).slice(0, 6);
+  const renderMoveDestinations = (nodes, depth = 0, movingNode = null) => (nodes || []).filter(item => item.kind === 'folder').map(node => {
+    const forbidden = movingNode?.kind === 'folder' && (node.relativePath === movingNode.relativePath || node.relativePath.startsWith(`${movingNode.relativePath}/`));
+    const chosen = moveDestination === node.relativePath;
+    return <React.Fragment key={node.relativePath}>
+      <button type="button" disabled={forbidden} className={`move-destination ${chosen ? 'chosen' : ''}`} style={{ '--move-depth': depth }} onClick={() => setMoveDestination(node.relativePath)}>
+        <span className="move-destination-icon">{node.folderType === 'project' ? '✧' : '▰'}</span>
+        <span><strong>{node.name}</strong><small>{node.itemCount || 0} writings · {node.relativePath}</small></span>
+        {chosen && <b>✓</b>}
+        {forbidden && <small className="move-blocked-label">Cannot move inside itself</small>}
+      </button>
+      {node.children?.length > 0 && renderMoveDestinations(node.children, depth + 1, movingNode)}
+    </React.Fragment>;
+  });
 
   const renderFolderCard = node => (
     <button className={`library-card ${node.kind === 'folder' ? 'folder-card' : 'document-card'}`} key={node.relativePath} onClick={() => openNode(node)}>
@@ -773,6 +813,7 @@ function App() {
           <button className={`nav-item ${view === 'search' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('search'); setActiveDoc(null); }}><span>⌕</span>Consult the Archive</button>
           <button className={`nav-item ${view === 'starred' ? 'selected' : ''}`} onClick={async () => { if (activeDoc && !(await flushPending())) return; setView('starred'); setActiveDoc(null); setActiveFolder(null); }}><span>★</span>Waymarks</button>
           <button className={view === 'auditorium' ? 'nav-item selected' : 'nav-item'} onClick={enterAuditorium}><span>⌑</span>The Auditorium</button>
+          <button className="nav-item apollo-nav" onClick={() => setModal('apollo')}><img src="./lyre.svg" alt="" />Apollo's Stand</button>
           <div className="nav-label nav-label-action"><span>YOUR LIBRARY</span><button onClick={newProject} title="New project">＋</button></div>
           <div className="tree-root">
             {tree.map(node => <TreeBranch key={node.relativePath} node={node} activePath={activeDoc?.relativePath || activeFolder?.relativePath} expanded={expanded} onToggle={toggleExpand} onOpen={openNode} onContext={handleContext} />)}
@@ -780,7 +821,6 @@ function App() {
           <div className="nav-label nav-label-action"><span>HERMES' WAYSTATIONS</span></div>
           <button className="nav-item" onClick={async () => { if (activeDoc && !(await flushPending())) return; setSearch(''); setView('search'); setActiveDoc(null); }}><span>✧</span>All writings <small>{allDocs.length}</small></button>
           <button className="nav-item" onClick={() => { setTrashItems([]); openTrash(); }}><span>♲</span>The Lost &amp; Found</button>
-          <button className="nav-item apollo-nav" onClick={() => setModal('apollo')}><span>♬</span>Apollo's Stand</button>
         </div>
         <div className="sidebar-bottom">
           <div className="library-location"><span className="status-led" /><div><small>YOUR LIBRARY</small><span>{libraryRoot.split(/[\\/]/).slice(-2).join('/')}</span></div><button onClick={() => window.herald.openLibrary()} title="Open library folder">↗</button></div>
@@ -795,7 +835,14 @@ function App() {
           <div className="breadcrumbs">{activeDoc && <button className="back-to-library" onClick={async () => { if (!(await flushPending())) return; setActiveDoc(null); setView(activeFolder ? 'folder' : 'home'); }}>← Library</button>}<span>MY HERALD</span><b>☿</b><strong>{activeDoc ? activeDoc.title : activeFolder?.name || (view === 'search' ? 'The Archive' : view === 'starred' ? 'Waymarks' : 'The Crossroads')}</strong></div>
           <div className="topbar-right">
             <span className={`save-state ${saveStatus}`}><i />{saveStatus === 'saving' ? 'Saving…' : saveStatus === 'protected' ? 'Recovery copy saved' : saveStatus === 'error' ? 'Save issue' : 'All changes saved'}</span>
-            <button className="topbar-btn apollo-top-btn" onClick={() => apolloToggle ? apolloToggle() : setModal('apollo')} title={apolloPlaying ? 'Pause Apollo’s music' : 'Play Apollo’s music'}>{apolloPlaying ? 'Ⅱ' : '▶'} <span>Apollo</span></button>
+            <div className="apollo-topbar-player" title="Apollo’s Stand · Your local music">
+              <button className="apollo-mini-button" onClick={() => setModal('apollo')} title="Open Apollo’s Stand"><ApolloMini playing={apolloPlayback.playing} /></button>
+              <div className="apollo-mini-track">
+                <div className="apollo-mini-caption"><small>APOLLO’S STAND</small><span title={apolloPlayback.trackName || 'No melody selected'}>{apolloPlayback.trackName || 'The hall awaits its first melody'}</span></div>
+                <div className="apollo-seek-row"><time>{formatClock(apolloPlayback.currentTime)}</time><input aria-label="Seek through the current track" type="range" min="0" max={Math.max(1, apolloPlayback.duration || 1)} step="0.1" value={Math.min(apolloPlayback.currentTime || 0, apolloPlayback.duration || 1)} disabled={!apolloPlayback.duration || !apolloControls} onChange={event => apolloControls?.seek(Number(event.target.value))} /><time>{formatClock(apolloPlayback.duration)}</time></div>
+              </div>
+              <button className="apollo-mini-play" onClick={() => apolloControls?.toggle?.()} title={apolloPlayback.playing ? 'Pause Apollo’s music' : 'Play Apollo’s music'}>{apolloPlayback.playing ? 'Ⅱ' : '▶'}</button>
+            </div>
             <button className="topbar-btn" onClick={() => window.herald.openLibrary()} title="Open the library in File Explorer">▱ <span>Files</span></button>
             <button className="topbar-btn fullscreen-btn" onClick={async () => setIsFullscreen(await window.herald.toggleFullscreen())} title={isFullscreen ? 'Leave full screen (F11 or Esc)' : 'Enter full screen (F11)'}>⛶ <span>{isFullscreen ? 'Window' : 'Full screen'}</span></button>
             <button className="topbar-btn" onClick={openSettings} title="Settings">⚙</button>
@@ -857,6 +904,9 @@ function App() {
         <label className="field-label">WRITING TYPE<select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>{TYPES.map(type => <option key={type}>{type}</option>)}</select></label>
         <div className="modal-note">Every manuscript is kept as a Word document on your own device, on the shelf you choose.</div>
       </Modal>}
+      {modal === 'rename-item' && contextNode && <Modal title="Give this shelf a new name" subtitle="Choose a title that will help you find it again." onClose={() => setModal('context')} footer={<><button className="ghost-btn" onClick={() => setModal('context')}>Return</button><button className="primary-btn" onClick={performContextRename} disabled={!renameValue.trim()}>Inscribe name</button></>}><label className="field-label">NEW NAME<input autoFocus value={renameValue} onChange={event => setRenameValue(event.target.value)} onKeyDown={event => event.key === 'Enter' && performContextRename()} /></label></Modal>}
+      {modal === 'move-item' && contextNode && <Modal title="Choose a new shelf" subtitle={`Where shall “${contextNode.name}” be kept? Choose a destination below.`} onClose={() => setModal('context')} footer={<><button className="ghost-btn" onClick={() => setModal('context')}>Return</button><button className="primary-btn" onClick={performContextMove}>Move to this shelf</button></>}><div className="move-picker"><button type="button" className={`move-destination ${moveDestination === '' ? 'chosen' : ''}`} onClick={() => setMoveDestination('')}><span className="move-destination-icon">⌂</span><span><strong>My Herald Library</strong><small>The root of your writing library</small></span>{moveDestination === '' && <b>✓</b>}</button>{renderMoveDestinations(tree, 0, contextNode)}</div><div className="move-selection-path">DESTINATION &nbsp; <strong>{moveDestination || 'My Herald Library'}</strong></div></Modal>}
+      {confirmation && <Modal title={confirmation.title} subtitle={confirmation.description} onClose={() => resolveConfirmation(false)} footer={<><button className="ghost-btn" onClick={() => resolveConfirmation(false)}>{confirmation.cancelLabel || 'Keep it'}</button><button className={confirmation.danger ? 'danger-confirm-btn' : 'primary-btn'} onClick={() => resolveConfirmation(true)}>{confirmation.confirmLabel || 'Continue'}</button></>}><div className="confirmation-ornament"><span>☿</span><small>THE SCRIPTORIUM KEEPS A RECORD</small></div></Modal>}
       {modal === 'context' && contextNode && <Modal title={contextNode.name} subtitle={getRelativeLabel(contextNode.relativePath)} onClose={() => { setModal(null); setContextNode(null); }}>
         <div className="context-actions">
           {contextNode.kind === 'folder' && <button onClick={() => contextAction('new-chapter')}>＋ Create a chapter / writing</button>}
@@ -867,7 +917,7 @@ function App() {
           <button className="danger-action" onClick={() => contextAction('delete')}>♲ Send to the Lost &amp; Found</button>
         </div>
       </Modal>}
-      <div className={modal === 'apollo' ? 'apollo-overlay' : 'apollo-overlay is-hidden'} onMouseDown={e => e.target === e.currentTarget && setModal(null)}><ApolloStand tracks={apolloTracks} onAddTracks={addApolloTracks} onRemoveTrack={removeApolloTrack} onClose={() => setModal(null)} onExposeControls={exposeApolloToggle} onPlaybackState={updateApolloPlayback} /></div>
+      <div className={modal === 'apollo' ? 'apollo-overlay' : 'apollo-overlay is-hidden'} onMouseDown={e => e.target === e.currentTarget && setModal(null)}><ApolloStand tracks={apolloTracks} onAddTracks={addApolloTracks} onRemoveTrack={removeApolloTrack} onClose={() => setModal(null)} onExposeControls={exposeApolloControls} onPlaybackState={updateApolloPlayback} /></div>
       {modal === 'settings' && <Modal title="Shape your scriptorium" subtitle="Your library is yours. Choose where it lives and how its pages feel." onClose={() => setModal(null)} footer={<><button className="ghost-btn" onClick={() => setModal(null)}>Cancel</button><button className="primary-btn" onClick={saveSettings}>Save settings</button></>}>
         <div className="settings-section"><div className="settings-heading">THE ATMOSPHERE</div><div className="theme-grid">{THEMES.map(theme => <button key={theme.id} className={`theme-option ${settingsDraft.theme === theme.id ? 'chosen' : ''}`} onClick={() => setSettingsDraft({ ...settingsDraft, theme: theme.id })}><span style={{ background: theme.swatch }} /><small>{theme.label}</small></button>)}</div></div>
         <div className="settings-grid">
