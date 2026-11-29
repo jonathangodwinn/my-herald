@@ -767,37 +767,87 @@ function App() {
     </button>
   );
 
-  const renderHome = () => (
-    <div className="home-content">
-      <section className="welcome-banner">
-        <div className="banner-stars">✧　·　✦　　·　✧</div>
-        <div className="banner-emblem"><img src="./my-herald-logo.png" alt="My Herald emblem" onError={e => { e.currentTarget.style.display = 'none'; }} /></div>
-        <div className="banner-copy">
-          <div className="eyebrow">A WAYSTATION FOR WORDS</div>
-          <h1>Welcome to<br /><em>the crossroads.</em></h1>
-          <p>Set your stories, verses and fragments upon the road. My Herald keeps each one in its proper place, ready when inspiration calls.</p>
-          <div className="banner-actions"><button className="primary-btn" onClick={() => newDocument('Independent Writing')}>＋ New writing</button><button className="ghost-btn" onClick={newProject}>＋ New project</button></div>
+  const renderHome = () => {
+    const recentDocuments = getRecentDocuments();
+    const recentDocument = recentDocuments[0] || null;
+    let currentProject = null;
+    if (recentDocument) {
+      const parts = recentDocument.relativePath.split('/');
+      for (let length = parts.length - 1; length > 0; length -= 1) {
+        const candidate = findNode(tree, parts.slice(0, length).join('/'));
+        if (candidate && candidate.kind === 'folder' && candidate.folderType === 'project') {
+          currentProject = candidate;
+          break;
+        }
+      }
+      if (!currentProject) currentProject = findNode(tree, getParent(recentDocument.relativePath));
+    }
+    if (!currentProject) currentProject = tree.find(item => item.name === 'Independent Writing') || tree.find(item => item.name === 'Projects');
+    const openRecent = () => recentDocument && openNode(recentDocument);
+    const openProject = () => currentProject ? openNode(currentProject) : newProject();
+    const exportRecent = async () => {
+      if (!recentDocument) return;
+      if (activeDoc && activeDoc.relativePath === recentDocument.relativePath && !(await flushPending())) return;
+      try {
+        const result = await window.herald.exportCopy({ relativePath: recentDocument.relativePath, title: recentDocument.title });
+        if (result && (result.success || result.path)) setToast('A Word copy has been prepared for the road.');
+        else if (!result || !result.canceled) setToast('The export could not be completed.');
+      } catch (_) { setToast('The export could not be completed.'); }
+    };
+    const shareRecent = async () => {
+      if (!recentDocument) return;
+      try { await window.herald.revealItem(getParent(recentDocument.relativePath)); }
+      catch (_) { setToast('The manuscript location could not be opened.'); }
+    };
+    return (
+      <div className="home-content crossroads-home">
+        <div className="crossroads-hero-grid">
+          <section className="welcome-banner">
+            <div className="banner-copy">
+              <div className="eyebrow"><span>✦</span> A SCRIPTORIUM FOR DREAMERS <span>✦</span></div>
+              <h1>Welcome to<br /><em>the Scriptorium.</em></h1>
+              <p>Let the words flow, and the stars guide your hand. Your stories, poems and worlds find a home here.</p>
+              <div className="banner-actions">
+                <button className="primary-btn" onClick={() => newDocument('Independent Writing')}><span>✒</span> New Writing</button>
+                <button className="ghost-btn" onClick={newProject}><span>▰</span> Open Project</button>
+              </div>
+              <div className="banner-motto">WRITE · DREAM · INSPIRE</div>
+            </div>
+            <div className="banner-sky-ornament" aria-hidden="true"><span className="banner-orbit orbit-a"/><span className="banner-orbit orbit-b"/><span className="banner-star star-1">✦</span><span className="banner-star star-2">✧</span><span className="banner-star star-3">✦</span></div>
+            <div className="banner-caption">✦ THE ROADS ARE OPEN · THE PAGE IS YOURS ✦</div>
+          </section>
+          <CurrentProjectPanel
+            document={recentDocument}
+            projectName={currentProject ? currentProject.name : 'Independent Writing'}
+            pageCount={recentDocument ? (recentDocument.pageCount || pageCountFromJson(recentDocument.tiptapJson)) : 1}
+            wordCount={recentDocument ? (recentDocument.wordCount || 0) : 0}
+            onOpen={openRecent}
+            onOpenProject={openProject}
+            onNewProject={newProject}
+            onImport={doImport}
+            onExport={exportRecent}
+            onShare={shareRecent}
+          />
         </div>
-        <div className="banner-caption">✦ CARRY YOUR WORDS. KEEP THEIR STORIES. ✦</div>
-      </section>
-      <div className="stats-row">
-        <div className="stat"><span className="stat-glyph">✧</span><strong>{allDocs.length}</strong><small>WRITINGS</small></div>
-        <div className="stat"><span className="stat-glyph">▰</span><strong>{tree.find(n => n.name === 'Projects')?.children?.length || 0}</strong><small>PROJECTS</small></div>
-        <div className="stat"><span className="stat-glyph">✒</span><strong>{allDocs.reduce((sum, doc) => sum + (doc.wordCount || 0), 0).toLocaleString()}</strong><small>WORDS IN YOUR LIBRARY</small></div>
+        <div className="stats-row">
+          <div className="stat"><span className="stat-glyph">✧</span><strong>{allDocs.length}</strong><small>WRITINGS</small></div>
+          <div className="stat"><span className="stat-glyph">▰</span><strong>{tree.find(n => n.name === 'Projects')?.children?.length || 0}</strong><small>PROJECTS</small></div>
+          <div className="stat"><span className="stat-glyph">✒</span><strong>{allDocs.reduce((sum, doc) => sum + (doc.wordCount || 0), 0).toLocaleString()}</strong><small>WORDS IN YOUR LIBRARY</small></div>
+        </div>
+        <div className="section-heading"><div><span className="eyebrow">PICK UP THE THREAD</span><h2>Recent Works</h2></div><span className="heading-flourish">✦ ───────── ✦</span></div>
+        <div className="library-grid">
+          {recentDocuments.length ? recentDocuments.map(renderFolderCard) : <div className="empty-library"><div className="empty-star">✧</div><h3>The first page is still blank.</h3><p>Create a project, open a chapter, and give it its first sentence.</p><button className="ghost-btn" onClick={newProject}>Create your first project</button></div>}
+        </div>
+        <div className="section-heading"><div><span className="eyebrow">YOUR COLLECTIONS</span><h2>Places to begin</h2></div></div>
+        <div className="quick-collections">
+          {['Projects', 'Independent Writing', 'Research & Notes'].map(name => {
+            const node = tree.find(item => item.name === name);
+            return node && <button className="collection-card" key={name} onClick={() => setOpenFolder(node)}><span>{ICONS[name] || '✦'}</span><div><strong>{name}</strong><small>{node.itemCount || 0} writings and folders</small></div><b>↗</b></button>;
+          })}
+        </div>
       </div>
-      <div className="section-heading"><div><span className="eyebrow">PICK UP THE THREAD</span><h2>Recently opened</h2></div><span className="heading-flourish">✦ ───────── ✦</span></div>
-      <div className="library-grid">
-        {getRecentDocuments().length ? getRecentDocuments().map(renderFolderCard) : <div className="empty-library"><div className="empty-star">✧</div><h3>The first page is still blank.</h3><p>Create a project, open a chapter, and give it its first sentence.</p><button className="ghost-btn" onClick={newProject}>Create your first project</button></div>}
-      </div>
-      <div className="section-heading"><div><span className="eyebrow">YOUR COLLECTIONS</span><h2>Places to begin</h2></div></div>
-      <div className="quick-collections">
-        {['Projects', 'Independent Writing', 'Research & Notes'].map(name => {
-          const node = tree.find(item => item.name === name);
-          return node && <button className="collection-card" key={name} onClick={() => setOpenFolder(node)}><span>{ICONS[name] || '✦'}</span><div><strong>{name}</strong><small>{node.itemCount || 0} writings and folders</small></div><b>↗</b></button>;
-        })}
-      </div>
-    </div>
-  );
+    );
+  };
 
   const renderFolder = () => (
     <div className="folder-view">
