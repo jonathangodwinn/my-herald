@@ -1652,3 +1652,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
 .tree-row.active { background:color-mix(in srgb,var(--gold) 17%,transparent); }
 .tree-row.active .tree-name { color:var(--gold-bright); }
 .tiptap-content .herald-page-break:after { content:none!important; display:none!important; }
+
+/* Apollo never stops keeping time: a slow pluck at rest, a lively phrase during playback. */
+.apollo-mini-plucking-hand {
+  opacity:.55;
+  animation:apollo-finger-pluck 3.7s ease-in-out infinite;
+}
+.apollo-mini-string-glint { animation:apollo-strings-sing 3.9s ease-in-out infinite; }
+.apollo-mini-strum { animation:apollo-strum 4.2s ease-in-out infinite; }
+.apollo-mini-portrait.is-playing .apollo-mini-plucking-hand { animation-duration:.72s; }
+.apollo-mini-portrait.is-playing .apollo-mini-string-glint { animation-duration:1.1s; }
+.apollo-mini-portrait.is-playing .apollo-mini-strum { animation-duration:1.1s; }
