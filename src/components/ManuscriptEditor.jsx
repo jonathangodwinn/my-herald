@@ -392,30 +392,6 @@ export default function ManuscriptEditor({
     const markers = getPageMarkers(instance);
     return Math.max(1, markers.length || 1);
   }
-  function syncManualBreakHeights(instance) {
-    if (!instance?.view?.dom) return;
-    const markers = getPageMarkers(instance);
-    if (!markers.length) return;
-    const zoom = Math.max(.6, Math.min(2, Number(preferences.zoom || 100) / 100));
-    let transaction = instance.state.tr;
-    let changed = false;
-    instance.state.doc.descendants((node, position) => {
-      if (node.type.name !== 'pageBreak') return true;
-      const dom = instance.view.nodeDOM(position);
-      if (!dom?.getBoundingClientRect) return true;
-      const page = folioAtPosition(instance, position);
-      const boundary = markers[page - 1]?.querySelector('.breaker')?.getBoundingClientRect().top;
-      if (!Number.isFinite(boundary)) return true;
-      const top = dom.getBoundingClientRect().top;
-      const fill = Math.max(30, Math.min(paperHeight, Math.round((boundary - top - 6) / zoom)));
-      if (Math.abs(fill - (Number(node.attrs.fill) || 30)) > 4) {
-        transaction = transaction.setNodeMarkup(position, undefined, { ...node.attrs, fill });
-        changed = true;
-      }
-      return true;
-    });
-    if (changed) instance.view.dispatch(transaction);
-  }
   function folioAtPosition(instance, position) {
     if (!instance?.view?.dom) return 1;
     const root = instance.view.dom;
@@ -428,12 +404,7 @@ export default function ManuscriptEditor({
       const rect = instance.view.coordsAtPos(safePosition);
       y = (rect.top + rect.bottom) / 2;
     } catch (_) { return 1; }
-    let page = 1;
-    for (const boundary of boundaries) {
-      if (y > boundary + 1) page += 1;
-      else break;
-    }
-    return Math.max(1, Math.min(page, readPageCount(instance)));
+    return getPageFromVerticalPosition(y, boundaries, readPageCount(instance));
   }
   function flashPageTurn(direction) {
     setPageTurnDirection(direction);
