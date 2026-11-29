@@ -123,6 +123,7 @@ export default function ManuscriptEditor({
   const [showFind, setShowFind] = useState(false);
   const [showLayout, setShowLayout] = useState(false);
   const [activeTab, setActiveTab] = useState('quill');
+  const [openMenu, setOpenMenu] = useState(null);
   const [findStatus, setFindStatus] = useState('');
   const [font, setFont] = useState(doc.meta?.font || preferences.defaultFont || 'Segoe Script');
   const [fontSize, setFontSize] = useState(String(preferences.fontSize || 12));
@@ -135,6 +136,7 @@ export default function ManuscriptEditor({
   const [pageArrival, setPageArrival] = useState(false);
   const [pageTurnDirection, setPageTurnDirection] = useState('forward');
   const pageArrivalTimer = useRef(null);
+  const menuRootRef = useRef(null);
   const lastFindIndex = useRef(-1);
   const lastReportedPageCount = useRef(1);
   const zoomSaveTimer = useRef(null);
@@ -205,6 +207,22 @@ export default function ManuscriptEditor({
       updateRefs.current.onChange({ html, tiptapJson: json, wordCount: words, pageCount: folios, font: updateRefs.current.font, lineSpacing: updateRefs.current.lineSpacing });
     }
   }, [doc.relativePath]);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const closeOutside = event => {
+      if (!menuRootRef.current?.contains(event.target)) setOpenMenu(null);
+    };
+    const closeOnEscape = event => {
+      if (event.key === 'Escape') setOpenMenu(null);
+    };
+    document.addEventListener('pointerdown', closeOutside, true);
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside, true);
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [openMenu]);
 
   useEffect(() => {
     if (editor) setWordCount(countWords(editor.getText()));
@@ -594,12 +612,96 @@ export default function ManuscriptEditor({
 
   if (!editor) return <div className="editor-loading">Preparing the manuscript…</div>;
 
+  const performMenuAction = async action => {
+    setOpenMenu(null);
+    try {
+      await action();
+    } catch (error) {
+      setFindStatus('The command could not be completed: ' + (error?.message || String(error)));
+    }
+  };
+  const menuGroups = [
+    { label: 'File', items: [
+      { label: 'Save manuscript', shortcut: 'Ctrl+S', action: () => onSaveNow?.() },
+      { label: 'Export Word copy…', action: () => onExport?.() },
+      { label: 'Open Chronicle…', action: () => onSnapshots?.() },
+      { label: 'Print / Save as PDF', action: () => window.print() }
+    ]},
+    { label: 'Edit', items: [
+      { label: 'Undo', shortcut: 'Ctrl+Z', disabled: !editor.can().undo(), action: () => editor.chain().focus().undo().run() },
+      { label: 'Redo', shortcut: 'Ctrl+Shift+Z', disabled: !editor.can().redo(), action: () => editor.chain().focus().redo().run() },
+      { label: 'Select all', shortcut: 'Ctrl+A', action: () => editor.chain().focus().selectAll().run() },
+      { label: 'Seek & Rewrite…', action: () => activateTab('find') }
+    ]},
+    { label: 'View', items: [
+      { label: focusMode ? 'Leave Focus Mode' : 'Enter Focus Mode', action: () => setFocusMode(value => !value) },
+      { label: 'Zoom out', action: () => changeLayout({ zoom: Math.max(60, Number(preferences.zoom || 100) - 10) }) },
+      { label: 'Zoom in', action: () => changeLayout({ zoom: Math.min(200, Number(preferences.zoom || 100) + 10) }) },
+      { label: 'Parchment & Page settings…', action: () => activateTab('layout') }
+    ]},
+    { label: 'Insert', items: [
+      { label: 'New page break', shortcut: 'Ctrl+Enter', action: () => insertPageBreak(false) },
+      { label: 'Insert blank page at end', action: () => insertPageBreak(true) },
+      { label: 'Image…', action: () => insertImage() },
+      { label: 'Table', action: () => insertTable() },
+      { label: 'Hyperlink…', action: () => insertLink() },
+      { label: 'Horizontal rule', action: () => editor.chain().focus().setHorizontalRule().run() }
+    ]},
+    { label: 'Format', items: [
+      { label: 'Bold', shortcut: 'Ctrl+B', action: () => editor.chain().focus().toggleBold().run() },
+      { label: 'Italic', shortcut: 'Ctrl+I', action: () => editor.chain().focus().toggleItalic().run() },
+      { label: 'Underline', shortcut: 'Ctrl+U', action: () => editor.chain().focus().toggleUnderline().run() },
+      { label: 'Align left', action: () => editor.chain().focus().setTextAlign('left').run() },
+      { label: 'Center', action: () => editor.chain().focus().setTextAlign('center').run() },
+      { label: 'Align right', action: () => editor.chain().focus().setTextAlign('right').run() },
+      { label: 'Justify', action: () => editor.chain().focus().setTextAlign('justify').run() }
+    ]},
+    { label: 'Tools', items: [
+      { label: 'Seek & Rewrite…', action: () => activateTab('find') },
+      { label: 'Page layout…', action: () => activateTab('layout') },
+      { label: 'Clear formatting', action: () => editor.chain().focus().unsetAllMarks().clearNodes().run() },
+      { label: wordCount.toLocaleString() + ' words · ' + pageCount + ' pages', disabled: true, action: () => {} }
+    ]}
+  ];
+
   return (
     <div className={`document-workspace ${focusMode ? 'focus-mode' : ''}`}>
       <div className="document-toolbar-wrap">
         <div className="document-topline">
           <div className="doc-crumb">THE SCRIPTORIUM <span>☿</span> {doc.docType || 'MANUSCRIPT'}</div>
           <div className="doc-save-indicator"><span className={`save-led ${saveStatus === 'saving' ? 'saving' : saveStatus === 'error' ? 'error' : ''}`} />{saveStatus === 'saving' ? 'Inscribing your words…' : saveStatus === 'protected' ? 'A recovery copy is safe · Word file updating' : saveStatus === 'error' ? 'Save needs attention' : 'Inscribed safely on this device'}</div>
+        </div>
+        <div className="editor-menubar" role="menubar" aria-label="Manuscript commands" ref={menuRootRef}>
+          {menuGroups.map(group => (
+            <div className="editor-menu-group" key={group.label}>
+              <button
+                type="button"
+                className={`editor-menu-trigger ${openMenu === group.label ? 'active' : ''}`}
+                aria-haspopup="menu"
+                aria-expanded={openMenu === group.label}
+                onClick={() => setOpenMenu(current => current === group.label ? null : group.label)}
+              >
+                {group.label}
+              </button>
+              {openMenu === group.label && (
+                <div className="editor-menu-popover" role="menu" aria-label={group.label}>
+                  {group.items.map((item, index) => (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="editor-menu-item"
+                      key={group.label + '-' + index}
+                      disabled={Boolean(item.disabled)}
+                      onClick={() => performMenuAction(item.action)}
+                    >
+                      <span>{item.label}</span>
+                      {item.shortcut && <small>{item.shortcut}</small>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
         </div>
         <div className="doc-title-row">
           <input className="document-title-input" value={titleValue} onChange={e => setTitleValue(e.target.value)} onBlur={() => onRename(titleValue)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} aria-label="Document title" />

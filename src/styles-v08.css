@@ -564,3 +564,27 @@ button { -webkit-tap-highlight-color:transparent; }
   .editor-menu-trigger { padding-inline:8px; }
   .editor-menu-popover { position:fixed; top:112px; left:10px; }
 }
+
+/* A recoverable fallback keeps an editor exception from blanking the whole writing room. */
+.editor-error-state {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:14px; min-height:min(680px,72vh); margin:clamp(18px,4vw,54px);
+  padding:clamp(28px,5vw,64px); text-align:center;
+  border:1px solid var(--line); border-radius:16px;
+  color:var(--text-main);
+  background:
+    radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--gold) 14%,transparent),transparent 55%),
+    linear-gradient(145deg,var(--panel),var(--frame));
+  box-shadow:0 22px 60px #0006,inset 0 0 0 4px #fff1;
+}
+.editor-error-sigil {
+  display:grid; place-items:center; width:58px; height:58px; border:1px solid var(--gold);
+  border-radius:50%; color:var(--gold-bright); font:30px 'Cormorant Garamond',Georgia,serif;
+  box-shadow:0 0 22px var(--gold-glow);
+}
+.editor-error-state>small { color:var(--gold); letter-spacing:.2em; font-size:9px; }
+.editor-error-state h2 { margin:0; color:var(--text-main); font:500 clamp(28px,3vw,40px) 'Cormorant Garamond',Georgia,serif; }
+.editor-error-state p { max-width:560px; color:var(--muted); line-height:1.6; }
+.editor-error-state details { max-width:620px; width:100%; color:var(--text-soft); text-align:left; }
+.editor-error-state summary { cursor:pointer; color:var(--gold); }
+.editor-error-state pre { overflow:auto; white-space:pre-wrap; padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--surface-deep); font-size:11px; }

@@ -132,6 +132,40 @@ function Modal({ title, subtitle, children, onClose, footer }) {
   );
 }
 
+class EditorErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch(error, info) {
+    console.error('My Herald manuscript editor failed to render:', error, info);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <section className="editor-error-state" role="alert" aria-live="assertive">
+          <div className="editor-error-sigil">☿</div>
+          <small>THE SCRIPTORIUM NEEDS ATTENTION</small>
+          <h2>This manuscript could not be opened.</h2>
+          <p>The editor stopped before this page could be displayed. Your local Word file has not been deleted. Unsaved changes may still need recovery.</p>
+          <details>
+            <summary>Technical details</summary>
+            <pre>{this.state.error?.message || String(this.state.error)}</pre>
+          </details>
+          <button className="primary-btn" type="button" onClick={this.props.onReturn}>Return to the Scriptorium</button>
+        </section>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function App() {
   const [tree, setTree] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -939,8 +973,19 @@ function App() {
           {view === 'search' && renderSearch()}
           {view === 'starred' && renderStarred()}
           {view === 'auditorium' && <Auditorium currentFile={readerFile} sources={readerSources} onOpenSource={openAuditoriumSource} onRemoveSource={removeAuditoriumSource} onChooseFile={chooseAuditoriumFile} onClose={() => setView('home')} />}
-          {view === 'editor' && activeDoc && <ManuscriptEditor
+          {view === 'editor' && activeDoc && <EditorErrorBoundary
             key={activeDoc.relativePath}
+            onReturn={async () => {
+              if (!(await flushPending())) {
+                showToast('The manuscript could not be secured. Keep it open and try again.');
+                return;
+              }
+              setActiveDoc(null);
+              activeDocRef.current = null;
+              setView(activeFolder ? 'folder' : 'home');
+            }}
+          >
+            <ManuscriptEditor
             doc={activeDoc}
             preferences={preferences}
             onChange={onEditorChange}
@@ -954,7 +999,8 @@ function App() {
             onToggleStar={toggleDocumentStar}
             onDelete={deleteActiveDocument}
             onLayoutChange={updateLayoutPreferences}
-          />}
+            />
+          </EditorErrorBoundary>}
         </div>
       </main>
       {isLoading && <div className="loading-screen" role="status" aria-live="polite">
