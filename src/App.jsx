@@ -1006,7 +1006,7 @@ function App() {
       {isLoading && <div className="loading-screen" role="status" aria-live="polite">
         <div className="splash-orbit splash-orbit-one" />
         <div className="splash-orbit splash-orbit-two" />
-        <div className="splash-mark"><img src="./my-herald-logo.png" alt="" /></div>
+        <div className="splash-mark"><img src="./my-herald-logo.webp" alt="" /></div>
         <div className="splash-overline">THE ROADS ARE OPEN</div>
         <h1>My Herald</h1>
         <p>Gathering your pages. Setting your words in order.</p>
