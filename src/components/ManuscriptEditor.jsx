@@ -136,6 +136,7 @@ export default function ManuscriptEditor({
   const [pageTurnDirection, setPageTurnDirection] = useState('forward');
   const pageArrivalTimer = useRef(null);
   const lastFindIndex = useRef(-1);
+  const lastReportedPageCount = useRef(1);
   const zoomSaveTimer = useRef(null);
   const zoomRef = useRef(Number(preferences.zoom || 100));
   const updateRefs = useRef({ onChange, font, lineSpacing: preferences.lineSpacing || 1.55 });
@@ -200,6 +201,7 @@ export default function ManuscriptEditor({
       setWordCount(words);
       setPageCount(previous => previous === folios ? previous : folios);
       setCurrentFolio(previous => previous === activePage ? previous : activePage);
+      lastReportedPageCount.current = folios;
       updateRefs.current.onChange({ html, tiptapJson: json, wordCount: words, pageCount: folios, font: updateRefs.current.font, lineSpacing: updateRefs.current.lineSpacing });
     }
   }, [doc.relativePath]);
@@ -219,10 +221,12 @@ export default function ManuscriptEditor({
       editor.commands.setContent(content, { emitUpdate: false });
       setWordCount(countWords(editor.getText()));
       setPageCount(readPageCount(editor));
+      lastReportedPageCount.current = readPageCount(editor);
       setCurrentFolio(1);
     } else {
       setWordCount(doc.meta?.wordCount || countWords(doc.html || ''));
       setPageCount(1);
+      lastReportedPageCount.current = 1;
     }
   }, [doc.relativePath, editor]);
 
@@ -281,6 +285,17 @@ export default function ManuscriptEditor({
         const active = folioAtPosition(editor, editor.state.selection.from);
         setPageCount(previous => previous === count ? previous : count);
         setCurrentFolio(previous => previous === active ? previous : active);
+        if (lastReportedPageCount.current !== count) {
+          lastReportedPageCount.current = count;
+          updateRefs.current.onChange({
+            html: editor.getHTML(),
+            tiptapJson: editor.getJSON(),
+            wordCount: countWords(editor.getText()),
+            pageCount: count,
+            font: updateRefs.current.font,
+            lineSpacing: updateRefs.current.lineSpacing
+          });
+        }
       });
     };
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
@@ -528,7 +543,11 @@ export default function ManuscriptEditor({
     editor.commands.setTextSelection(nextCursor);
     editor.view.dom.focus({ preventScroll: true });
     setCurrentFolio(oldPage + 1);
-    requestAnimationFrame(() => requestAnimationFrame(() => jumpToFolio(oldPage + 1)));
+    setTimeout(() => {
+      const measured = readPageCount(editor);
+      setPageCount(measured);
+      jumpToFolio(Math.min(oldPage + 1, measured));
+    }, 140);
   }
   function insertTable() {
     editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
