@@ -338,7 +338,7 @@ async function applyPresence(payload = {}) {
     const pages = Math.max(1, Number(payload.pages || 1));
     await rpcClient.setActivity({
       details: detail,
-      state: [`Project: ${project}`, `Writing: ${chapter}`, `${pages} folios`, `${words.toLocaleString()} words`].filter(Boolean).join(' · ').slice(0, 120),
+      state: [`Project: ${project}`, `Writing: ${chapter}`, `${pages} pages`, `${words.toLocaleString()} words`].filter(Boolean).join(' · ').slice(0, 120),
       timestamps: { start: discordSessionStartedAt || Date.now() },
       assets: { large_image: 'herald', large_text: `${project} · ${chapter}` },
       instance: false
@@ -497,6 +497,7 @@ ipcMain.handle('herald:create-document', async (_event, payload = {}) => {
     savedHtml: html,
     starred: false,
     wordCount: 0,
+    pageCount: 1,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     savedFileMtimeMs: (await fs.promises.stat(resolveInLibrary(relativePath))).mtimeMs,
@@ -542,6 +543,7 @@ ipcMain.handle('herald:autosave-draft', async (_event, payload = {}) => {
     lineSpacing: Number(payload.lineSpacing || preferences.lineSpacing || 1.55),
     starred: Boolean(payload.starred ?? previous?.starred),
     wordCount: Math.max(0, Number(payload.wordCount || 0)),
+    pageCount: Math.max(1, Number(payload.pageCount || previous?.pageCount || 1)),
     draftSavedAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     revision: previous?.revision || 1
@@ -575,6 +577,7 @@ ipcMain.handle('herald:save-document', async (_event, payload = {}) => {
     lineSpacing,
     starred: Boolean(payload.starred ?? previous?.starred),
     wordCount: Math.max(0, Number(payload.wordCount || 0)),
+    pageCount: Math.max(1, Number(payload.pageCount || previous?.pageCount || 1)),
     updatedAt: new Date().toISOString(),
     savedFileMtimeMs: stat.mtimeMs,
     revision: (previous?.revision || 0) + 1,
