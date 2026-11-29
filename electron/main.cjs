@@ -332,15 +332,15 @@ async function applyPresence(payload = {}) {
       discordSessionStartedAt = Date.now();
     }
     const detail = 'Bleeding onto the parchment';
-    const chapter = String(payload.title || 'Untitled writing').slice(0, 44);
-    const project = String(payload.project || 'Independent Writing').split('/').filter(Boolean).slice(-2).join(' / ').slice(0, 34);
+    const chapter = String(payload.title || 'Untitled writing').slice(0, 38);
+    const project = String(payload.project || 'Independent Writing').split('/').filter(Boolean).slice(-2).join(' / ').slice(0, 32);
     const words = Number(payload.wordCount || 0);
     const pages = Math.max(1, Number(payload.pages || 1));
     await rpcClient.setActivity({
       details: detail,
-      state: [`${chapter}`, `${pages} page${pages === 1 ? '' : 's'}`, `${words.toLocaleString()} words`, project].filter(Boolean).join(' · ').slice(0, 120),
+      state: [`Project: ${project}`, `Writing: ${chapter}`, `${pages} folios`, `${words.toLocaleString()} words`].filter(Boolean).join(' · ').slice(0, 120),
       timestamps: { start: discordSessionStartedAt || Date.now() },
-      assets: { large_image: 'herald', large_text: 'My Herald · The writer’s sanctuary' },
+      assets: { large_image: 'herald', large_text: `${project} · ${chapter}` },
       instance: false
     });
     latestPresence = payload;
@@ -605,9 +605,18 @@ ipcMain.handle('herald:move-item', async (_event, payload = {}) => {
   const oldRel = String(payload.relativePath || '');
   const destRel = String(payload.destinationRelative || '');
   const oldAbs = resolveInLibrary(oldRel);
+  const destinationAbs = resolveInLibrary(destRel);
+  const sourceStat = await fs.promises.stat(oldAbs);
+  const destinationStat = await fs.promises.stat(destinationAbs).catch(() => null);
+  if (!destinationStat?.isDirectory()) throw new Error('Choose an existing folder in your My Herald library.');
+  const resolvedSource = path.resolve(oldAbs);
+  const resolvedDestination = path.resolve(destinationAbs);
+  if (sourceStat.isDirectory() && (resolvedDestination === resolvedSource || resolvedDestination.startsWith(resolvedSource + path.sep))) {
+    throw new Error('A shelf cannot be moved into itself or one of its own descendants.');
+  }
   const newRel = [destRel, path.posix.basename(toPosix(oldRel))].filter(Boolean).join('/');
   const newAbs = resolveInLibrary(newRel);
-  if (newAbs.startsWith(oldAbs + path.sep)) throw new Error('A folder cannot be moved into itself.');
+  if (path.resolve(newAbs) === resolvedSource) throw new Error('This item already rests on that shelf.');
   if (fs.existsSync(newAbs)) throw new Error('An item with that name already exists in the destination.');
   await fs.promises.mkdir(path.dirname(newAbs), { recursive: true });
   await fs.promises.rename(oldAbs, newAbs);
