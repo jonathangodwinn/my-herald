@@ -45,7 +45,8 @@ const PageBreak = Node.create({
     }];
   },
   addNodeView() {
-    return ({ view, editor }) => {
+    return ({ editor }) => {
+      const view = editor.view;
       const dom = document.createElement('div');
       dom.className = 'herald-page-break page-break';
       dom.setAttribute('data-herald-page-break', 'true');
