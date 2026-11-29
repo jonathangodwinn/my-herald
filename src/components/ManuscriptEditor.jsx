@@ -178,6 +178,37 @@ export default function ManuscriptEditor({
   const [fontSize, setFontSize] = useState(String(preferences.fontSize || 12));
   const [wordCount, setWordCount] = useState(doc.meta?.wordCount || 0);
   const [pageCount, setPageCount] = useState(1);
+
+  useEffect(() => {
+    const zoom = Math.max(0.6, Math.min(2, Number(preferences.zoom || 100) / 100));
+    document.documentElement.style.setProperty('--user-zoom', String(zoom));
+  }, [preferences.zoom]);
+
+  useEffect(() => {
+    if (!editor) return;
+    const handleKeyDown = event => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        insertPageBreak(false);
+      }
+    };
+    editor.view.dom.addEventListener('keydown', handleKeyDown);
+    return () => editor.view.dom.removeEventListener('keydown', handleKeyDown);
+  }, [editor, preferences.zoom]);
+
+  useEffect(() => {
+    const stage = document.querySelector('.paper-stage');
+    if (!stage) return;
+    const handleWheel = event => {
+      if (!(event.ctrlKey || event.metaKey) || event.deltaY === 0) return;
+      event.preventDefault();
+      const current = Number(preferences.zoom || 100);
+      const next = Math.max(60, Math.min(200, current + (event.deltaY < 0 ? 5 : -5)));
+      changeLayout({ zoom: next });
+    };
+    stage.addEventListener('wheel', handleWheel, { passive: false });
+    return () => stage.removeEventListener('wheel', handleWheel);
+  }, [editor, preferences.zoom]);
   const [currentFolio, setCurrentFolio] = useState(1);
   const [focusMode, setFocusMode] = useState(false);
   const [showLinkDialog, setShowLinkDialog] = useState(false);
