@@ -1,6 +1,10 @@
 export function normalizeEditorZoom(value) {
   const number = Number(value);
-  return Number.isFinite(number) ? Math.min(2, Math.max(0.6, number / (number > 10 ? 100 : 1))) : 1;
+  if (!Number.isFinite(number)) return 1;
+  // Values above 2 are treated as user-facing percentages (60..200).
+  // Values from 0.6..2 are already CSS scale factors.
+  const scale = number > 2 ? number / 100 : number;
+  return Math.min(2, Math.max(0.6, scale));
 }
 
 export function calculatePageBreakSpacerHeight(top, nextBoundary, zoom = 1) {
