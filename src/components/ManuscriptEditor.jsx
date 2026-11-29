@@ -66,14 +66,17 @@ const PageBreak = Node.create({
           const zoom = normalizeEditorZoom(style.getPropertyValue('--user-zoom').trim() || 1);
           const pageHeight = Number.parseFloat(style.getPropertyValue('--paper-page-height')) || 1123;
           const pageGap = Number.parseFloat(style.getPropertyValue('--paper-page-gap')) || 38;
+          const marginTop = Number.parseFloat(style.getPropertyValue('--paper-margin-top')) || 88;
+          const marginBottom = Number.parseFloat(style.getPropertyValue('--paper-margin-bottom')) || 78;
+          const contentHeight = Math.max(1, pageHeight - marginTop - marginBottom);
           const boundaries = Array.from(view.dom.querySelectorAll('#pages > .rm-page-break .breaker'))
             .map(element => element.getBoundingClientRect().top)
             .filter(value => Number.isFinite(value));
           const previous = boundaries.filter(value => value < top - 2);
           const next = boundaries.find(value => value > top + 2);
-          const rootTop = view.dom.getBoundingClientRect().top;
-          const pageTop = previous.length ? previous[previous.length - 1] + pageGap * zoom : rootTop;
-          const expectedBoundary = pageTop + pageHeight * zoom;
+          const rootTop = view.dom.getBoundingClientRect().top + marginTop * zoom;
+          const pageTop = previous.length ? previous[previous.length - 1] + (pageGap + marginTop) * zoom : rootTop;
+          const expectedBoundary = pageTop + contentHeight * zoom;
           const boundary = Number.isFinite(next) ? next : expectedBoundary;
           const desired = calculatePageBreakSpacerHeight(top, boundary, zoom);
           const current = Number.parseFloat(dom.style.height) || 0;
@@ -194,10 +197,14 @@ export default function ManuscriptEditor({
     const zoom = Math.max(0.6, Math.min(2, Number(preferences.zoom || 100) / 100));
     const dimensions = { A4: [794, 1123], Letter: [816, 1056], A5: [559, 794] }[preferences.pageSize] || [794, 1123];
     const pageHeight = preferences.orientation === 'landscape' ? dimensions[0] : dimensions[1];
+    const marginTop = preferences.margins === 'wide' ? 104 : 88;
+    const marginBottom = preferences.margins === 'wide' ? 94 : 78;
     document.documentElement.style.setProperty('--user-zoom', String(zoom));
     document.documentElement.style.setProperty('--paper-page-height', String(pageHeight));
     document.documentElement.style.setProperty('--paper-page-gap', '38');
-  }, [preferences.zoom, preferences.pageSize, preferences.orientation]);
+    document.documentElement.style.setProperty('--paper-margin-top', String(marginTop));
+    document.documentElement.style.setProperty('--paper-margin-bottom', String(marginBottom));
+  }, [preferences.zoom, preferences.pageSize, preferences.orientation, preferences.margins]);
 
   useEffect(() => {
     if (!editor) return;
