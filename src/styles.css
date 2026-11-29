@@ -827,3 +827,277 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
   76% { opacity:.9; transform:perspective(1600px) rotateY(82deg) translateX(5%); }
   100% { opacity:0; transform:perspective(1600px) rotateY(104deg) translateX(8%); }
 }
+
+
+/* 0.7.4 · Golden Hour: travelling gold-leaf light and Apollo's living medallion */
+.nav-item,.topbar-btn,.subtle-action,.new-sheet-action,.ribbon-tab,
+.primary-btn,.ghost-btn,.move-destination,.apollo-controls button,
+.folio-navigator button,.tree-name,.nav-label-action button,.apollo-track-select {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+}
+.nav-item::after,.topbar-btn::after,.subtle-action::after,.new-sheet-action::after,
+.ribbon-tab::after,.primary-btn::after,.ghost-btn::after,.move-destination::after,
+.apollo-controls button::after,.folio-navigator button::after,.tree-name::after,
+.nav-label-action button::after,.apollo-track-select::after {
+  content:"";
+  position:absolute;
+  z-index:2;
+  top:-65%;
+  bottom:-65%;
+  left:-75%;
+  width:44%;
+  pointer-events:none;
+  opacity:0;
+  transform:translateX(-140%) skewX(-18deg);
+  background:linear-gradient(90deg,transparent 0%,color-mix(in srgb,var(--gold) 18%,transparent) 26%,#fff0bd99 50%,color-mix(in srgb,var(--gold) 24%,transparent) 72%,transparent 100%);
+  filter:blur(.4px);
+}
+.nav-item:hover::after,.topbar-btn:hover::after,.subtle-action:hover::after,
+.new-sheet-action:hover::after,.ribbon-tab:hover::after,.primary-btn:hover::after,
+.ghost-btn:hover::after,.move-destination:hover:not(:disabled)::after,
+.apollo-controls button:hover::after,.folio-navigator button:hover:not(:disabled)::after,
+.tree-name:hover::after,.nav-label-action button:hover::after,
+.apollo-track-select:hover::after {
+  opacity:.95;
+  animation:herald-gold-leaf-sweep .9s cubic-bezier(.18,.68,.25,1) both;
+}
+@keyframes herald-gold-leaf-sweep {
+  0% { transform:translateX(-140%) skewX(-18deg); opacity:0; }
+  18% { opacity:.9; }
+  100% { transform:translateX(430%) skewX(-18deg); opacity:0; }
+}
+.nav-item:hover,.nav-item:focus-visible {
+  transform:translateX(2px);
+  color:color-mix(in srgb,var(--gold) 52%,#fff0cc);
+  border-color:color-mix(in srgb,var(--gold) 68%,transparent);
+  background:linear-gradient(100deg,color-mix(in srgb,var(--gold) 20%,transparent),transparent 82%);
+  box-shadow:inset 3px 0 0 var(--gold),0 0 18px color-mix(in srgb,var(--gold) 15%,transparent);
+}
+.tree-row {
+  transition:background .22s ease,transform .22s ease,box-shadow .22s ease;
+}
+.tree-row:hover {
+  transform:translateX(2px);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 14%,transparent),transparent);
+  box-shadow:inset 2px 0 0 color-mix(in srgb,var(--gold) 75%,transparent);
+}
+.tree-row.active {
+  box-shadow:inset 3px 0 0 var(--gold),0 0 18px color-mix(in srgb,var(--gold) 10%,transparent);
+}
+.topbar-btn,.subtle-action,.new-sheet-action,.ribbon-tab,.primary-btn,.ghost-btn,
+.folio-navigator button,.apollo-controls button,.move-destination {
+  transition:transform .2s cubic-bezier(.2,.75,.25,1),box-shadow .25s ease,border-color .22s ease,background .22s ease,color .22s ease;
+}
+.topbar-btn:hover,.subtle-action:hover,.new-sheet-action:hover,.primary-btn:hover,
+.ghost-btn:hover,.folio-navigator button:hover:not(:disabled),.apollo-controls button:hover:not(:disabled) {
+  transform:translateY(-1px);
+  border-color:color-mix(in srgb,var(--gold) 85%,white 8%);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 18%,transparent),0 5px 18px color-mix(in srgb,var(--gold) 16%,transparent);
+}
+.ribbon-tab:hover {
+  color:#fff0ce;
+  text-shadow:0 0 10px color-mix(in srgb,var(--gold) 52%,transparent);
+}
+.library-card {
+  transition:transform .3s cubic-bezier(.2,.75,.25,1),box-shadow .3s ease,filter .3s ease;
+}
+.library-card:hover {
+  transform:translateY(-5px) scale(1.008);
+  filter:saturate(1.08) brightness(1.025);
+  box-shadow:0 15px 34px #0005,0 0 20px color-mix(in srgb,var(--gold) 18%,transparent);
+}
+.stat {
+  transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease,background .24s ease;
+}
+.stat:hover {
+  transform:translateY(-2px);
+  border-color:color-mix(in srgb,var(--gold) 65%,transparent);
+  box-shadow:0 8px 22px color-mix(in srgb,var(--gold) 12%,transparent);
+}
+.nav-label-action button {
+  transition:transform .2s ease,color .2s ease,text-shadow .2s ease;
+}
+.nav-label-action button:hover {
+  transform:rotate(90deg) scale(1.16);
+  color:#fff0bf;
+  text-shadow:0 0 12px #e5b75f;
+}
+
+/* Apollo's portrait is the supplied illustration, not a replacement cartoon.
+   Motion belongs to the aura, the musical strings and the passing sunlight. */
+.apollo-mini-portrait {
+  position:relative;
+  display:block;
+  width:42px;
+  height:42px;
+  flex:0 0 42px;
+  overflow:visible;
+  isolation:isolate;
+  border-radius:50%;
+  filter:drop-shadow(0 2px 6px color-mix(in srgb,var(--gold) 35%,transparent));
+  transform:translateZ(0);
+  animation:apollo-idle-lilt 5.8s ease-in-out infinite;
+}
+.apollo-mini-image {
+  position:absolute;
+  z-index:1;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+  object-fit:cover;
+  border-radius:50%;
+}
+.apollo-mini-portrait::before {
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:-3px;
+  border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0 22%,#fce5a3 28%,color-mix(in srgb,var(--gold) 85%,white) 34%,transparent 45% 68%,#f1d48c 76%,transparent 90%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.5px),#000 calc(100% - 1px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 1.5px),#000 calc(100% - 1px));
+  opacity:.74;
+  animation:apollo-halo-circuit 10s linear infinite;
+}
+.apollo-mini-outer-halo {
+  position:absolute;
+  z-index:2;
+  inset:-1px;
+  border:1px solid color-mix(in srgb,var(--gold) 65%,transparent);
+  border-radius:50%;
+  box-shadow:0 0 8px color-mix(in srgb,var(--gold) 28%,transparent),inset 0 0 7px #ffe8ad22;
+  pointer-events:none;
+  animation:apollo-aura-breathe 4.2s ease-in-out infinite;
+}
+.apollo-mini-portrait::after {
+  content:"";
+  position:absolute;
+  z-index:3;
+  inset:0;
+  border-radius:50%;
+  pointer-events:none;
+  background:linear-gradient(112deg,transparent 30%,#fff4cb00 40%,#fff4cbb8 49%,#f0c66d77 53%,transparent 65%);
+  transform:translateX(-135%) rotate(8deg);
+  animation:apollo-medallion-glint 6.5s ease-in-out infinite;
+  mix-blend-mode:screen;
+}
+.apollo-mini-string-glint {
+  position:absolute;
+  z-index:4;
+  right:20%;
+  top:35%;
+  width:20%;
+  height:42%;
+  border-left:1px solid #fff1b5;
+  border-right:1px solid #ffdb7d88;
+  opacity:.18;
+  transform:skewY(-8deg);
+  pointer-events:none;
+}
+.apollo-mini-hand-light {
+  position:absolute;
+  z-index:4;
+  left:55%;
+  top:52%;
+  width:15%;
+  height:14%;
+  border-radius:50%;
+  background:radial-gradient(circle,#fff6cfdd 0,#edc36a88 38%,transparent 72%);
+  opacity:.16;
+  filter:blur(1px);
+  pointer-events:none;
+}
+.apollo-mini-spark {
+  position:absolute;
+  z-index:5;
+  color:#fff0b7;
+  line-height:1;
+  text-shadow:0 0 8px #ffc95c,0 0 14px #f3b74b99;
+  pointer-events:none;
+}
+.apollo-mini-spark-one { right:-4px; top:1px; font-size:8px; animation:apollo-spark-orbit 3.2s ease-in-out infinite; }
+.apollo-mini-spark-two { left:-4px; bottom:4px; font-size:7px; animation:apollo-spark-orbit 4.4s ease-in-out -1.3s infinite; }
+.apollo-mini-portrait.is-playing { animation:apollo-idle-lilt 3.2s ease-in-out infinite; }
+.apollo-mini-portrait.is-playing .apollo-mini-outer-halo { animation-duration:1.8s; box-shadow:0 0 13px color-mix(in srgb,var(--gold) 50%,transparent),inset 0 0 9px #ffe8ad33; }
+.apollo-mini-portrait.is-playing::after { animation-duration:2.8s; }
+.apollo-mini-portrait.is-playing .apollo-mini-string-glint { animation:apollo-strings-sing 1.45s ease-in-out infinite; }
+.apollo-mini-portrait.is-playing .apollo-mini-hand-light { animation:apollo-pluck-glow 1.45s ease-in-out infinite; }
+@keyframes apollo-idle-lilt { 0%,100% { transform:translateY(0) scale(1); } 50% { transform:translateY(-1.6px) scale(1.018); } }
+@keyframes apollo-halo-circuit { to { transform:rotate(360deg); } }
+@keyframes apollo-aura-breathe { 0%,100% { opacity:.55; } 50% { opacity:1; } }
+@keyframes apollo-medallion-glint {
+  0%,58% { transform:translateX(-135%) rotate(8deg); opacity:0; }
+  67% { opacity:.9; }
+  82%,100% { transform:translateX(135%) rotate(8deg); opacity:0; }
+}
+@keyframes apollo-strings-sing { 0%,100% { opacity:.18; filter:blur(.3px); } 42% { opacity:1; filter:blur(1px); } 62% { opacity:.34; } }
+@keyframes apollo-pluck-glow { 0%,100% { opacity:.12; transform:scale(.85); } 38% { opacity:.95; transform:scale(1.45); } 57% { opacity:.2; transform:scale(1); } }
+@keyframes apollo-spark-orbit { 0%,100% { transform:scale(.7) rotate(0); opacity:.35; } 50% { transform:scale(1.25) rotate(45deg); opacity:1; } }
+.apollo-mini-button { width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; }
+.apollo-mini-button:hover .apollo-mini-portrait { filter:drop-shadow(0 0 9px color-mix(in srgb,var(--gold) 70%,transparent)); transform:scale(1.07); }
+.apollo-emblem { overflow:visible; padding:0; background:radial-gradient(circle,var(--panel2),var(--frame) 70%); }
+.apollo-emblem::after {
+  content:"";
+  position:absolute;
+  z-index:2;
+  inset:0;
+  border-radius:50%;
+  background:linear-gradient(115deg,transparent 32%,#fff0bf00 42%,#fff0bfa0 50%,transparent 62%);
+  transform:translateX(-130%);
+  animation:apollo-panel-glint 7s ease-in-out infinite;
+  pointer-events:none;
+  mix-blend-mode:screen;
+}
+@keyframes apollo-emblem-breathe { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-2px); } }
+@keyframes apollo-aura-pulse { 0%,100% { opacity:.5; } 50% { opacity:1; } }
+@keyframes apollo-panel-glint { 0%,62% { transform:translateX(-130%); opacity:0; } 72% { opacity:.9; } 92%,100% { transform:translateX(130%); opacity:0; } }
+.apollo-nav img {
+  width:20px;
+  height:20px;
+  object-fit:contain;
+  filter:drop-shadow(0 0 3px color-mix(in srgb,var(--gold) 45%,transparent));
+  transition:transform .3s ease,filter .3s ease;
+}
+.apollo-nav:hover img { transform:rotate(-9deg) scale(1.15); filter:drop-shadow(0 0 8px var(--gold)); }
+.apollo-topbar-player { border-color:color-mix(in srgb,var(--gold) 58%,var(--line)); background:linear-gradient(100deg,var(--panel2),var(--frame2)); }
+.apollo-topbar-player:hover { border-color:var(--gold); box-shadow:0 0 18px color-mix(in srgb,var(--gold) 17%,transparent),inset 0 0 12px color-mix(in srgb,var(--gold) 8%,transparent); }
+.apollo-mini-caption span { transition:color .2s ease,text-shadow .2s ease; }
+.apollo-topbar-player:hover .apollo-mini-caption span { color:#fff0c7; text-shadow:0 0 10px color-mix(in srgb,var(--gold) 55%,transparent); }
+
+/* Living constellations: positions are regenerated when the app mounts. */
+.random-starfield { opacity:.78; }
+.random-starfield span {
+  will-change:transform,opacity;
+  animation:herald-star-drift 8s ease-in-out infinite alternate,herald-star-twinkle 4.7s ease-in-out infinite;
+}
+.random-starfield span:nth-child(3n) { animation-duration:11s,5.8s; }
+.random-starfield span:nth-child(4n) { filter:drop-shadow(0 0 4px #e6c47c77); }
+.random-starfield span:nth-child(7n) { color:#fff0c4; }
+@keyframes herald-star-twinkle { 0%,100% { opacity:.22; filter:brightness(.82); } 48% { opacity:.95; filter:brightness(1.45) drop-shadow(0 0 6px #f1c87899); } }
+
+/* A little theatre in the empty spaces, never over the writing itself. */
+.app-shell::before { opacity:.32; animation:constellation-breathe 12s ease-in-out infinite alternate; }
+@keyframes constellation-breathe { from { opacity:.16; } to { opacity:.42; } }
+.banner-stars { animation:banner-star-drift 8s ease-in-out infinite alternate; text-shadow:0 0 10px #d9b36a55; }
+@keyframes banner-star-drift { from { transform:translateY(0); opacity:.58; } to { transform:translateY(-4px); opacity:1; } }
+.welcome-banner,.folder-hero {
+  box-shadow:inset 0 0 0 1px #f1d89a0a,0 10px 34px #0002;
+  transition:box-shadow .35s ease,border-color .35s ease;
+}
+.welcome-banner:hover,.folder-hero:hover { box-shadow:inset 0 0 0 1px #f1d89a25,0 14px 42px #0004,0 0 25px color-mix(in srgb,var(--gold) 10%,transparent); }
+.nav-item:hover,.topbar-btn:hover,.subtle-action:hover,.new-sheet-action:hover,
+.primary-btn:hover,.ghost-btn:hover,.apollo-controls button:hover,.folio-navigator button:hover:not(:disabled) {
+  filter:brightness(1.08) saturate(1.08);
+}
+@media (prefers-reduced-motion: reduce) {
+  .apollo-mini-portrait,.apollo-mini-portrait::before,.apollo-mini-portrait::after,
+  .apollo-mini-outer-halo,.apollo-mini-spark,.apollo-mini-string-glint,.apollo-mini-hand-light,
+  .apollo-emblem,.apollo-emblem::after,.random-starfield span,.banner-stars,.app-shell::before {
+    animation-duration:.01ms!important; animation-iteration-count:1!important;
+  }
+  .nav-item,.tree-row,.topbar-btn,.subtle-action,.new-sheet-action,.ribbon-tab,
+  .primary-btn,.ghost-btn,.library-card,.stat { transition-duration:.01ms!important; }
+}
