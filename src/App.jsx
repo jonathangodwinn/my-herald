@@ -271,7 +271,7 @@ function App() {
       meta: result.meta || {},
       starred: Boolean(result.meta?.starred),
       wordCount: result.meta?.wordCount || node.wordCount || 0,
-      pageCount: pageCountFromJson(contentJson)
+      pageCount: Math.max(1, Number(result.meta?.pageCount || pageCountFromJson(contentJson)))
     };
     activeDocRef.current = doc;
     latestPayload.current = null;
@@ -375,13 +375,14 @@ function App() {
       html: content.html,
       tiptapJson: content.tiptapJson,
       wordCount: content.wordCount,
+      pageCount: Math.max(1, Number(content.pageCount || pageCountFromJson(content.tiptapJson))),
       font: content.font || activeDoc.meta?.font || preferences.defaultFont,
       lineSpacing: content.lineSpacing || preferences.lineSpacing,
       starred: activeDoc.starred
     };
     latestPayload.current = payload;
     setSaveStatus('saving');
-    setActiveDoc(prev => prev ? ({ ...prev, wordCount: content.wordCount, pageCount: pageCountFromJson(content.tiptapJson), meta: { ...(prev.meta || {}), font: payload.font } }) : prev);
+    setActiveDoc(prev => prev ? ({ ...prev, wordCount: content.wordCount, pageCount: payload.pageCount, meta: { ...(prev.meta || {}), font: payload.font, pageCount: payload.pageCount } }) : prev);
     clearTimeout(draftTimer.current);
     clearTimeout(saveTimer.current);
     draftTimer.current = setTimeout(async () => {
@@ -713,7 +714,7 @@ function App() {
     const next = !activeDoc.starred;
     const updated = { ...activeDoc, starred: next };
     setActiveDoc(updated);
-    const payload = latestPayload.current || { relativePath: activeDoc.relativePath, title: activeDoc.title, docType: activeDoc.docType, html: activeDoc.html || '<p></p>', tiptapJson: activeDoc.tiptapJson, wordCount: activeDoc.wordCount, font: activeDoc.meta?.font || preferences.defaultFont, lineSpacing: preferences.lineSpacing };
+    const payload = latestPayload.current || { relativePath: activeDoc.relativePath, title: activeDoc.title, docType: activeDoc.docType, html: activeDoc.html || '<p></p>', tiptapJson: activeDoc.tiptapJson, wordCount: activeDoc.wordCount, pageCount: activeDoc.pageCount || 1, font: activeDoc.meta?.font || preferences.defaultFont, lineSpacing: preferences.lineSpacing };
     latestPayload.current = { ...payload, starred: next };
     if (saveTimer.current) clearTimeout(saveTimer.current);
     await savePayload(latestPayload.current, true);
