@@ -16,6 +16,17 @@ const THEMES = [
   { id: 'sapphire', label: 'The Sapphire Atlas', frame: '#0d1d2e', paper: '#e6edf2', gold: '#d0b77c', swatch: 'linear-gradient(135deg,#0d1d2e 48%,#e6edf2 48%)' },
   { id: 'ivory', label: 'Ivory & Olive', frame: '#e2d6c1', paper: '#fffaf0', gold: '#91672f', swatch: 'linear-gradient(135deg,#e2d6c1 48%,#fffaf0 48%)' }
 ];
+
+const THEME_META = {
+  hearth: { sigil: '✦', description: 'Antique parchment · candlelit gold' },
+  moonlit: { sigil: '☾', description: 'Silver moonlight · vellum blue' },
+  burgundy: { sigil: '❧', description: 'Wine velvet · rose-gold foil' },
+  forest: { sigil: '❦', description: 'Deep woodland · botanical ink' },
+  ink: { sigil: '✒', description: 'Ink-black desk · copper engraving' },
+  amethyst: { sigil: '✧', description: 'Violet night · lilac parchment' },
+  sapphire: { sigil: '✦', description: 'Blue atlas · starlit silver' },
+  ivory: { sigil: '❧', description: 'Daylight study · antique olive' }
+};
 const FONT_OPTIONS = ['Segoe Script', 'Monotype Corsiva', 'Allura', 'Caveat', 'Alegreya', 'Cormorant Garamond', 'EB Garamond', 'Garamond', 'Palatino Linotype', 'Book Antiqua', 'Georgia', 'Times New Roman', 'Arial', 'Courier New'];
 const ICONS = { Projects: '✧', 'Independent Writing': '❧', 'Research & Notes': '⌕', 'Poetry': '❧', 'Short Stories': '✦', Fragments: '✒', Journal: '◷' };
 
@@ -837,6 +848,7 @@ function App() {
       <div className="home-content crossroads-home">
         <div className="crossroads-hero-grid">
           <section className="welcome-banner">
+            <img className="banner-emblem" src="./my-herald-logo.webp" alt="My Herald · Messenger of Words & Worlds" />
             <div className="banner-copy">
               <div className="eyebrow"><span>✦</span> A SCRIPTORIUM FOR DREAMERS <span>✦</span></div>
               <h1>Welcome to<br /><em>the Scriptorium.</em></h1>
@@ -921,7 +933,7 @@ function App() {
       <Starfield />
       <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
         <div className="brand-block">
-          <div className="brand-mark"><ApolloMini playing={apolloPlayback.playing} className="brand-apollo" /></div>
+          <div className="brand-mark brand-herald-mark"><img src="./my-herald-logo.webp" alt="My Herald" /></div>
           <div className="brand-text"><div>My Herald</div><small>MESSENGER OF WORDS &amp; WORLDS</small></div>
           <button className="sidebar-collapse" onClick={() => setSidebarOpen(v => !v)} title="Collapse sidebar">‹</button>
         </div>
@@ -1049,7 +1061,7 @@ function App() {
       </Modal>}
       <div className={modal === 'apollo' ? 'apollo-overlay' : 'apollo-overlay is-hidden'} onMouseDown={e => e.target === e.currentTarget && setModal(null)}><ApolloStand tracks={apolloTracks} onAddTracks={addApolloTracks} onRemoveTrack={removeApolloTrack} onClose={() => setModal(null)} onExposeControls={exposeApolloControls} onPlaybackState={updateApolloPlayback} /></div>
       {modal === 'settings' && <Modal title="Shape your scriptorium" subtitle="Your library is yours. Choose where it lives and how its pages feel." onClose={() => setModal(null)} footer={<><button className="ghost-btn" onClick={() => setModal(null)}>Cancel</button><button className="primary-btn" onClick={saveSettings}>Save settings</button></>}>
-        <div className="settings-section"><div className="settings-heading">THE ATMOSPHERE</div><div className="theme-grid">{THEMES.map(theme => <button key={theme.id} className={`theme-option ${settingsDraft.theme === theme.id ? 'chosen' : ''}`} onClick={() => setSettingsDraft({ ...settingsDraft, theme: theme.id })}><span style={{ background: theme.swatch }} /><small>{theme.label}</small></button>)}</div></div>
+        <div className="settings-section"><div className="settings-heading">THE ATMOSPHERE · EIGHT DISTINCT STUDIES</div><div className="theme-grid">{THEMES.map(theme => <button type="button" key={theme.id} aria-pressed={settingsDraft.theme === theme.id} className={`theme-option theme-${theme.id} ${settingsDraft.theme === theme.id ? 'chosen' : ''}`} onClick={() => setSettingsDraft({ ...settingsDraft, theme: theme.id })}><span className="theme-preview" style={{ background: theme.swatch }}><i>{THEME_META[theme.id]?.sigil || '✦'}</i></span><span className="theme-copy"><strong>{theme.label}</strong><small>{THEME_META[theme.id]?.description || 'A distinct writing atmosphere'}</small></span>{settingsDraft.theme === theme.id && <b className="theme-check">✓</b>}</button>)}</div></div>
         <div className="settings-grid">
           <label className="field-label">DEFAULT TYPEFACE<select value={settingsDraft.defaultFont} onChange={e => setSettingsDraft({ ...settingsDraft, defaultFont: e.target.value })}>{FONT_OPTIONS.map(font => <option key={font}>{font}</option>)}</select></label>
           <label className="field-label">DEFAULT TEXT SIZE<select value={settingsDraft.fontSize} onChange={e => setSettingsDraft({ ...settingsDraft, fontSize: Number(e.target.value) })}>{[10,11,12,13,14,15,16,18].map(size => <option key={size} value={size}>{size} pt</option>)}</select></label>
