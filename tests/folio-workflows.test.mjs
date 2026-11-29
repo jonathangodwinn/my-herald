@@ -22,6 +22,8 @@ test('page-turn effect is mounted in the editor and has an animated visual surfa
   assert.ok(editor.includes('page-turn-sheet'));
   assert.ok(styles.includes('@keyframes leaf-turn-forward'));
   assert.ok(styles.includes('@keyframes leaf-turn-backward'));
+  assert.ok(styles.includes('position:sticky!important;'));
+  assert.ok(styles.includes('height:min(var(--paper-page-height,1123px),78vh)'));
 });
 
 test('writing area owns the scrollport and uses the richly styled folio', async () => {
