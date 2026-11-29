@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+const [app, editor, apollo, auditorium, preload, main] = await Promise.all([
+  read('src/App.jsx'),
+  read('src/components/ManuscriptEditor.jsx'),
+  read('src/components/ApolloStand.jsx'),
+  read('src/components/Auditorium.jsx'),
+  read('electron/preload.cjs'),
+  read('electron/main.cjs')
+]);
+
+test('the six manuscript command menus are rendered', () => {
+  for (const label of ['File', 'Edit', 'View', 'Insert', 'Format', 'Tools']) {
+    assert.ok(editor.includes("label: '" + label + "'"), 'Missing ' + label + ' command menu');
+  }
+  assert.ok(editor.includes('className="editor-menubar"'), 'The command menu strip must be present');
+});
+
+test('the manuscript editor is protected by a visible error boundary', () => {
+  const boundary = app.indexOf('<EditorErrorBoundary');
+  const editorNode = app.indexOf('<ManuscriptEditor', boundary);
+  const close = app.indexOf('</EditorErrorBoundary>', editorNode);
+  assert.ok(boundary >= 0 && editorNode > boundary && close > editorNode, 'The editor route must be wrapped in EditorErrorBoundary');
+});
+
+test('all renderer bridge calls are exposed and have matching IPC handlers', () => {
+  const renderer = [app, editor, apollo, auditorium].join('\n');
+  const used = new Set([...renderer.matchAll(/window\.herald\.([A-Za-z_$][\w$]*)/g)].map(match => match[1]));
+  const exposed = new Set([...preload.matchAll(/^\s{2}([A-Za-z_$][\w$]*):/gm)].map(match => match[1]));
+  const missingBridge = [...used].filter(name => !exposed.has(name));
+  assert.deepEqual(missingBridge, [], 'Missing preload methods: ' + missingBridge.join(', '));
+
+  const invoked = new Set([...preload.matchAll(/ipcRenderer\.invoke\('herald:([^']+)'/g)].map(match => match[1]));
+  const handled = new Set([...main.matchAll(/ipcMain\.handle\('herald:([^']+)'/g)].map(match => match[1]));
+  const missingHandlers = [...invoked].filter(channel => !handled.has(channel));
+  assert.deepEqual(missingHandlers, [], 'Missing Electron handlers: ' + missingHandlers.join(', '));
+});

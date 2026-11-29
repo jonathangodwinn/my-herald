@@ -170,7 +170,7 @@ function App() {
   const [tree, setTree] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [appVersion, setAppVersion] = useState('0.8.0');
+  const [appVersion, setAppVersion] = useState('0.8.1');
   const [isClosing, setIsClosing] = useState(false);
   const [libraryRoot, setLibraryRoot] = useState('');
   const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '', apolloTracks: [] });
