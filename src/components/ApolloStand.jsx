@@ -97,7 +97,7 @@ export default function ApolloStand({ tracks = [], onAddTracks, onRemoveTrack, o
 
   return <section className="apollo-panel" aria-label="Apollo's Stand music station">
     <header className="apollo-heading">
-      <div className="apollo-emblem" aria-hidden="true"><img src="./apollo-stand.svg" alt="" /></div>
+      <div className="apollo-emblem" aria-hidden="true"><img src="./apollo-medallion.webp" alt="" /><span className="apollo-emblem-aura" /></div>
       <div><small>THE SUNLIT MUSIC HALL</small><h2>Apollo's Stand</h2><p>Let the strings carry the silence.</p></div>
       <button className="modal-close" onClick={onClose} aria-label="Close Apollo's Stand">×</button>
     </header>

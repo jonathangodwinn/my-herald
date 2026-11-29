@@ -1,6 +1,6 @@
 # My Herald — the writer’s sanctuary
 
-**Development milestone: 0.7.0 · Apollo & the Auditorium**
+**Development milestone: 0.7.4 · Golden Hour visual polish**
 
 My Herald is an Electron desktop writing studio with a cozy mythic library interface, a Word-style rich-text editor, real local folders and `.docx` chapter files, recovery copies, version snapshots, and optional Discord Rich Presence.
 
@@ -74,6 +74,15 @@ Inside it, your real `.docx` manuscripts and folder hierarchy are visible in Win
 You can choose another folder in **Settings → Your library location**. For Google Drive, install Google Drive for desktop, set My Drive to **Mirror files**, and choose that mirrored local folder as the My Herald library location. Mirrored files remain stored on your computer and are available offline as well as in Drive. Drive will then synchronize the actual DOCX files and project folders. Avoid editing the same `.docx` in Word while it is still open in My Herald, and avoid simultaneously editing the same document on two computers. Close the page in My Herald before external editing, then reopen it so the newer Word file can be detected and imported. Wait for Drive to finish syncing before switching devices.
 
 Recommended: keep the library on a local drive and use Google Drive mirroring as an additional copy. Cloud sync is not a substitute for a versioned backup.
+
+## 0.7.4 Golden Hour visual polish
+
+- Apollo's Stand uses the Apollo-and-lyre medallion across the topbar and music hall.
+- The topbar portrait has a slow halo circuit, passing gold glint, string shimmer and animated sparks while playback is active.
+- Navigation, toolbar controls, folio buttons and library actions receive a travelling gold-leaf shimmer on hover.
+- Constellation points twinkle at randomized positions on each launch.
+- The frame, ambient glow and Apollo music hall respond more distinctly to Moonlit, Burgundy, Forest and Ink palettes.
+- Motion respects the Windows reduced-motion preference.
 
 ## Discord Rich Presence setup
 
