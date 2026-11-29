@@ -99,6 +99,7 @@ export default function ManuscriptEditor({
   const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [linkValue, setLinkValue] = useState('https://');
   const [pageArrival, setPageArrival] = useState(false);
+  const [pageTurnDirection, setPageTurnDirection] = useState('forward');
   const pageArrivalTimer = useRef(null);
   const lastFindIndex = useRef(-1);
   const zoomSaveTimer = useRef(null);
@@ -265,6 +266,7 @@ export default function ManuscriptEditor({
     const document = editor.state.doc;
     document.descendants((node, position) => { if (node.type.name === 'pageBreak') breaks.push({ from: position, to: position + node.nodeSize }); });
     const page = Math.max(1, Math.min(Number(targetPage) || 1, breaks.length + 1));
+    setPageTurnDirection(page >= currentFolio ? 'forward' : 'backward');
     const start = page === 1 ? 0 : breaks[page - 2].to;
     const end = page <= breaks.length ? breaks[page - 1].from : document.content.size;
     let cursor = null;
@@ -401,6 +403,7 @@ export default function ManuscriptEditor({
   }
   function insertPageBreak(toEnd = true) {
     if (!editor) return;
+    setPageTurnDirection('forward');
     const chain = editor.chain().focus();
     if (toEnd) chain.setTextSelection(editor.state.doc.content.size);
     chain.insertContent({ type: 'pageBreak' }).insertContent('<p></p>').scrollIntoView().run();
@@ -530,7 +533,7 @@ export default function ManuscriptEditor({
         </div>
       </div>
       <div className="paper-stage">
-        <div className={`paper-surface ${pageArrival ? 'page-arrival' : ''}`} style={{
+        <div className={`paper-surface ${pageArrival ? 'page-arrival' : ''} turn-${pageTurnDirection}`} style={{
           '--paper-font': `'${font}', 'Segoe Script', 'Monotype Corsiva', Georgia, cursive`,
           '--paper-size': `${fontSize}pt`,
           '--paper-line': preferences.lineSpacing || 1.55,
