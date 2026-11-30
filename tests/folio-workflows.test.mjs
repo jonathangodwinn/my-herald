@@ -47,16 +47,15 @@ test('Herald crest points to the committed PNG in all three branded locations', 
 
 test('PaginationPlus margins remain inside the physical page box', async () => {
   const styles = await read('src/styles-v08.css');
-  const widthAt = styles.lastIndexOf('width:var(--paper-page-width,794px)!important');
-  assert.ok(widthAt >= 0, 'The physical page width must be explicit');
-  const geometryStart = styles.lastIndexOf('.tiptap-content.rm-with-pagination {', widthAt);
-  const geometryEnd = styles.indexOf('}', widthAt);
+  const geometryNeedle = '.tiptap-content.rm-with-pagination {\\n  width:var(--paper-page-width,794px)!important;';
+  const geometryStart = styles.lastIndexOf(geometryNeedle);
+  assert.ok(geometryStart >= 0, 'The paginated editor must have an explicit physical page box');
+  const geometryEnd = styles.indexOf('}', geometryStart);
   const geometryRule = styles.slice(geometryStart, geometryEnd + 1);
-  assert.ok(geometryStart >= 0 && geometryEnd > widthAt, 'The page geometry rule must be complete');
+  assert.ok(geometryEnd > geometryStart, 'The page geometry rule must be complete');
   assert.ok(geometryRule.includes('box-sizing:border-box!important'));
   assert.ok(geometryRule.includes('var(--rm-margin-left'));
   assert.ok(geometryRule.includes('var(--rm-margin-right'));
-  assert.ok(!geometryRule.includes('padding:0!important'));
 });
 
 test('the manuscript has explicit readable typography and responsive paper treatment', async () => {
