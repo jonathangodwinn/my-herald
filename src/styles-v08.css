@@ -1379,3 +1379,69 @@ button { -webkit-tap-highlight-color:transparent; }
     var(--rm-margin-left,var(--paper-padding-x,82px)) !important;
   margin:0 auto 30px!important;
 }
+
+/* 0.8.5 · Crossroads title composition. The article is centered inside
+   the left title column; the headline and supporting copy stay left-led. */
+.banner-copy {
+  width:min(64%,620px)!important;
+  max-width:min(64%,620px)!important;
+  flex:0 1 64%!important;
+}
+.banner-copy h1.banner-title {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+  margin:17px 0 13px!important;
+  line-height:.94!important;
+  text-wrap:initial!important;
+}
+.banner-title-opening { display:block; text-align:left; white-space:nowrap; }
+.banner-title-emphasis { display:grid; grid-template-columns:1fr; width:100%; font-style:normal; }
+.banner-title-article {
+  display:block; justify-self:center; text-align:center;
+  font-size:.8em; font-style:italic; line-height:.8;
+  margin:.04em 0 .08em; color:var(--gold-bright);
+}
+.banner-title-name {
+  display:block; justify-self:start; text-align:left; white-space:nowrap;
+  font-style:italic; line-height:.94; color:var(--gold-bright);
+}
+@media(max-width:850px) {
+  .banner-copy { width:100%!important; max-width:100%!important; flex-basis:100%!important; }
+}
+@media(max-width:540px) {
+  .banner-title-opening,.banner-title-name { white-space:normal; }
+}
+
+/* 0.8.5 · Separate toolbar and folio into stable flex/scroll regions.
+   PaginationPlus still owns the physical page width and its margins. */
+.main-scroll:has(.document-workspace) {
+  display:flex!important; flex:1 1 0!important; flex-direction:column!important;
+  height:0!important; min-height:0!important; overflow:hidden!important;
+}
+.document-workspace {
+  display:flex!important; flex:1 1 auto!important; flex-direction:column!important;
+  width:100%!important; height:100%!important; min-height:0!important; overflow:hidden!important;
+}
+.document-toolbar-wrap {
+  flex:0 0 auto!important; max-height:min(42vh,400px);
+  overflow-x:hidden!important; overflow-y:auto!important; overscroll-behavior:contain;
+}
+.paper-stage {
+  display:block!important; flex:1 1 0!important; width:100%!important;
+  height:0!important; min-height:0!important; overflow:auto!important;
+  overflow-anchor:none!important; overscroll-behavior:contain; scroll-padding-block:26px;
+  scrollbar-gutter:stable; -webkit-overflow-scrolling:touch;
+}
+.paper-surface { min-height:var(--paper-page-height,1123px)!important; margin:0 auto 34px!important; }
+.folio-fit-button {
+  border-color:color-mix(in srgb,var(--gold) 72%,var(--line))!important;
+  color:var(--gold-bright)!important;
+  background:color-mix(in srgb,var(--gold) 12%,var(--surface))!important;
+  white-space:nowrap;
+}
+.folio-fit-button:hover { border-color:var(--gold)!important; box-shadow:0 0 14px var(--gold-glow); }
+@media(max-width:740px) {
+  .document-toolbar-wrap { max-height:38vh!important; }
+  .paper-stage { height:0!important; min-height:0!important; padding:14px 8px 48px!important; }
+}

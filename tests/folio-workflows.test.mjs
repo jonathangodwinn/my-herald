@@ -68,3 +68,24 @@ test('the manuscript has explicit readable typography and responsive paper treat
   assert.ok(styles.includes('mix-blend-mode:screen!important'));
   assert.ok(styles.includes('mask-image:radial-gradient(ellipse at center'));
 });
+
+test('Crossroads title keeps only the word "the" centered between its left-aligned lines', async () => {
+  const app = await read('src/App.jsx');
+  const styles = await read('src/styles-v08.css');
+  assert.ok(app.includes('className="banner-title-article">the</span>'));
+  assert.ok(app.includes('className="banner-title-name">Scriptorium.</span>'));
+  assert.ok(styles.includes('.banner-title-article'));
+  assert.ok(styles.includes('justify-self:center'));
+});
+
+test('the selected folio scrolls to its writing position and supports full-page fit', async () => {
+  const editor = await read('src/components/ManuscriptEditor.jsx');
+  const styles = await read('src/styles-v08.css');
+  assert.ok(editor.includes('function fitPageToViewport()'));
+  assert.ok(editor.includes('title="Fit the entire page into the writing viewport"'));
+  assert.ok(editor.includes('const caretRect = editor.view.coordsAtPos(cursor ?? editor.state.selection.from)'));
+  assert.ok(editor.includes('const desiredCursorTop = stageRect.top + (paperMarginTop + 34) * zoom'));
+  assert.ok(styles.includes('height:0!important'));
+  assert.ok(styles.includes('min-height:0!important'));
+  assert.ok(styles.includes('overflow-y:auto!important'));
+});

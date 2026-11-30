@@ -1,3 +1,12 @@
+## 0.8.5 · The Centered Folio
+
+- Rebalances the Crossroads title into three clear lines, centering only “the” while keeping the main copy left-aligned beside the faded Herald crest.
+- Aligns folio navigation to the first writing line on the chosen page, rather than leaving the separator band in the middle of the viewport.
+- Adds a Fit page control that computes a safe zoom from the live writing viewport without changing A4/Letter/A5 dimensions or margins.
+- Keeps the editor's toolbar and manuscript in separate flex/scroll regions so the paper owns its vertical scroll.
+- Replaces the missing @discordjs/rpc prerelease entry with the published @xhayper/discord-rpc 1.5.1 CommonJS client, updates the presence payload for ClientUser.setActivity, and explicitly includes/unpacks that module in the Windows app.
+- Adds CI checks that resolve the installed Discord runtime entry file and exercise the updated presence payload.
+
 ## 0.8.4 · The Living Desk
 
 - Blends the Herald crest into the Crossroads banner with a radial fade and screen blending, removing the visible square artwork tile.

@@ -297,7 +297,7 @@ async function remapMetadata(oldRelative, newRelative) {
   }
 }
 async function getDiscordClient() {
-  return Boolean(rpcReady && rpcClient);
+  return Boolean(rpcReady && rpcClient && rpcClient.user);
 }
 function getDiscordStatusSnapshot() {
   return { ...discordStatus, configured: Boolean(preferences.discordClientId) };
@@ -314,7 +314,7 @@ function scheduleDiscordReconnect(generation) {
   if (discordReconnectTimer) clearTimeout(discordReconnectTimer);
   if (!preferences.discordClientId) return;
   discordReconnectTimer = setTimeout(() => {
-    if (generation === discordConnectGeneration && preferences.discordClientId) connectDiscord();
+    if (generation === discordConnectGeneration && preferences.discordClientId) void connectDiscord();
   }, 15000);
 }
 async function connectDiscord() {
@@ -323,34 +323,39 @@ async function connectDiscord() {
     clearTimeout(discordReconnectTimer);
     discordReconnectTimer = null;
   }
+
   const previousClient = rpcClient;
-  rpcReady = false;
   rpcClient = null;
-  if (previousClient && previousClient.destroy) { try { await previousClient.destroy(); } catch (_) {} }
+  rpcReady = false;
+  if (previousClient && typeof previousClient.destroy === 'function') {
+    try { await previousClient.destroy(); } catch (_) {}
+  }
+
   if (!preferences.discordClientId) {
     publishDiscordStatus('not-configured', 'Add your Discord Application ID in Settings.');
     return;
   }
+
   publishDiscordStatus('connecting', 'Connecting to the Discord desktop app…');
+  let client = null;
+  const isCurrent = () => generation === discordConnectGeneration;
+  const handleDisconnect = error => {
+    if (!isCurrent()) return;
+    if (rpcClient === client) rpcClient = null;
+    rpcReady = false;
+    const reason = error && error.message ? 'Discord connection lost: ' + error.message : 'Discord desktop disconnected.';
+    publishDiscordStatus('offline', reason);
+    scheduleDiscordReconnect(generation);
+  };
+
   try {
-    const loaded = await import('@discordjs/rpc');
-    if (generation !== discordConnectGeneration) return;
-    const client = new loaded.RPCClient();
-    const handleDisconnect = error => {
-      if (generation !== discordConnectGeneration) return;
-      if (rpcClient === client) rpcClient = null;
-      rpcReady = false;
-      const reason = error && error.message ? 'Discord connection lost: ' + error.message : 'Discord desktop disconnected.';
-      publishDiscordStatus('offline', reason);
-      scheduleDiscordReconnect(generation);
-    };
-    if (client.on) {
-      client.on('error', handleDisconnect);
-      client.on('close', () => handleDisconnect(new Error('Discord desktop closed the connection.')));
-    }
-    client.once(loaded.Events.ApplicationReady, async () => {
-      if (generation !== discordConnectGeneration) {
-        try { if (client.destroy) await client.destroy(); } catch (_) {}
+    const { Client } = require('@xhayper/discord-rpc');
+    if (typeof Client !== 'function') throw new TypeError('The Discord Rich Presence Client export is missing.');
+    client = new Client({ clientId: String(preferences.discordClientId).trim() });
+
+    client.once('ready', async () => {
+      if (!isCurrent()) {
+        try { await client.destroy(); } catch (_) {}
         return;
       }
       rpcClient = client;
@@ -358,41 +363,46 @@ async function connectDiscord() {
       publishDiscordStatus('connected', 'Connected to Discord. Your current writing will appear as your activity.');
       await applyPresence(latestPresence);
     });
-    client.login({ clientId: preferences.discordClientId }).catch(handleDisconnect);
+
+    client.on('disconnected', () => handleDisconnect(new Error('Discord desktop closed the Rich Presence connection.')));
+    client.on('error', handleDisconnect);
+    client.on('debug', message => console.debug('[My Herald · Discord]', message));
+    Promise.resolve(client.login()).catch(handleDisconnect);
   } catch (error) {
-    if (generation !== discordConnectGeneration) return;
-    rpcReady = false;
-    rpcClient = null;
-    publishDiscordStatus('offline', 'Discord Rich Presence could not start: ' + error.message);
-    scheduleDiscordReconnect(generation);
+    handleDisconnect(error);
   }
 }
 async function applyPresence(payload = {}) {
   latestPresence = payload;
   if (!(await getDiscordClient())) return false;
+
   try {
+    const discordUser = rpcClient.user;
     if (!payload.active) {
-      await rpcClient.clearActivity();
+      await discordUser.clearActivity();
       discordSessionKey = null;
       discordSessionStartedAt = null;
       publishDiscordStatus('connected', 'Connected to Discord. Open a manuscript to share your writing activity.');
       return true;
     }
+
     const sessionKey = String(payload.relativePath || String(payload.project || '') + '/' + String(payload.title || ''));
     if (sessionKey !== discordSessionKey) {
       discordSessionKey = sessionKey;
       discordSessionStartedAt = Date.now();
     }
+
     const activity = createWritingActivity(payload, discordSessionStartedAt || Date.now(), preferences.discordAssetKey ?? 'herald');
     try {
-      await rpcClient.setActivity(activity);
+      await discordUser.setActivity(activity);
       publishDiscordStatus('connected', 'Sharing "' + String(payload.title || 'Untitled writing').slice(0, 60) + '" with Discord.');
     } catch (assetError) {
-      if (!activity.assets) throw assetError;
+      if (!activity.largeImageKey) throw assetError;
       const textOnlyActivity = { ...activity };
-      delete textOnlyActivity.assets;
-      await rpcClient.setActivity(textOnlyActivity);
-      publishDiscordStatus('connected-warning', 'Writing details are shared, but Discord did not accept the "' + activity.assets.large_image + '" art key. Check it in Settings.');
+      delete textOnlyActivity.largeImageKey;
+      delete textOnlyActivity.largeImageText;
+      await discordUser.setActivity(textOnlyActivity);
+      publishDiscordStatus('connected-warning', 'Writing details are shared, but Discord did not accept the "' + activity.largeImageKey + '" art key. Check it in Settings.');
     }
     return true;
   } catch (error) {

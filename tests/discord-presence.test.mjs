@@ -1,11 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import path from 'node:path';
+import { existsSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const { createWritingActivity } = require('../electron/discord-presence.cjs');
 
-test('Discord activity describes the current writing rather than a fixed phrase', () => {
+test('the published Discord RPC CommonJS entry point resolves after install', () => {
+  const rpcEntry = require.resolve('@xhayper/discord-rpc');
+  const rpc = require('@xhayper/discord-rpc');
+  const normalizedEntry = rpcEntry.split(path.sep).join('/');
+  assert.ok(normalizedEntry.endsWith('/@xhayper/discord-rpc/dist/index.js'), normalizedEntry);
+  assert.ok(existsSync(rpcEntry), 'Discord RPC entry file must exist after npm install');
+  assert.equal(typeof rpc.Client, 'function', 'The stable Discord Client export must be present');
+  assert.equal(typeof rpc.Client.prototype.login, 'function');
+  assert.equal(typeof rpc.Client.prototype.destroy, 'function');
+});
+
+test('Discord activity describes the current writing with the ClientUser API shape', () => {
   const activity = createWritingActivity({
     active: true,
     title: 'Man and Wolf',
@@ -17,9 +30,11 @@ test('Discord activity describes the current writing rather than a fixed phrase'
 
   assert.equal(activity.details, 'Writing Short Story: Man and Wolf');
   assert.equal(activity.state, 'Independent Writing / Short Stories · 170 words · 2 pages');
-  assert.equal(activity.timestamps.start, 1764500000000);
-  assert.equal(activity.assets.large_image, 'herald');
-  assert.match(activity.assets.large_text, /My Herald/);
+  assert.equal(activity.startTimestamp, 1764500000000);
+  assert.equal(activity.largeImageKey, 'herald');
+  assert.match(activity.largeImageText, /My Herald/);
+  assert.equal('timestamps' in activity, false);
+  assert.equal('assets' in activity, false);
 });
 
 test('Rich Presence fields stay within Discord text limits and support a custom asset key', () => {
@@ -33,7 +48,7 @@ test('Rich Presence fields stay within Discord text limits and support a custom 
 
   assert.ok(activity.details.length <= 128);
   assert.ok(activity.state.length <= 128);
-  assert.equal(activity.assets.large_image, 'my-herald-crest');
+  assert.equal(activity.largeImageKey, 'my-herald-crest');
 });
 
 test('Rich Presence can omit artwork while retaining useful writing details', () => {
@@ -47,5 +62,5 @@ test('Rich Presence can omit artwork while retaining useful writing details', ()
 
   assert.equal(activity.details, 'Writing Poetry: Untitled');
   assert.equal(activity.state, 'Independent Writing · 0 words · 1 page');
-  assert.equal('assets' in activity, false);
+  assert.equal('largeImageKey' in activity, false);
 });

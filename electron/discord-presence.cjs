@@ -18,15 +18,13 @@ function createWritingActivity(payload = {}, startedAt = Date.now(), assetKey = 
   const activity = {
     details: fitDiscordField('Writing ' + writingType + ': ' + title, 128),
     state: fitDiscordField(project + ' · ' + words.toLocaleString('en-US') + ' words · ' + pages + (pages === 1 ? ' page' : ' pages'), 128),
-    timestamps: { start: Number.isFinite(Number(startedAt)) ? Number(startedAt) : Date.now() },
+    startTimestamp: Number.isFinite(Number(startedAt)) ? Number(startedAt) : Date.now(),
     instance: false
   };
   const key = cleanPresenceText(assetKey).toLowerCase();
   if (key) {
-    activity.assets = {
-      large_image: key,
-      large_text: fitDiscordField('My Herald · ' + project, 128)
-    };
+    activity.largeImageKey = key;
+    activity.largeImageText = fitDiscordField('My Herald · ' + project, 128);
   }
   return activity;
 }

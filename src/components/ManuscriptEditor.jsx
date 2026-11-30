@@ -257,7 +257,7 @@ export default function ManuscriptEditor({
       if (!event.ctrlKey) return;
       event.preventDefault();
       const delta = event.deltaY < 0 ? 10 : -10;
-      const next = Math.max(60, Math.min(200, zoomRef.current + delta));
+      const next = Math.max(30, Math.min(200, zoomRef.current + delta));
       if (next === zoomRef.current) return;
       zoomRef.current = next;
       document.documentElement.style.setProperty('--user-zoom', String(next / 100));
@@ -439,14 +439,36 @@ export default function ManuscriptEditor({
     if (cursor !== null) editor.commands.setTextSelection(cursor);
     editor.view.dom.focus({ preventScroll: true });
     setCurrentFolio(page);
-    if (stage && marker) {
+    if (stage) {
       const stageRect = stage.getBoundingClientRect();
-      const markerRect = marker.getBoundingClientRect();
-      const zoom = Math.max(.6, Math.min(2, Number(preferences.zoom || 100) / 100));
-      const nextTop = stage.scrollTop + (markerRect.top - stageRect.top) / zoom - 10;
-      stage.scrollTo({ top: Math.max(0, nextTop), behavior: 'smooth' });
+      const zoom = Math.max(.3, Math.min(2, Number(zoomRef.current || preferences.zoom || 100) / 100));
+      let anchorY = null;
+      try {
+        const caretRect = editor.view.coordsAtPos(cursor ?? editor.state.selection.from);
+        anchorY = caretRect.top;
+      } catch (_) {}
+      if (anchorY === null && marker) anchorY = marker.getBoundingClientRect().top;
+      if (anchorY !== null) {
+        const desiredCursorTop = stageRect.top + (paperMarginTop + 34) * zoom;
+        const nextTop = stage.scrollTop + (anchorY - desiredCursorTop) / zoom;
+        stage.scrollTo({ top: Math.max(0, nextTop), behavior: 'smooth' });
+      }
     }
   }
+  function fitPageToViewport() {
+    if (!editor) return;
+    const stage = document.querySelector('.paper-stage');
+    if (!stage) return;
+    const availableWidth = Math.max(180, stage.clientWidth - 52);
+    const availableHeight = Math.max(180, stage.clientHeight - 44);
+    const scale = Math.min(availableWidth / paperWidth, availableHeight / paperHeight);
+    const nextZoom = Math.max(30, Math.min(130, Math.floor(scale * 100)));
+    zoomRef.current = nextZoom;
+    document.documentElement.style.setProperty('--user-zoom', String(nextZoom / 100));
+    void changeLayout({ zoom: nextZoom });
+    requestAnimationFrame(() => jumpToFolio(currentFolio, false));
+  }
+
   function collectFindMatches() {
     if (!editor || !findValue) return [];
     const needle = findValue.toLocaleLowerCase();
@@ -799,7 +821,8 @@ export default function ManuscriptEditor({
         </div>
         <div className="folio-navigator-tools">
           <button type="button" onClick={() => setFocusMode(value => !value)} title={focusMode ? 'Leave focus mode' : 'Enter focus mode'}>{focusMode ? '◉ Focus off' : '◌ Focus'}</button>
-          <button type="button" onClick={() => changeLayout({ zoom: Math.max(60, Number(preferences.zoom || 100) - 10) })} title="Zoom out">−</button>
+          <button type="button" className="folio-fit-button" onClick={fitPageToViewport} title="Fit the entire page into the writing viewport">⤢ Fit page</button>
+          <button type="button" onClick={() => changeLayout({ zoom: Math.max(30, Number(preferences.zoom || 100) - 10) })} title="Zoom out">−</button>
           <span>{preferences.zoom || 100}%</span>
           <button type="button" onClick={() => changeLayout({ zoom: Math.min(200, Number(preferences.zoom || 100) + 10) })} title="Zoom in">＋</button>
         </div>

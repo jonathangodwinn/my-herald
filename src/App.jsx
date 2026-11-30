@@ -182,7 +182,7 @@ function App() {
   const [tree, setTree] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [appVersion, setAppVersion] = useState('0.8.4');
+  const [appVersion, setAppVersion] = useState('0.8.5');
   const [isClosing, setIsClosing] = useState(false);
   const [libraryRoot, setLibraryRoot] = useState('');
   const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '', discordAssetKey: 'herald', apolloTracks: [] });
@@ -865,7 +865,7 @@ function App() {
             <img className="banner-emblem" src={heraldLogoUrl} alt="My Herald · Messenger of Words & Worlds" />
             <div className="banner-copy">
               <div className="eyebrow"><span>✦</span> A SCRIPTORIUM FOR DREAMERS <span>✦</span></div>
-              <h1>Welcome to<br /><em>the Scriptorium.</em></h1>
+              <h1 className="banner-title"><span className="banner-title-opening">Welcome to</span><span className="banner-title-emphasis"><span className="banner-title-article">the</span><span className="banner-title-name">Scriptorium.</span></span></h1>
               <p>Let the words flow, and the stars guide your hand. Your stories, poems and worlds find a home here.</p>
               <div className="banner-actions">
                 <button className="primary-btn" onClick={() => newDocument('Independent Writing')}><span>✒</span> New Writing</button>

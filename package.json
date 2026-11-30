@@ -1,6 +1,6 @@
 {
   "name": "my-herald",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "private": true,
   "description": "My Herald — a mythic, cozy writing studio for long manuscripts",
   "main": "electron/main.cjs",
@@ -17,7 +17,6 @@
     "prebuild": "node scripts/assemble-apollo-asset.mjs"
   },
   "dependencies": {
-    "@discordjs/rpc": "0.2.0-dev.1786752260-c9855614c",
     "@tiptap/extension-color": "3.35.1",
     "@tiptap/extension-highlight": "3.35.1",
     "@tiptap/extension-image": "3.35.1",
@@ -33,7 +32,8 @@
     "mammoth": "1.12.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "epubjs": "0.3.93"
+    "epubjs": "0.3.93",
+    "@xhayper/discord-rpc": "1.5.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "6.3.0",
@@ -54,7 +54,8 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
-      "package.json"
+      "package.json",
+      "node_modules/@xhayper/discord-rpc/**/*"
     ],
     "win": {
       "target": [
@@ -77,7 +78,10 @@
       "perMachine": false,
       "allowElevation": true
     },
-    "artifactName": "My-Herald-Setup-${version}.${ext}"
+    "artifactName": "My-Herald-Setup-${version}.${ext}",
+    "asarUnpack": [
+      "node_modules/@xhayper/discord-rpc/**/*"
+    ]
   },
   "engines": {
     "node": ">=24.17.0"

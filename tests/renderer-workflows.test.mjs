@@ -49,3 +49,12 @@ test('Discord status and reconnect APIs are exposed and handled end-to-end', () 
   }
   assert.ok(main.includes('createWritingActivity('), 'Main process must build a live writing activity.');
 });
+
+test('Discord uses the stable CJS client API and handles ready/disconnect lifecycle', () => {
+  assert.ok(main.includes("require('@xhayper/discord-rpc')"));
+  assert.ok(main.includes('discordUser.setActivity(activity)'));
+  assert.ok(main.includes('discordUser.clearActivity()'));
+  assert.ok(main.includes("client.once('ready'"));
+  assert.ok(main.includes("client.on('disconnected'"));
+  assert.ok(!main.includes("import('@discordjs/rpc')"));
+});
