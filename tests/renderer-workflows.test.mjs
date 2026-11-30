@@ -38,3 +38,14 @@ test('all renderer bridge calls are exposed and have matching IPC handlers', () 
   const missingHandlers = [...invoked].filter(channel => !handled.has(channel));
   assert.deepEqual(missingHandlers, [], 'Missing Electron handlers: ' + missingHandlers.join(', '));
 });
+
+test('Discord status and reconnect APIs are exposed and handled end-to-end', () => {
+  for (const name of ['getDiscordStatus', 'onDiscordStatusChanged', 'reconnectDiscord']) {
+    assert.ok(preload.includes(name), 'Missing Discord preload method: ' + name);
+    assert.ok(app.includes('window.herald.' + name), 'Renderer does not use Discord API: ' + name);
+  }
+  for (const channel of ['get-discord-status', 'reconnect-discord']) {
+    assert.ok(main.includes("ipcMain.handle('herald:" + channel + "'"), 'Missing Discord IPC handler: ' + channel);
+  }
+  assert.ok(main.includes('createWritingActivity('), 'Main process must build a live writing activity.');
+});

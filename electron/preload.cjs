@@ -32,6 +32,13 @@ contextBridge.exposeInMainWorld('herald', {
   savePreferences: (payload) => ipcRenderer.invoke('herald:save-preferences', payload),
   getPreferences: () => ipcRenderer.invoke('herald:get-preferences'),
   discordUpdate: (payload) => ipcRenderer.invoke('herald:discord-update', payload),
+  getDiscordStatus: () => ipcRenderer.invoke('herald:get-discord-status'),
+  reconnectDiscord: () => ipcRenderer.invoke('herald:reconnect-discord'),
+  onDiscordStatusChanged: (callback) => {
+    const listener = (_event, status) => callback(status);
+    ipcRenderer.on('herald:discord-status-changed', listener);
+    return () => ipcRenderer.removeListener('herald:discord-status-changed', listener);
+  },
   chooseImage: () => ipcRenderer.invoke('herald:choose-image'),
   chooseAudioFiles: () => ipcRenderer.invoke('herald:choose-audio-files'),
   chooseReaderFile: () => ipcRenderer.invoke('herald:choose-reader-file'),

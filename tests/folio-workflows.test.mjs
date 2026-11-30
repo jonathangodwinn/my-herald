@@ -55,3 +55,14 @@ test('PaginationPlus margins remain inside the physical page box', async () => {
   assert.ok(finalRule.includes('var(--rm-margin-right'));
   assert.ok(!finalRule.includes('padding:0!important'));
 });
+
+test('the manuscript has explicit readable typography and responsive paper treatment', async () => {
+  const styles = await read('src/styles-v08.css');
+  assert.ok(styles.includes('font-size:var(--paper-size,13pt)!important'));
+  assert.ok(styles.includes('line-height:var(--paper-line,1.6)!important'));
+  assert.ok(styles.includes(':root[data-theme="moonlit"] .tiptap-content.rm-with-pagination'));
+  assert.ok(styles.includes(':root[data-theme="forest"] .tiptap-content.rm-with-pagination'));
+  assert.ok(styles.includes(':root[data-theme="burgundy"] .tiptap-content.rm-with-pagination'));
+  assert.ok(styles.includes('mix-blend-mode:screen!important'));
+  assert.ok(styles.includes('mask-image:radial-gradient(ellipse at center'));
+});

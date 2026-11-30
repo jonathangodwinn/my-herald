@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 const HTMLtoDOCXModule = require('html-to-docx');
 const mammoth = require('mammoth');
+const { createWritingActivity } = require('./discord-presence.cjs');
 
 const HTMLtoDOCX = HTMLtoDOCXModule.default || HTMLtoDOCXModule;
 const STORE_DIR = 'My Herald Data';
@@ -21,6 +22,7 @@ const DEFAULT_PREFERENCES = {
   zoom: 100,
   sidebarWidth: 286,
   discordClientId: '',
+  discordAssetKey: 'herald',
   apolloTracks: [],
   auditoriumSources: [],
   orientation: 'portrait',
@@ -46,6 +48,9 @@ let preferences = { ...DEFAULT_PREFERENCES };
 let rpcClient;
 let rpcReady = false;
 let latestPresence = { active: false };
+let discordStatus = { state: 'not-configured', message: 'Add your Discord Application ID in Settings.', configured: false };
+let discordConnectGeneration = 0;
+let discordReconnectTimer = null;
 let discordSessionKey = null;
 let discordSessionStartedAt = null;
 let externalWatchers = new Map();
@@ -292,61 +297,107 @@ async function remapMetadata(oldRelative, newRelative) {
   }
 }
 async function getDiscordClient() {
-  if (rpcReady && rpcClient) return true;
-  return false;
+  return Boolean(rpcReady && rpcClient);
+}
+function getDiscordStatusSnapshot() {
+  return { ...discordStatus, configured: Boolean(preferences.discordClientId) };
+}
+function publishDiscordStatus(state, message) {
+  discordStatus = { state, message, configured: Boolean(preferences.discordClientId) };
+  try {
+    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+      mainWindow.webContents.send('herald:discord-status-changed', getDiscordStatusSnapshot());
+    }
+  } catch (_) {}
+}
+function scheduleDiscordReconnect(generation) {
+  if (discordReconnectTimer) clearTimeout(discordReconnectTimer);
+  if (!preferences.discordClientId) return;
+  discordReconnectTimer = setTimeout(() => {
+    if (generation === discordConnectGeneration && preferences.discordClientId) connectDiscord();
+  }, 15000);
 }
 async function connectDiscord() {
+  const generation = ++discordConnectGeneration;
+  if (discordReconnectTimer) {
+    clearTimeout(discordReconnectTimer);
+    discordReconnectTimer = null;
+  }
   const previousClient = rpcClient;
   rpcReady = false;
   rpcClient = null;
-  if (previousClient?.destroy) { try { await previousClient.destroy(); } catch (_) {} }
-  if (!preferences.discordClientId) return;
+  if (previousClient && previousClient.destroy) { try { await previousClient.destroy(); } catch (_) {} }
+  if (!preferences.discordClientId) {
+    publishDiscordStatus('not-configured', 'Add your Discord Application ID in Settings.');
+    return;
+  }
+  publishDiscordStatus('connecting', 'Connecting to the Discord desktop app…');
   try {
-    const { RPCClient, Events } = await import('@discordjs/rpc');
-    const client = new RPCClient();
-    client.once(Events.ApplicationReady, async () => {
+    const loaded = await import('@discordjs/rpc');
+    if (generation !== discordConnectGeneration) return;
+    const client = new loaded.RPCClient();
+    const handleDisconnect = error => {
+      if (generation !== discordConnectGeneration) return;
+      if (rpcClient === client) rpcClient = null;
+      rpcReady = false;
+      const reason = error && error.message ? 'Discord connection lost: ' + error.message : 'Discord desktop disconnected.';
+      publishDiscordStatus('offline', reason);
+      scheduleDiscordReconnect(generation);
+    };
+    if (client.on) {
+      client.on('error', handleDisconnect);
+      client.on('close', () => handleDisconnect(new Error('Discord desktop closed the connection.')));
+    }
+    client.once(loaded.Events.ApplicationReady, async () => {
+      if (generation !== discordConnectGeneration) {
+        try { if (client.destroy) await client.destroy(); } catch (_) {}
+        return;
+      }
       rpcClient = client;
       rpcReady = true;
+      publishDiscordStatus('connected', 'Connected to Discord. Your current writing will appear as your activity.');
       await applyPresence(latestPresence);
     });
-    client.login({ clientId: preferences.discordClientId }).catch(err => {
-      console.warn('Discord Rich Presence could not connect:', err.message);
-    });
-  } catch (err) {
-    console.warn('Discord Rich Presence unavailable:', err.message);
+    client.login({ clientId: preferences.discordClientId }).catch(handleDisconnect);
+  } catch (error) {
+    if (generation !== discordConnectGeneration) return;
+    rpcReady = false;
+    rpcClient = null;
+    publishDiscordStatus('offline', 'Discord Rich Presence could not start: ' + error.message);
+    scheduleDiscordReconnect(generation);
   }
 }
 async function applyPresence(payload = {}) {
-  if (!(await getDiscordClient())) { latestPresence = payload; return false; }
+  latestPresence = payload;
+  if (!(await getDiscordClient())) return false;
   try {
     if (!payload.active) {
       await rpcClient.clearActivity();
-      latestPresence = payload;
       discordSessionKey = null;
       discordSessionStartedAt = null;
+      publishDiscordStatus('connected', 'Connected to Discord. Open a manuscript to share your writing activity.');
       return true;
     }
-    const sessionKey = String(payload.relativePath || `${payload.project || ''}/${payload.title || ''}`);
+    const sessionKey = String(payload.relativePath || String(payload.project || '') + '/' + String(payload.title || ''));
     if (sessionKey !== discordSessionKey) {
       discordSessionKey = sessionKey;
       discordSessionStartedAt = Date.now();
     }
-    const detail = 'Bleeding onto the parchment';
-    const chapter = String(payload.title || 'Untitled writing').slice(0, 38);
-    const project = String(payload.project || 'Independent Writing').split('/').filter(Boolean).slice(-2).join(' / ').slice(0, 32);
-    const words = Number(payload.wordCount || 0);
-    const pages = Math.max(1, Number(payload.pages || 1));
-    await rpcClient.setActivity({
-      details: detail,
-      state: [`Project: ${project}`, `Writing: ${chapter}`, `${pages} pages`, `${words.toLocaleString()} words`].filter(Boolean).join(' · ').slice(0, 120),
-      timestamps: { start: discordSessionStartedAt || Date.now() },
-      assets: { large_image: 'herald', large_text: `${project} · ${chapter}` },
-      instance: false
-    });
-    latestPresence = payload;
+    const activity = createWritingActivity(payload, discordSessionStartedAt || Date.now(), preferences.discordAssetKey ?? 'herald');
+    try {
+      await rpcClient.setActivity(activity);
+      publishDiscordStatus('connected', 'Sharing "' + String(payload.title || 'Untitled writing').slice(0, 60) + '" with Discord.');
+    } catch (assetError) {
+      if (!activity.assets) throw assetError;
+      const textOnlyActivity = { ...activity };
+      delete textOnlyActivity.assets;
+      await rpcClient.setActivity(textOnlyActivity);
+      publishDiscordStatus('connected-warning', 'Writing details are shared, but Discord did not accept the "' + activity.assets.large_image + '" art key. Check it in Settings.');
+    }
     return true;
-  } catch (err) {
-    console.warn('Discord activity update failed:', err.message);
+  } catch (error) {
+    console.warn('Discord activity update failed:', error.message);
+    publishDiscordStatus('offline', 'Discord could not update the activity: ' + error.message);
     return false;
   }
 }
@@ -781,9 +832,15 @@ ipcMain.handle('herald:save-preferences', async (_event, updates = {}) => {
   preferences = { ...preferences, ...updates };
   await writePreferences();
   if (updates.discordClientId !== undefined) await connectDiscord();
+  else if (updates.discordAssetKey !== undefined && latestPresence.active) await applyPresence(latestPresence);
   return preferences;
 });
 ipcMain.handle('herald:get-preferences', async () => preferences);
+ipcMain.handle('herald:get-discord-status', async () => getDiscordStatusSnapshot());
+ipcMain.handle('herald:reconnect-discord', async () => {
+  await connectDiscord();
+  return getDiscordStatusSnapshot();
+});
 ipcMain.handle('herald:discord-update', async (_event, payload) => applyPresence(payload));
 ipcMain.handle('herald:choose-audio-files', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
@@ -852,6 +909,7 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('before-quit', () => {
   if (closeFlushTimeout) clearTimeout(closeFlushTimeout);
+  if (discordReconnectTimer) clearTimeout(discordReconnectTimer);
   for (const watcher of externalWatchers.values()) watcher.close();
   try { if (rpcClient?.destroy) rpcClient.destroy(); } catch (_) {}
 });

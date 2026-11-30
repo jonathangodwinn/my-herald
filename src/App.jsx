@@ -19,14 +19,14 @@ const THEMES = [
 ];
 
 const THEME_META = {
-  hearth: { sigil: '✦', description: 'Antique parchment · candlelit gold' },
-  moonlit: { sigil: '☾', description: 'Silver moonlight · vellum blue' },
-  burgundy: { sigil: '❧', description: 'Wine velvet · rose-gold foil' },
-  forest: { sigil: '❦', description: 'Deep woodland · botanical ink' },
-  ink: { sigil: '✒', description: 'Ink-black desk · copper engraving' },
-  amethyst: { sigil: '✧', description: 'Arcane violet · enchanted lilac parchment' },
-  sapphire: { sigil: '✦', description: 'Aurora skies · glacial blue and silver' },
-  ivory: { sigil: '❧', description: 'Daylight study · antique olive' }
+  hearth: { sigil: '✦', description: 'Honeyed vellum · candlelit margins' },
+  moonlit: { sigil: '☾', description: 'Frosted vellum · silver moonlight' },
+  burgundy: { sigil: '❧', description: 'Rose parchment · oxblood velvet' },
+  forest: { sigil: '❦', description: 'Sage paper · botanical engraving' },
+  ink: { sigil: '✒', description: 'Ivory stock · graphite and copper' },
+  amethyst: { sigil: '✧', description: 'Lilac vellum · violet constellations' },
+  sapphire: { sigil: '✦', description: 'Glacier paper · aurora-lit margins' },
+  ivory: { sigil: '❧', description: 'Sunlit cotton paper · olive engraving' }
 };
 const FONT_OPTIONS = ['Segoe Script', 'Monotype Corsiva', 'Allura', 'Caveat', 'Alegreya', 'Cormorant Garamond', 'EB Garamond', 'Garamond', 'Palatino Linotype', 'Book Antiqua', 'Georgia', 'Times New Roman', 'Arial', 'Courier New'];
 const ICONS = { Projects: '✧', 'Independent Writing': '❧', 'Research & Notes': '⌕', 'Poetry': '❧', 'Short Stories': '✦', Fragments: '✒', Journal: '◷' };
@@ -182,10 +182,10 @@ function App() {
   const [tree, setTree] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [appVersion, setAppVersion] = useState('0.8.3');
+  const [appVersion, setAppVersion] = useState('0.8.4');
   const [isClosing, setIsClosing] = useState(false);
   const [libraryRoot, setLibraryRoot] = useState('');
-  const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '', apolloTracks: [] });
+  const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '', discordAssetKey: 'herald', apolloTracks: [] });
   const [apolloTracks, setApolloTracks] = useState([]);
   const [apolloPlayback, setApolloPlayback] = useState({ playing: false, trackName: '', currentTime: 0, duration: 0 });
   const [apolloControls, setApolloControls] = useState(null);
@@ -198,6 +198,7 @@ function App() {
   const [view, setView] = useState('home');
   const [expanded, setExpanded] = useState(new Set(['Projects', 'Independent Writing']));
   const [saveStatus, setSaveStatus] = useState('saved');
+  const [discordStatus, setDiscordStatus] = useState({ state: 'checking', message: 'Checking Discord connection…', configured: false });
   const [modal, setModal] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
   const [renameValue, setRenameValue] = useState('');
@@ -295,12 +296,24 @@ function App() {
   }, [preferences]);
 
   useEffect(() => {
+    let mounted = true;
+    const applyStatus = status => {
+      if (mounted && status) setDiscordStatus(status);
+    };
+    window.herald.getDiscordStatus().then(applyStatus).catch(() => {
+      applyStatus({ state: 'unknown', message: 'Discord connection status is unavailable.', configured: Boolean(preferences.discordClientId) });
+    });
+    const unsubscribe = window.herald.onDiscordStatusChanged(applyStatus);
+    return () => { mounted = false; unsubscribe?.(); };
+  }, []);
+
+  useEffect(() => {
     if (activeDoc) {
-      const node = findNode(tree, activeDoc.relativePath);
       window.herald.discordUpdate({
         active: true,
         relativePath: activeDoc.relativePath,
         title: activeDoc.title,
+        docType: activeDoc.docType || 'Manuscript',
         project: activeDoc.relativePath.split('/').slice(0, -1).join(' / '),
         wordCount: activeDoc.wordCount || 0,
         pages: activeDoc.pageCount || 1
@@ -308,7 +321,7 @@ function App() {
     } else {
       window.herald.discordUpdate({ active: false }).catch(() => {});
     }
-  }, [activeDoc?.relativePath, activeDoc?.title, activeDoc?.wordCount, activeDoc?.pageCount]);
+  }, [activeDoc?.relativePath, activeDoc?.title, activeDoc?.docType, activeDoc?.wordCount, activeDoc?.pageCount]);
 
   const setOpenFolder = async (node) => {
     if (activeDoc && !(await flushPending())) {
@@ -956,7 +969,10 @@ function App() {
         <div className="sidebar-bottom">
           <div className="library-location"><span className="status-led" /><div><small>YOUR LIBRARY</small><span>{libraryRoot.split(/[\\/]/).slice(-2).join('/')}</span></div><button onClick={() => window.herald.openLibrary()} title="Open library folder">↗</button></div>
           <button className="nav-item settings-link" onClick={openSettings}><span>⚙</span>Settings & appearance</button>
-          <div className="discord-status"><span className="discord-led" /><span>Discord presence</span><small>{preferences.discordClientId ? 'CONFIGURED' : 'NOT CONNECTED'}</small></div>
+          <div className={`discord-status discord-${discordStatus.state}`} title={discordStatus.message}>
+            <span className="discord-led" /><span>Discord presence</span>
+            <small>{discordStatus.state === 'connected' ? 'CONNECTED' : discordStatus.state === 'connecting' ? 'CONNECTING' : discordStatus.state === 'not-configured' ? 'NOT CONFIGURED' : discordStatus.state === 'connected-warning' ? 'CHECK ART KEY' : 'OFFLINE'}</small>
+          </div>
           <div className="sidebar-version">MY HERALD <span>v{appVersion}</span> · THE HERALD'S EDITION</div>
         </div>
       </aside>
@@ -1073,7 +1089,12 @@ function App() {
         </div>
         <div className="settings-section"><div className="settings-heading">EDITION & BUILD</div><div className="build-version-row"><strong>My Herald</strong><span>Version {appVersion}</span><small>Messenger of words &amp; worlds · Windows desktop edition</small></div></div>
         <div className="settings-section"><div className="settings-heading">YOUR LIBRARY LOCATION</div><div className="path-setting"><span>▱</span><div><strong>{libraryRoot}</strong><small>Actual .docx files and project folders are stored here.</small></div><button onClick={chooseLibrary}>Change</button></div><div className="modal-note">For Google Drive backup, choose a folder inside a mirrored Google Drive location. Keep it available offline.</div></div>
-        <div className="settings-section"><div className="settings-heading">DISCORD RICH PRESENCE</div><label className="field-label">DISCORD APPLICATION ID<input value={settingsDraft.discordClientId || ''} onChange={e => setSettingsDraft({ ...settingsDraft, discordClientId: e.target.value })} placeholder="Paste your Discord Application ID" /></label><div className="modal-note">Discord uses your Developer Portal application name as the activity heading. To make it read “Playing Bleeding onto the parchment”, rename the Discord application to that exact phrase. The question-mark picture means Discord has no application icon yet: upload the My Herald emblem as the application icon, then add a Rich Presence large image asset with the key “herald”. My Herald supplies the current manuscript, project, page count, and word count as activity details. Keep Discord running on this computer.</div></div>
+        <div className="settings-section"><div className="settings-heading">DISCORD RICH PRESENCE</div>
+          <label className="field-label">DISCORD APPLICATION ID<input value={settingsDraft.discordClientId || ''} onChange={e => setSettingsDraft({ ...settingsDraft, discordClientId: e.target.value })} placeholder="Paste your Discord Application ID" /></label>
+          <label className="field-label">RICH PRESENCE ART ASSET KEY<input value={settingsDraft.discordAssetKey ?? 'herald'} onChange={e => setSettingsDraft({ ...settingsDraft, discordAssetKey: e.target.value })} placeholder="herald" /></label>
+          <div className={`discord-settings-state discord-${discordStatus.state}`}><span className="discord-led" /><span>{discordStatus.message}</span><button type="button" onClick={() => window.herald.reconnectDiscord()}>Reconnect</button></div>
+          <div className="modal-note">Discord uses your Developer Portal application name as the activity heading. My Herald supplies the current writing type and title as the main activity details, with project, word count and page count beneath it. The art key must match the name of your uploaded Rich Presence image asset; Discord normalizes asset keys to lowercase. The default is “herald”. Leave the key blank for text-only presence. Keep the Discord desktop app running on this computer.</div>
+        </div>
       </Modal>}
       {modal === 'history' && <Modal title="Version history" subtitle="Earlier snapshots of this manuscript. Restore one without losing the current draft." onClose={() => setModal(null)} footer={<button className="ghost-btn" onClick={() => setModal(null)}>Close</button>}>
         {snapshotItems.length ? <div className="snapshot-list">{snapshotItems.map(item => <div className="snapshot-row" key={item.name}><div><strong>{item.name.replace(/^[0-9TZ-]+-/, '').replace(/\.docx$/, '')}</strong><small>{item.label}</small></div><button className="ghost-btn" onClick={() => restoreHistory(item.name)}>Restore</button></div>)}</div> : <div className="empty-modal">No previous versions yet. My Herald creates snapshots as you work.</div>}

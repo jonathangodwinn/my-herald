@@ -1,3 +1,10 @@
+## 0.8.4 · The Living Desk
+
+- Blends the Herald crest into the Crossroads banner with a radial fade and screen blending, removing the visible square artwork tile.
+- Improves manuscript paper typography, spacing, toolbar focus states, page navigation surfaces and per-theme paper treatments while preserving PaginationPlus page geometry.
+- Makes Discord Rich Presence describe the current document type and title, with project, page and word counts beneath it; adds connection status, retry and an editable art-asset key.
+- Adds tests for the activity payload, image-key fallback, renderer bridge and theme-specific writing surface.
+
 # My Herald — the writer’s sanctuary
 
 **Development milestone: 0.8.3 · The Restored Folio**
