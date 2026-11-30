@@ -33,3 +33,24 @@ test('writing area owns the scrollport and uses the richly styled folio', async 
   assert.ok(styles.includes('.tiptap-content.rm-with-pagination'));
   assert.ok(styles.includes('repeating-linear-gradient(0deg'));
 });
+
+test('Herald crest points to the committed PNG in all three branded locations', async () => {
+  const app = await read('src/App.jsx');
+  const logo = await readFile(new URL('../public/my-herald-logo.png', root));
+  assert.equal(logo.toString('hex', 0, 8), '89504e470d0a1a0a', 'The public crest must be a valid PNG');
+  assert.equal((app.match(/\.\/my-herald-logo\.png/g) || []).length, 3,
+    'Sidebar, Crossroads welcome panel and splash must all use the real crest');
+  assert.ok(app.includes('className="brand-mark brand-herald-mark"'));
+  assert.ok(app.includes('className="banner-emblem"'));
+});
+
+test('PaginationPlus margins remain inside the physical page box', async () => {
+  const styles = await read('src/styles-v08.css');
+  const finalRuleAt = styles.lastIndexOf('.tiptap-content.rm-with-pagination {');
+  const finalRule = styles.slice(finalRuleAt, styles.indexOf('}', finalRuleAt) + 1);
+  assert.ok(finalRule.includes('width:var(--paper-page-width,794px)!important'));
+  assert.ok(finalRule.includes('box-sizing:border-box!important'));
+  assert.ok(finalRule.includes('var(--rm-margin-left'));
+  assert.ok(finalRule.includes('var(--rm-margin-right'));
+  assert.ok(!finalRule.includes('padding:0!important'));
+});

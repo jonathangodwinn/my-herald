@@ -1023,3 +1023,51 @@ button { -webkit-tap-highlight-color:transparent; }
   object-position:center!important;
   padding:2px;
 }
+
+/* 0.8.3 · Correct the physical folio box.
+   PaginationPlus measures the printable area inside the configured page.
+   Keep the horizontal margins inside the paper box so its page-break seam
+   spans the paper, not the paper plus another pair of margins. */
+.tiptap-content.rm-with-pagination {
+  width:var(--paper-page-width,794px)!important;
+  box-sizing:border-box!important;
+  padding:
+    0
+    var(--rm-margin-right,var(--paper-padding-x,82px))
+    0
+    var(--rm-margin-left,var(--paper-padding-x,82px)) !important;
+  margin:0 auto 30px!important;
+}
+.brand-mark.brand-herald-mark {
+  background:transparent!important;
+}
+.brand-mark.brand-herald-mark img {
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  box-sizing:border-box!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  padding:3px!important;
+  border-radius:0!important;
+}
+.banner-emblem {
+  right:1.5%!important;
+  top:50%!important;
+  width:min(38%,340px)!important;
+  height:88%!important;
+  max-height:320px!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  opacity:.98!important;
+  mix-blend-mode:normal!important;
+  filter:drop-shadow(0 10px 24px #000b)!important;
+}
+@media(max-width:850px) {
+  .banner-emblem {
+    right:-3%!important;
+    width:48%!important;
+    height:76%!important;
+    opacity:.28!important;
+  }
+}

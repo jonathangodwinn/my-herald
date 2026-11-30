@@ -1,6 +1,6 @@
 # My Herald — the writer’s sanctuary
 
-**Development milestone: 0.8.2 · The Living Folio**
+**Development milestone: 0.8.3 · The Restored Folio**
 
 My Herald is an Electron desktop writing studio with a cozy mythic library interface, a Word-style rich-text editor, real local folders and `.docx` chapter files, recovery copies, version snapshots, and optional Discord Rich Presence.
 
@@ -21,6 +21,12 @@ My Herald is an Electron desktop writing studio with a cozy mythic library inter
 - Uses the Herald crest in the sidebar, Crossroads welcome panel and loading screen; Apollo remains the animated lyre medallion in the upper rail and music hall.
 - Adds an eight-frame Apollo medallion asset pipeline and automated tests for editor, page-turn, scroll and GIF workflows.
 - Presents distinct atmosphere previews for Moonlit, Burgundy, Forest, Arcane, Aurora and the other writing themes.
+
+## 0.8.3 · The Restored Folio
+
+- Fixes the page-width regression by restoring PaginationPlus's left and right margins inside the physical paper box, so the page seam no longer extends beyond the sheet.
+- Uses the committed Herald PNG consistently in the sidebar, Crossroads welcome panel and loading screen, with contain sizing so the crest remains visible and uncropped.
+- Adds screenshot-driven regression checks for all three logo locations and the pagination margin geometry.
 
 ## 0.7.0 development milestone
 

@@ -181,7 +181,7 @@ function App() {
   const [tree, setTree] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [appVersion, setAppVersion] = useState('0.8.2');
+  const [appVersion, setAppVersion] = useState('0.8.3');
   const [isClosing, setIsClosing] = useState(false);
   const [libraryRoot, setLibraryRoot] = useState('');
   const [preferences, setPreferences] = useState({ theme: 'hearth', defaultFont: 'Segoe Script', fontSize: 13, lineSpacing: 1.55, pageSize: 'A4', margins: 'standard', zoom: 100, discordClientId: '', apolloTracks: [] });
@@ -848,7 +848,7 @@ function App() {
       <div className="home-content crossroads-home">
         <div className="crossroads-hero-grid">
           <section className="welcome-banner">
-            <img className="banner-emblem" src="./my-herald-logo.webp" alt="My Herald · Messenger of Words & Worlds" />
+            <img className="banner-emblem" src="./my-herald-logo.png" alt="My Herald · Messenger of Words & Worlds" />
             <div className="banner-copy">
               <div className="eyebrow"><span>✦</span> A SCRIPTORIUM FOR DREAMERS <span>✦</span></div>
               <h1>Welcome to<br /><em>the Scriptorium.</em></h1>
@@ -933,7 +933,7 @@ function App() {
       <Starfield />
       <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
         <div className="brand-block">
-          <div className="brand-mark brand-herald-mark"><img src="./my-herald-logo.webp" alt="My Herald" /></div>
+          <div className="brand-mark brand-herald-mark"><img src="./my-herald-logo.png" alt="My Herald" /></div>
           <div className="brand-text"><div>My Herald</div><small>MESSENGER OF WORDS &amp; WORLDS</small></div>
           <button className="sidebar-collapse" onClick={() => setSidebarOpen(v => !v)} title="Collapse sidebar">‹</button>
         </div>
@@ -1018,7 +1018,7 @@ function App() {
       {isLoading && <div className="loading-screen" role="status" aria-live="polite">
         <div className="splash-orbit splash-orbit-one" />
         <div className="splash-orbit splash-orbit-two" />
-        <div className="splash-mark"><img src="./my-herald-logo.webp" alt="" /></div>
+        <div className="splash-mark"><img src="./my-herald-logo.png" alt="" /></div>
         <div className="splash-overline">THE ROADS ARE OPEN</div>
         <h1>My Herald</h1>
         <p>Gathering your pages. Setting your words in order.</p>
