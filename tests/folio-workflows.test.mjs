@@ -89,3 +89,26 @@ test('the selected folio scrolls to its writing position and supports full-page 
   assert.ok(styles.includes('min-height:0!important'));
   assert.ok(styles.includes('overflow-y:auto!important'));
 });
+
+test('each pagination marker receives its own physical parchment surface', async () => {
+  const styles = await read('src/styles-v08.css');
+  assert.ok(styles.includes('#pages > .rm-page-break > .page::before'));
+  assert.ok(styles.includes('var(--rm-page-content-first'));
+  assert.ok(styles.includes('var(--rm-page-content-general'));
+  assert.ok(styles.includes('border-left:1px solid color-mix(in srgb,var(--paper-border)'));
+  assert.ok(styles.includes('0 14px 34px #0005'));
+  assert.ok(styles.includes('.rm-page-break:last-child .rm-pagination-gap'));
+  assert.ok(styles.includes('background-image:none!important'));
+});
+
+test('the loading crest is a round masked medallion rather than an unframed square PNG', async () => {
+  const styles = await read('src/styles-v08.css');
+  const app = await read('src/App.jsx');
+  const splashStart = styles.lastIndexOf('/* The loading crest is a medallion again');
+  const splashCss = styles.slice(splashStart);
+  assert.ok(app.includes('<div className="splash-mark"><img src={heraldLogoUrl}'));
+  assert.ok(splashCss.includes('border-radius:50%!important'));
+  assert.ok(splashCss.includes('clip-path:circle(48% at 50% 50%)'));
+  assert.ok(splashCss.includes('mask-image:radial-gradient(circle at center'));
+  assert.ok(splashCss.includes('.splash-mark::before'));
+});

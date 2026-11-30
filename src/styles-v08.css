@@ -1445,3 +1445,211 @@ button { -webkit-tap-highlight-color:transparent; }
   .document-toolbar-wrap { max-height:38vh!important; }
   .paper-stage { height:0!important; min-height:0!important; padding:14px 8px 48px!important; }
 }
+
+/* ============================================================
+   0.8.6 · True Folios and the Herald Loading Seal
+   ============================================================ */
+
+/*
+ * PaginationPlus places one marker at the end of each folio. Its old visual
+ * treatment repeated a single background on the entire ProseMirror canvas,
+ * so the page texture and the real breaks drifted apart. Paint the actual
+ * sheet from each marker backwards over that folio's content area instead.
+ * The plugin's own page-content variables already account for page size,
+ * headers, footers, and user margins.
+ */
+.tiptap-content.rm-with-pagination {
+  isolation:isolate!important;
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.tiptap-content.rm-with-pagination > :not(#pages) {
+  position:relative!important;
+  z-index:1!important;
+}
+.tiptap-content.rm-with-pagination #pages {
+  position:relative!important;
+  z-index:0!important;
+  overflow:visible!important;
+}
+.tiptap-content.rm-with-pagination #pages > .rm-page-break > .page {
+  position:relative!important;
+  z-index:0!important;
+  isolation:isolate;
+}
+.tiptap-content.rm-with-pagination #pages > .rm-page-break > .page::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  left:calc(0px - var(--rm-margin-left,var(--paper-padding-x,82px)));
+  bottom:0;
+  display:block;
+  width:var(--rm-page-width,var(--paper-page-width,794px));
+  height:var(--rm-page-content-general,calc(var(--rm-page-height,1123px) - var(--rm-margin-top,88px) - var(--rm-margin-bottom,78px) - var(--rm-content-margin-top,15px) - var(--rm-content-margin-bottom,14px)));
+  pointer-events:none;
+  box-sizing:border-box;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(ellipse at 4% 2%,color-mix(in srgb,var(--gold) 13%,transparent),transparent 30%),
+    radial-gradient(ellipse at 96% 98%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 32%),
+    radial-gradient(circle at 50% 50%,#ffffff20 0 .55px,transparent .9px),
+    repeating-linear-gradient(0deg,transparent 0 30px,color-mix(in srgb,var(--ink) 4%,transparent) 30px 31px),
+    linear-gradient(115deg,color-mix(in srgb,var(--paper) 97%,white),var(--paper) 54%,color-mix(in srgb,var(--paper) 93%,var(--gold)));
+  background-size:100% 100%,100% 100%,5px 5px,100% 31px,100% 100%;
+  background-repeat:no-repeat,no-repeat,repeat,repeat-y,no-repeat;
+  background-position:center,center,0 0,0 4px,center;
+  border-left:1px solid color-mix(in srgb,var(--paper-border) 84%,var(--gold));
+  border-right:1px solid color-mix(in srgb,var(--paper-border) 84%,var(--gold));
+  box-shadow:
+    0 14px 34px #0005,
+    inset 0 0 0 6px #ffffff20,
+    inset 0 0 36px color-mix(in srgb,var(--gold) 7%,transparent);
+}
+.tiptap-content.rm-with-pagination #pages > .rm-page-break:first-child > .page::before {
+  height:var(--rm-page-content-first,calc(var(--rm-page-height,1123px) - var(--rm-margin-bottom,78px) - var(--rm-content-margin-bottom,14px)));
+}
+.tiptap-content.rm-with-pagination .rm-first-page-header,
+.tiptap-content.rm-with-pagination .rm-page-header,
+.tiptap-content.rm-with-pagination .rm-page-footer {
+  box-sizing:border-box!important;
+  background-color:var(--paper)!important;
+  color:var(--soft-ink)!important;
+  border-left:1px solid color-mix(in srgb,var(--paper-border) 84%,var(--gold))!important;
+  border-right:1px solid color-mix(in srgb,var(--paper-border) 84%,var(--gold))!important;
+  text-shadow:none!important;
+}
+.tiptap-content.rm-with-pagination .rm-first-page-header,
+.tiptap-content.rm-with-pagination .rm-page-header {
+  border-top:1px solid color-mix(in srgb,var(--paper-border) 84%,var(--gold))!important;
+  border-bottom:1px solid color-mix(in srgb,var(--paper-border) 48%,transparent)!important;
+}
+.tiptap-content.rm-with-pagination .rm-page-footer {
+  border-top:1px solid color-mix(in srgb,var(--paper-border) 68%,transparent)!important;
+  border-bottom:1px solid color-mix(in srgb,var(--paper-border) 84%,var(--gold))!important;
+}
+.tiptap-content.rm-with-pagination .rm-pagination-gap {
+  position:relative!important;
+  z-index:2!important;
+  background:linear-gradient(90deg,var(--frame),var(--frame2) 18%,var(--frame2) 82%,var(--frame))!important;
+  border-top:1px solid color-mix(in srgb,var(--gold) 55%,var(--line))!important;
+  border-bottom:1px solid color-mix(in srgb,var(--gold) 55%,var(--line))!important;
+  box-shadow:0 10px 25px #0006!important;
+}
+.tiptap-content.rm-with-pagination .rm-page-break:last-child .rm-page-header {
+  display:none!important;
+}
+.tiptap-content.rm-with-pagination .rm-page-break:last-child .rm-pagination-gap {
+  display:none!important;
+}
+
+/* The sheet decorations now own the folio edges. Remove the old single-sheet
+   frame, which could only ever surround page one of a multi-page manuscript. */
+.paper-surface {
+  filter:none!important;
+  background:transparent!important;
+}
+.paper-surface::before,
+.paper-surface::after {
+  display:none!important;
+  content:none!important;
+}
+
+/* The loading crest is a medallion again, not a square image tile. The PNG is
+   clipped into a soft circular seal and allowed to blend into the gold halo. */
+.loading-screen {
+  color:var(--text-main,#eadbb9)!important;
+  background:
+    radial-gradient(ellipse at 50% 37%,color-mix(in srgb,var(--gold) 18%,var(--frame2)),transparent 38%),
+    radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 48%),
+    linear-gradient(145deg,var(--frame2),var(--frame) 72%,#080b10)!important;
+}
+.loading-screen::before {
+  width:min(66vw,680px)!important;
+  border-color:color-mix(in srgb,var(--gold) 18%,transparent)!important;
+}
+.loading-screen::after {
+  width:min(48vw,500px)!important;
+  border-color:color-mix(in srgb,var(--gold) 15%,transparent)!important;
+}
+.splash-mark {
+  position:relative!important;
+  isolation:isolate;
+  display:grid!important;
+  place-items:center!important;
+  width:min(216px,34vw)!important;
+  height:min(216px,34vw)!important;
+  padding:10px!important;
+  overflow:visible!important;
+  border:1px solid color-mix(in srgb,var(--gold) 84%,white 8%)!important;
+  border-radius:50%!important;
+  background:
+    radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--gold) 18%,var(--frame2)),var(--frame) 72%)!important;
+  box-shadow:
+    0 0 0 7px color-mix(in srgb,var(--gold) 10%,transparent),
+    0 0 0 18px color-mix(in srgb,var(--gold) 4%,transparent),
+    0 0 48px color-mix(in srgb,var(--gold) 24%,transparent),
+    inset 0 0 24px #0008!important;
+  animation:splash-float 3.2s ease-in-out infinite;
+}
+.splash-mark::before {
+  content:"";
+  position:absolute;
+  z-index:2;
+  inset:8px;
+  border:1px solid color-mix(in srgb,var(--gold) 48%,transparent);
+  border-radius:50%;
+  box-shadow:inset 0 0 18px #0005;
+  pointer-events:none;
+}
+.splash-mark::after {
+  content:"✦";
+  position:absolute;
+  z-index:3;
+  top:4px;
+  right:2px;
+  color:var(--gold-bright);
+  font:20px/1 'Cormorant Garamond',Georgia,serif;
+  text-shadow:0 0 12px var(--gold-glow);
+  pointer-events:none;
+}
+.splash-mark img {
+  position:relative;
+  z-index:1;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain!important;
+  object-position:center!important;
+  border-radius:50%!important;
+  clip-path:circle(48% at 50% 50%);
+  -webkit-mask-image:radial-gradient(circle at center,#000 63%,transparent 73%);
+  mask-image:radial-gradient(circle at center,#000 63%,transparent 73%);
+  mix-blend-mode:screen;
+  filter:sepia(.18) saturate(.86) contrast(1.04) drop-shadow(0 5px 16px #0008)!important;
+}
+.splash-overline {
+  margin-top:24px!important;
+  color:var(--gold)!important;
+  letter-spacing:.34em!important;
+}
+.loading-screen h1 {
+  margin-top:10px!important;
+  color:var(--text-main,#f1e2c3)!important;
+  text-shadow:0 3px 22px #0008;
+}
+.loading-screen p { color:var(--muted)!important; }
+.loading-screen>small { color:var(--gold-soft)!important; }
+@media(max-width:620px) {
+  .splash-mark { width:min(184px,48vw)!important; height:min(184px,48vw)!important; }
+}
+@media(max-height:620px) {
+  .splash-mark { width:min(150px,24vh)!important; height:min(150px,24vh)!important; }
+  .splash-overline { margin-top:14px!important; }
+  .splash-progress { margin-top:20px!important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .splash-mark { animation:none!important; }
+}

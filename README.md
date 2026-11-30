@@ -1,3 +1,11 @@
+## 0.8.6 · True Folios and the Herald Loading Seal
+
+- Replaces the continuous repeating paper background with a separate parchment surface for every PaginationPlus folio. Each sheet receives its own border, side edges, shadow, and ruled-paper texture, aligned to the pagination engine's measured page-content heights.
+- Keeps the existing editable ProseMirror content, page breaks, page headers and footers, saved page dimensions, and margin settings.
+- Removes the one-page-only decorative frame from the outer manuscript wrapper so later folios are no longer left visually unfinished.
+- Reworks the loading screen into a circular, layered Herald medallion. The square PNG is clipped and softly masked into the seal, with the background and orbit treatment returned to the themed palette.
+- Preserves the stable Discord Rich Presence integration introduced in 0.8.5.
+
 ## 0.8.5 · The Centered Folio
 
 - Rebalances the Crossroads title into three clear lines, centering only “the” while keeping the main copy left-aligned beside the faded Herald crest.
