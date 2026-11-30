@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import heraldLogoUrl from '../assets/my-herald-logo.png';
 import ManuscriptEditor from './components/ManuscriptEditor.jsx';
 import ApolloStand from './components/ApolloStand.jsx';
 import ApolloMini from './components/ApolloMini.jsx';
@@ -848,7 +849,7 @@ function App() {
       <div className="home-content crossroads-home">
         <div className="crossroads-hero-grid">
           <section className="welcome-banner">
-            <img className="banner-emblem" src="./my-herald-logo.png" alt="My Herald · Messenger of Words & Worlds" />
+            <img className="banner-emblem" src={heraldLogoUrl} alt="My Herald · Messenger of Words & Worlds" />
             <div className="banner-copy">
               <div className="eyebrow"><span>✦</span> A SCRIPTORIUM FOR DREAMERS <span>✦</span></div>
               <h1>Welcome to<br /><em>the Scriptorium.</em></h1>
@@ -933,7 +934,7 @@ function App() {
       <Starfield />
       <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
         <div className="brand-block">
-          <div className="brand-mark brand-herald-mark"><img src="./my-herald-logo.png" alt="My Herald" /></div>
+          <div className="brand-mark brand-herald-mark"><img src={heraldLogoUrl} alt="My Herald" /></div>
           <div className="brand-text"><div>My Herald</div><small>MESSENGER OF WORDS &amp; WORLDS</small></div>
           <button className="sidebar-collapse" onClick={() => setSidebarOpen(v => !v)} title="Collapse sidebar">‹</button>
         </div>
@@ -1018,7 +1019,7 @@ function App() {
       {isLoading && <div className="loading-screen" role="status" aria-live="polite">
         <div className="splash-orbit splash-orbit-one" />
         <div className="splash-orbit splash-orbit-two" />
-        <div className="splash-mark"><img src="./my-herald-logo.png" alt="" /></div>
+        <div className="splash-mark"><img src={heraldLogoUrl} alt="" /></div>
         <div className="splash-overline">THE ROADS ARE OPEN</div>
         <h1>My Herald</h1>
         <p>Gathering your pages. Setting your words in order.</p>

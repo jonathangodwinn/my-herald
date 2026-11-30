@@ -36,10 +36,11 @@ test('writing area owns the scrollport and uses the richly styled folio', async 
 
 test('Herald crest points to the committed PNG in all three branded locations', async () => {
   const app = await read('src/App.jsx');
-  const logo = await readFile(new URL('public/my-herald-logo.png', root));
+  const logo = await readFile(new URL('assets/my-herald-logo.png', root));
   assert.equal(logo.toString('hex', 0, 8), '89504e470d0a1a0a', 'The public crest must be a valid PNG');
-  assert.equal((app.match(/\.\/my-herald-logo\.png/g) || []).length, 3,
-    'Sidebar, Crossroads welcome panel and splash must all use the real crest');
+  assert.ok(app.includes("import heraldLogoUrl from '../assets/my-herald-logo.png';"));
+  assert.equal((app.match(/src=\\{heraldLogoUrl\\}/g) || []).length, 3,
+    'Sidebar, Crossroads welcome panel and splash must all use the bundled crest');
   assert.ok(app.includes('className="brand-mark brand-herald-mark"'));
   assert.ok(app.includes('className="banner-emblem"'));
 });
