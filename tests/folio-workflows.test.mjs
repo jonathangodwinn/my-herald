@@ -47,7 +47,7 @@ test('Herald crest points to the committed PNG in all three branded locations', 
 
 test('PaginationPlus margins remain inside the physical page box', async () => {
   const styles = await read('src/styles-v08.css');
-  const geometryNeedle = '.tiptap-content.rm-with-pagination {\\n  width:var(--paper-page-width,794px)!important;';
+  const geometryNeedle = '.tiptap-content.rm-with-pagination {' + String.fromCharCode(10) + '  width:var(--paper-page-width,794px)!important;';
   const geometryStart = styles.lastIndexOf(geometryNeedle);
   assert.ok(geometryStart >= 0, 'The paginated editor must have an explicit physical page box');
   const geometryEnd = styles.indexOf('}', geometryStart);
