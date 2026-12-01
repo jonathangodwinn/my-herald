@@ -697,7 +697,9 @@ function App() {
     showToast('Your writing room has been updated.');
   };
   const updateLayoutPreferences = async (updates) => {
-    const result = await window.herald.savePreferences({ ...preferences, ...updates });
+    // Send only the keys that changed. The main process merges them into the saved file, so a
+    // stale copy of the whole preferences object can never write an old theme back.
+    const result = await window.herald.savePreferences(updates);
     setPreferences(result);
     if (Object.keys(updates).some(key => key !== 'zoom')) showToast('The parchment settings have been inscribed.');
     return result;
@@ -708,7 +710,7 @@ function App() {
       if (!chosen || !chosen.length) return;
       const next = [...apolloTracks, ...chosen.filter(track => !apolloTracks.some(old => old.path === track.path))];
       setApolloTracks(next);
-      const result = await window.herald.savePreferences({ ...preferences, apolloTracks: next });
+      const result = await window.herald.savePreferences({ apolloTracks: next });
       setPreferences(result);
       showToast('The new melodies have taken their place at Apollo’s Stand.');
     } catch (error) { showToast('Apollo could not receive the music: ' + error.message); }
@@ -716,7 +718,7 @@ function App() {
   const removeApolloTrack = async track => {
     const next = apolloTracks.filter(item => item.path !== track.path);
     setApolloTracks(next);
-    const result = await window.herald.savePreferences({ ...preferences, apolloTracks: next });
+    const result = await window.herald.savePreferences({ apolloTracks: next });
     setPreferences(result);
   };
   const enterAuditorium = async () => {
@@ -729,7 +731,7 @@ function App() {
       if (!chosen || !chosen.length) return;
       const next = [...readerSources, ...chosen.filter(file => !readerSources.some(old => old.path === file.path))];
       setReaderSources(next);
-      const result = await window.herald.savePreferences({ ...preferences, auditoriumSources: next });
+      const result = await window.herald.savePreferences({ auditoriumSources: next });
       setPreferences(result);
       setReaderFile(chosen[0]); setView('auditorium'); setActiveDoc(null); setActiveFolder(null);
       showToast(chosen.length === 1 ? 'The book has found its place on the shelf.' : chosen.length + ' sources have been added to the Auditorium.');
@@ -742,7 +744,7 @@ function App() {
   const removeAuditoriumSource = async file => {
     const next = readerSources.filter(item => item.path !== file.path);
     setReaderSources(next);
-    const result = await window.herald.savePreferences({ ...preferences, auditoriumSources: next });
+    const result = await window.herald.savePreferences({ auditoriumSources: next });
     setPreferences(result);
     if (readerFile?.path === file.path) setReaderFile(next[0] || null);
   };

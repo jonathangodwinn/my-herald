@@ -10,7 +10,9 @@ test('manual folio insertion creates a page-break node and a fresh paragraph at 
   assert.ok(editor.includes('editor.commands.insertContentAt'));
   assert.ok(editor.includes("{ type: 'pageBreak', attrs: { fill } }"));
   assert.ok(editor.includes("{ type: 'paragraph' }"));
-  assert.ok(editor.includes('requestAnimationFrame(() => requestAnimationFrame'));
+  // New page settles on the pagination result in one pass instead of a fixed double-frame timer.
+  assert.ok(editor.includes('function settleNewFolio('));
+  assert.ok(editor.includes('settleNewFolio(oldPage + 1, pagesBefore + 1)'));
 });
 
 test('page-turn effect is mounted in the editor and has an animated visual surface', async () => {

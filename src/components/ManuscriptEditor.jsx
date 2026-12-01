@@ -10,6 +10,7 @@ import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
 import { TableKit } from '@tiptap/extension-table';
 import { PaginationPlus } from 'tiptap-pagination-plus';
+import LittleScribe from './LittleScribe.jsx';
 
 const FontSize = Extension.create({
   name: 'fontSize',
@@ -75,7 +76,8 @@ function countFolioBreaks(json) { let count = 0; const visit = node => { if (!no
 
 function ToolButton({ active, title, onClick, children, disabled = false }) {
   return (
-    <button className={`ribbon-btn ${active ? 'is-active' : ''}`} title={title} onClick={onClick} disabled={disabled} type="button">
+    // Keep focus in the manuscript when a ribbon button is pressed, so the caret and selection survive the click.
+    <button className={`ribbon-btn ${active ? 'is-active' : ''}`} title={title} onClick={onClick} onMouseDown={event => event.preventDefault()} disabled={disabled} type="button">
       {children}
     </button>
   );
@@ -151,6 +153,8 @@ export default function ManuscriptEditor({
   const paperMarginTop = preferences.margins === 'wide' ? 104 : 88;
   const paperMarginBottom = preferences.margins === 'wide' ? 94 : 78;
   const initialContent = useMemo(() => doc.tiptapJson || doc.html || '<p></p>', [doc.relativePath]);
+  const littleScribeOn = preferences.littleScribe !== false;
+  const scribeRef = useRef(null);
 
   const editor = useEditor({
     extensions: [
@@ -195,7 +199,9 @@ export default function ManuscriptEditor({
         autocapitalize: 'sentences'
       }
     },
-    onUpdate: ({ editor: instance }) => {
+    onUpdate: ({ editor: instance, transaction }) => {
+      // Only the writer's own edits make the Little Scribe write (not layout syncs).
+      if (transaction?.docChanged && transaction.getMeta('addToHistory') !== false) scribeRef.current?.pulse();
       const html = instance.getHTML();
       const json = instance.getJSON();
       const words = countWords(instance.getText());
@@ -234,7 +240,7 @@ export default function ManuscriptEditor({
     const nextFont = doc.meta?.font || preferences.defaultFont || 'Segoe Script';
     setFont(nextFont);
     updateRefs.current = { ...updateRefs.current, font: nextFont, lineSpacing: preferences.lineSpacing || 1.55 };
-    setFontSize(String(preferences.fontSize || 13));
+    setFontSize(String(preferences.fontSize || 12));
     if (editor) {
       const content = doc.tiptapJson || doc.html || '<p></p>';
       editor.commands.setContent(content, { emitUpdate: false });
@@ -455,6 +461,22 @@ export default function ManuscriptEditor({
       }
     }
   }
+  // Wait until the pagination plugin has laid out the new sheet, then move the navigator and
+  // the caret onto it in a single pass. The old fixed double-frame timer could read the page
+  // count before the plugin had updated, which is why New page needed a second press.
+  function settleNewFolio(targetFolio, expectedPages, attempt = 0) {
+    if (!editor) return;
+    syncManualBreakHeights(editor);
+    const measured = readPageCount(editor);
+    if (measured < expectedPages && attempt < 30) {
+      requestAnimationFrame(() => settleNewFolio(targetFolio, expectedPages, attempt + 1));
+      return;
+    }
+    const target = Math.max(1, Math.min(targetFolio, measured));
+    setPageCount(measured);
+    setCurrentFolio(target);
+    jumpToFolio(target, false);
+  }
   function fitPageToViewport() {
     if (!editor) return;
     const stage = document.querySelector('.paper-stage');
@@ -602,6 +624,7 @@ export default function ManuscriptEditor({
       const caret = editor.view.coordsAtPos(from);
       if (Number.isFinite(boundary)) fill = Math.max(30, Math.min(paperHeight, Math.round((boundary - caret.bottom - 8) / zoom)));
     } catch (_) {}
+    const pagesBefore = readPageCount(editor);
     flashPageTurn('forward');
     const inserted = editor.commands.insertContentAt({ from, to }, [
       { type: 'pageBreak', attrs: { fill } },
@@ -614,17 +637,7 @@ export default function ManuscriptEditor({
     const nextCursor = Math.min(from + 2, Math.max(1, editor.state.doc.content.size - 1));
     try { editor.commands.setTextSelection(nextCursor); } catch (_) {}
     editor.view.dom.focus({ preventScroll: true });
-    setCurrentFolio(oldPage + 1);
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      syncManualBreakHeights(editor);
-      requestAnimationFrame(() => {
-        const measured = readPageCount(editor);
-        const target = Math.min(oldPage + 1, measured);
-        setPageCount(measured);
-        setCurrentFolio(target);
-        jumpToFolio(target, false);
-      });
-    }));
+    settleNewFolio(oldPage + 1, pagesBefore + 1);
   }
   function insertTable() {
     editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
@@ -667,6 +680,7 @@ export default function ManuscriptEditor({
       { label: focusMode ? 'Leave Focus Mode' : 'Enter Focus Mode', action: () => setFocusMode(value => !value) },
       { label: 'Zoom out', action: () => changeLayout({ zoom: Math.max(60, Number(preferences.zoom || 100) - 10) }) },
       { label: 'Zoom in', action: () => changeLayout({ zoom: Math.min(200, Number(preferences.zoom || 100) + 10) }) },
+      { label: littleScribeOn ? 'Put the Little Scribe to sleep' : 'Wake the Little Scribe', action: () => changeLayout({ littleScribe: !littleScribeOn }) },
       { label: 'Parchment & Page settings…', action: () => activateTab('layout') }
     ]},
     { label: 'Insert', items: [
@@ -812,7 +826,7 @@ export default function ManuscriptEditor({
       </div>
       <div className="folio-navigator">
         <FolioConstellation />
-        <div className="folio-navigator-main">
+        <div className="folio-navigator-main" onMouseDown={event => { if (event.target.closest('button')) event.preventDefault(); }}>
           <span className="folio-navigator-kicker"><span>✧</span> THE MANUSCRIPT</span>
           <button type="button" disabled={currentFolio <= 1} onClick={() => jumpToFolio(currentFolio - 1)} title="Go to the previous page">‹ Previous</button>
           <strong>Page {String(currentFolio).padStart(2, '0')} <small>of {String(pageCount).padStart(2, '0')}</small></strong>
@@ -842,6 +856,7 @@ export default function ManuscriptEditor({
           <EditorContent editor={editor} />
         </div>
       </div>
+      <LittleScribe ref={scribeRef} enabled={littleScribeOn} />
       <div className="editor-statusbar"><span>{wordCount.toLocaleString()} words</span><span>{(editor.getText() || '').length.toLocaleString()} characters</span><span>Page {currentFolio} of {pageCount}</span><span>Zoom: {preferences.zoom || 100}%</span><span>Page size: {preferences.pageSize || 'A4'}</span></div>
       {showLinkDialog && <div className="editor-tool-backdrop" onMouseDown={event => event.target === event.currentTarget && setShowLinkDialog(false)}><section className="editor-tool-dialog"><small>THE SCRIBAL EMBELLISHMENTS</small><h3>Bind a reference to these words</h3><label className="field-label">LINK ADDRESS<input autoFocus value={linkValue} onChange={event => setLinkValue(event.target.value)} onKeyDown={event => event.key === 'Enter' && applyLink()} placeholder="https://…" /></label><div className="editor-tool-actions"><button className="ghost-btn" onClick={() => setShowLinkDialog(false)}>Cancel</button><button className="primary-btn" onClick={applyLink}>Set link</button></div></section></div>}
     </div>

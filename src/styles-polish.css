@@ -1,0 +1,138 @@
+/* ------------------------------------------------------------------
+   0.8.8 polish: the herald emblem, the Little Scribe, and the
+   editor stacking fixes. Loaded last so it can refine earlier layers.
+   ------------------------------------------------------------------ */
+
+/* ---- The Little Scribe ---- */
+.document-workspace { position: relative; }
+
+.little-scribe {
+  position: absolute;
+  right: clamp(14px, 1.6vw, 26px);
+  bottom: 52px;
+  width: clamp(96px, 9vw, 132px);
+  z-index: 12;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .32));
+}
+.little-scribe-svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+.scribe-body,
+.scribe-face,
+.scribe-tail { fill: #f5e6cc; stroke: #7a5a3a; stroke-width: 1.5; }
+.scribe-ear { fill: #f1d9b4; stroke: #7a5a3a; stroke-width: 1.5; }
+.scribe-ear-inner { fill: #efb3ab; }
+.scribe-patch { fill: #d9a062; opacity: .85; }
+.scribe-eye { fill: #3a2a1e; }
+.scribe-eye-shine { fill: #fff; }
+.scribe-nose { fill: #e58f8a; }
+.scribe-mouth { fill: none; stroke: #7a5a3a; stroke-width: 1.3; stroke-linecap: round; }
+.scribe-blush { fill: #f0a59b; opacity: .55; }
+.scribe-whisker { fill: none; stroke: #7a5a3a; stroke-width: 1; stroke-linecap: round; opacity: .7; }
+.scribe-cloak { fill: var(--scribe-cloak, #7a2f2c); stroke: #4d1c1a; stroke-width: 1.2; }
+.scribe-clasp { fill: var(--gold-soft, #d7aa5e); }
+.scribe-clasp-star { fill: #fff3d0; }
+
+.scribe-desk { fill: #6b4726; }
+.scribe-desk-front { fill: #4f321b; }
+.scribe-desk-trim { fill: none; stroke: var(--gold-soft, #c99a55); stroke-width: 1.2; opacity: .7; }
+
+.scribe-sheet-paper { fill: #fbf3df; stroke: #9c7c52; stroke-width: 1; }
+.scribe-scribble {
+  fill: none;
+  stroke: #3b2a1e;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-dasharray: 80;
+  stroke-dashoffset: 0;
+  animation: scribe-draw .34s ease-out both;
+}
+.scribe-scribble.hand-b { stroke: #5a2e28; }
+@keyframes scribe-draw { from { stroke-dashoffset: 80; } to { stroke-dashoffset: 0; } }
+
+.scribe-sheet.is-turning { animation: scribe-sheet-turn .48s ease-in-out; }
+@keyframes scribe-sheet-turn {
+  0% { transform: none; opacity: 1; }
+  45% { transform: translateX(-9px) rotate(-7deg); opacity: .45; }
+  100% { transform: none; opacity: 1; }
+}
+
+.scribe-paw { fill: #fff6e4; stroke: #7a5a3a; stroke-width: 1.3; }
+.scribe-quill { fill: none; stroke: var(--gold-soft, #d7aa5e); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Only the writing hand moves, and only while typing. Alternating
+   keyframe names restart the tap on every keystroke. */
+.little-scribe .scribe-quill-hand { transform-box: fill-box; transform-origin: 50% 100%; }
+.little-scribe.is-writing .scribe-quill-hand.tap-a { animation: scribe-tap-a .26s ease-out; }
+.little-scribe.is-writing .scribe-quill-hand.tap-b { animation: scribe-tap-b .26s ease-out; }
+@keyframes scribe-tap-a {
+  0% { transform: translateY(0) rotate(0); }
+  40% { transform: translateY(4px) rotate(-6deg); }
+  100% { transform: translateY(0) rotate(0); }
+}
+@keyframes scribe-tap-b {
+  0% { transform: translateY(0) rotate(0); }
+  40% { transform: translateY(4px) rotate(-3deg) translateX(-2px); }
+  100% { transform: translateY(0) rotate(0); }
+}
+.little-scribe.is-writing .scribe-head { transform-box: fill-box; transform-origin: 50% 100%; animation: scribe-nod 1.6s ease-in-out infinite; }
+@keyframes scribe-nod {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-1.5deg); }
+}
+
+/* Too narrow for a clear margin beside the page: the cat steps aside. */
+@media (max-width: 1380px) { .little-scribe { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .little-scribe * { animation: none !important; }
+}
+
+/* ---- The Herald crest, top left ----
+   The crest is a full square illustration with its own wordmark, so it is shown large,
+   uncropped and unframed. Its dark ground melts into the sidebar through a soft round mask
+   (the same approach as the splash screen) instead of sitting in a bordered square. */
+.sidebar:not(.collapsed) .brand-block {
+  position: relative;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 10px 14px 14px !important;
+}
+.brand-mark.brand-herald-mark {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+.sidebar:not(.collapsed) .brand-mark.brand-herald-mark {
+  width: min(100%, 196px) !important;
+  height: auto !important;
+  aspect-ratio: 1;
+  flex: 0 0 auto !important;
+}
+.brand-mark.brand-herald-mark img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  object-fit: contain !important;
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 90%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side, #000 90%, transparent 100%);
+  filter: drop-shadow(0 0 16px var(--gold-glow, rgba(222, 174, 92, .24)));
+}
+/* The wordmark is already in the crest, so only the tagline remains beneath it. */
+.sidebar:not(.collapsed) .brand-text { text-align: center; margin-top: -6px; }
+.sidebar:not(.collapsed) .brand-text > div { display: none !important; }
+.sidebar:not(.collapsed) .brand-text small {
+  display: block;
+  color: var(--gold, #d7aa5e);
+  font-size: 8.5px;
+  letter-spacing: .2em;
+}
+.sidebar:not(.collapsed) .sidebar-collapse { position: absolute; top: 8px; right: 8px; }
