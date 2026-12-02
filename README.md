@@ -1,3 +1,12 @@
+## 0.8.11 · The Living Little Scribe
+
+- Keeps the seven original kitten illustrations and their transparent sprite sheets intact.
+- Moves the Little Scribe into a permanent ribbon dock, independent of manuscript zoom and folio scrolling.
+- Choreographs the existing artwork through varied continuous writing phrases with short cross-fades, idle blinking, sleep and waking.
+- Gives the companion a paper-fetch gesture when a new folio is created, returning to its previous activity afterwards.
+- Scales the complete manuscript folio stack and its measured height together, preserving a visible gap between sheets at every zoom level.
+- Uses one bounded, reversible leaf-turn animation rather than competing page-turn sweeps.
+
 ## 0.8.10 · The Living Little Scribe and Quiet Parchment
 
 - The Little Scribe keeps writing through natural pauses, settles into a gentle blinking idle, and falls asleep after a longer quiet spell. Typing wakes it immediately.
