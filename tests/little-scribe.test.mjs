@@ -25,6 +25,8 @@ function makePlayer(t, options = {}) {
     idleFrame: 0,
     blinkFrame: 1,
     sleepFrame: 5,
+    pickupFrames: [2, 3],
+    writingFrames: [4, 5, 6, 5],
     onFrame: frame => shown.push(frame),
     onState: state => states.push(state),
     onPage: active => pages.push(active),
@@ -44,29 +46,59 @@ test('The companion rests on her selected awake pose between writing sessions', 
   assert.equal(shown[0], 0);
 });
 
-test('Real typing starts the original multi-frame writing sequence at its own frame cadence', t => {
+test('The quill is picked up once, then only steady writing poses loop', t => {
   const { player, shown, tick } = makePlayer(t);
   player.pressKey();
   assert.equal(player.state, 'writing');
-  assert.equal(player.frame, 1);
+  assert.equal(player.frame, 2, 'the first pose is the one-off pickup');
   tick(100);
-  assert.equal(player.frame, 2);
+  assert.equal(player.frame, 3, 'the second pose completes the pickup');
   tick(100);
-  assert.equal(player.frame, 3);
+  assert.equal(player.frame, 4, 'the steady writing loop starts after pickup');
+  tick(100);
+  assert.equal(player.frame, 5);
   player.pressKey();
+  assert.equal(player.frame, 5, 'another key does not restart the pickup or reset the loop');
   tick(100);
-  assert.equal(player.frame, 4, 'the active sequence continues instead of blinking once per key');
-  assert.ok(shown.length >= 5);
+  assert.equal(player.frame, 6);
+  tick(100);
+  assert.equal(player.frame, 5);
+  tick(100);
+  assert.equal(player.frame, 4);
+  assert.equal(shown.filter(frame => frame === 2).length, 1, 'pickup frame is played only once per writing burst');
+  assert.equal(shown.filter(frame => frame === 3).length, 1, 'pickup frame is not reintroduced into the writing loop');
 });
 
-test('The writing sequence stops and returns to the selected awake pose after a pause', t => {
+test('The writing loop does not stop while a key is held and repeat events keep it active', t => {
   const { player, tick } = makePlayer(t);
   player.pressKey();
-  tick(110);
-  assert.equal(player.frame, 2);
-  tick(IDLE_AFTER_MS - 110);
+  for (let index = 0; index < 3; index += 1) {
+    tick(4_800);
+    player.pressKey({ repeat: true });
+    assert.equal(player.state, 'writing');
+  }
+  tick(4_999);
+  assert.equal(player.state, 'writing');
+  tick(1);
+  assert.equal(player.state, 'idle', 'she puts the pen down five seconds after the final repeat');
+});
+
+test('A five-second pause puts the pen down, while sleep remains 24 seconds from the last key', t => {
+  const { player, tick } = makePlayer(t);
+  player.pressKey();
+  tick(IDLE_AFTER_MS - 1);
+  assert.equal(player.state, 'writing');
+  tick(1);
   assert.equal(player.state, 'idle');
   assert.equal(player.frame, 0);
+  tick(SLEEP_AFTER_MS - IDLE_AFTER_MS - 1);
+  assert.equal(player.state, 'idle');
+  tick(1);
+  assert.equal(player.state, 'sleeping');
+  assert.equal(player.frame, 5);
+  player.pressKey();
+  assert.equal(player.state, 'writing');
+  assert.equal(player.frame, 2);
 });
 
 test('The idle companion blinks occasionally and then returns to her awake pose', t => {
@@ -76,19 +108,6 @@ test('The idle companion blinks occasionally and then returns to her awake pose'
   assert.equal(player.frame, 1);
   tick(180);
   assert.equal(player.frame, 0);
-});
-
-test('The companion sleeps on her cat-specific closed-eye frame and wakes on the next key', t => {
-  const { player, tick } = makePlayer(t);
-  player.pressKey();
-  tick(IDLE_AFTER_MS);
-  assert.equal(player.state, 'idle');
-  tick(SLEEP_AFTER_MS);
-  assert.equal(player.state, 'sleeping');
-  assert.equal(player.frame, 5, 'sleep uses the selected closed-eye frame, not the awake frame');
-  player.pressKey();
-  assert.equal(player.state, 'writing');
-  assert.equal(player.frame, 1);
 });
 
 test('A new folio plays its separate paper-fetch gesture and returns to idle', t => {
@@ -133,13 +152,13 @@ test('A new key takes priority over the page gesture and cannot be overwritten b
 test('Reduced-motion mode gives one discrete response per key without playing the timed sequence', t => {
   const { player, shown, tick } = makePlayer(t, { reducedMotion: true });
   player.pressKey();
-  assert.equal(player.frame, 1);
+  assert.equal(player.frame, 2);
   const frameCount = shown.length;
   tick(200);
   assert.equal(shown.length, frameCount);
   player.pressKey();
-  assert.equal(player.frame, 2);
-  assert.equal(shown.length, frameCount + 1);
+  assert.equal(player.frame, 2, 'reduced motion does not restart the pickup sequence');
+  assert.equal(shown.length, frameCount);
 });
 
 test('Destroying the player clears timers and prevents later callbacks', t => {
@@ -157,14 +176,14 @@ test('Destroying the player clears timers and prevents later callbacks', t => {
   assert.equal(pages.length, pageCount);
 });
 
-test('Only actual typing keys count; modifiers, shortcuts and held-key repeats are ignored', () => {
+test('Only typing keys count; modifiers and navigation keys are ignored while held-key repeats are accepted', () => {
   assert.equal(isScribeKeyInput({ key: 'a' }), true);
   assert.equal(isScribeKeyInput({ key: ' ' }), true);
   assert.equal(isScribeKeyInput({ key: 'Enter' }), true);
   assert.equal(isScribeKeyInput({ key: 'Backspace' }), true);
   assert.equal(isScribeKeyInput({ key: 'Delete' }), true);
   assert.equal(isScribeKeyInput({ key: 'A', shiftKey: true }), true);
-  assert.equal(isScribeKeyInput({ key: 'a', repeat: true }), false);
+  assert.equal(isScribeKeyInput({ key: 'a', repeat: true }), true, 'held-key repeats must keep the writer active');
   assert.equal(isScribeKeyInput({ key: 'a', ctrlKey: true }), false);
   assert.equal(isScribeKeyInput({ key: 'a', metaKey: true }), false);
   assert.equal(isScribeKeyInput({ key: 'a', altKey: true }), false);
@@ -176,10 +195,10 @@ test('Only actual typing keys count; modifiers, shortcuts and held-key repeats a
 
 test('All seven original companion sprite sheets remain unchanged and match the catalogue', async () => {
   const catalogue = await read('src/components/littleScribeCats.js');
-  const entries = [...catalogue.matchAll(/\{ id: '([a-z]+)', name: '([^']+)', url: \w+, frames: (\d+), width: (\d+), height: (\d+), frameMs: (\d+), idleFrame: (\d+), blinkFrame: (\d+), sleepFrame: (\d+) \}/g)];
+  const entries = [...catalogue.matchAll(/\\{ id: '([a-z]+)', name: '([^']+)', url: \\w+, frames: (\\d+), width: (\\d+), height: (\\d+), frameMs: (\\d+), idleFrame: (\\d+), blinkFrame: (\\d+), sleepFrame: (\\d+), pickupFrames: \\[([^\\]]+)\\], writingFrames: \\[([^\\]]+)\\] \\}/g)];
   assert.equal(entries.length, 7);
   const ids = new Set();
-  for (const [, id, name, frames, width, height, frameMs, idleFrame, blinkFrame, sleepFrame] of entries) {
+  for (const [, id, name, frames, width, height, frameMs, idleFrame, blinkFrame, sleepFrame, pickup, writing] of entries) {
     assert.ok(!ids.has(id), `duplicate companion id: ${id}`);
     ids.add(id);
     assert.ok(name.length > 1);
@@ -188,6 +207,12 @@ test('All seven original companion sprite sheets remain unchanged and match the 
       assert.ok(Number(pose) >= 0 && Number(pose) < Number(frames), `${id} pose ${pose} must exist in its original sheet`);
     }
     assert.notEqual(Number(idleFrame), Number(sleepFrame), `${id} must not sleep with her awake pose`);
+    const pickupFrames = pickup.split(',').map(value => Number(value.trim()));
+    const writingFrames = writing.split(',').map(value => Number(value.trim()));
+    assert.ok(pickupFrames.length >= 1, `${id} needs a pen-pickup gesture`);
+    assert.ok(writingFrames.length >= 3, `${id} needs a sustained writing loop`);
+    for (const pose of [...pickupFrames, ...writingFrames]) assert.ok(pose >= 0 && pose < Number(frames), `${id} writing pose ${pose} must exist`);
+    assert.ok(!writingFrames.includes(pickupFrames[0]), `${id} must not repeat the pickup pose during steady writing`);
     const bytes = await readFile(new URL(`assets/little-scribe/${id}.webp`, root));
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
@@ -219,14 +244,21 @@ test('The Scribe uses one sprite layer and plays its original sequence only whil
   assert.equal(scribe.includes('little-scribe-sprite-layer'), false);
   assert.equal(scribe.includes('requestAnimationFrame'), false);
   assert.ok(scribe.includes('backgroundPosition ='));
-  assert.ok(player.includes('function pressKey()'));
+  assert.ok(player.includes('function pressKey({ repeat = false } = {})'));
   assert.ok(player.includes('function scheduleWritingFrame()'));
+  assert.ok(player.includes('IDLE_AFTER_MS = 5_000'));
   assert.ok(player.includes('SLEEP_AFTER_MS = 24_000'));
+  assert.ok(editor.includes('pressKey({ repeat: event.repeat })'));
   assert.ok(editor.includes("root.addEventListener('keydown', onKeyDown, true)"));
   assert.ok(css.includes('.little-scribe-sprite {'));
   assert.ok(css.includes('.little-scribe-room {'));
   assert.ok(css.includes('.little-scribe-fireplace'));
   assert.ok(css.includes('@keyframes little-scribe-fire-flicker'));
+  assert.ok(css.includes('top:3px'));
+  assert.ok(css.includes('overflow:hidden'));
+  assert.ok(css.includes('repeating-linear-gradient(90deg,#573725'));
+  assert.ok(css.includes('transform:none!important'));
+  assert.equal(css.includes('little-scribe-writing-bob'), false);
   assert.equal(css.includes('opacity:0; will-change:opacity'), false);
 });
 

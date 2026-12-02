@@ -320,7 +320,7 @@ export default function ManuscriptEditor({
     if (!editor || !littleScribeOn) return;
     const root = editor.view.dom;
     const onKeyDown = event => {
-      if (isScribeKeyInput(event)) scribeRef.current?.pressKey();
+      if (isScribeKeyInput(event)) scribeRef.current?.pressKey({ repeat: event.repeat });
     };
     const onPaste = () => scribeRef.current?.pressKey();
     root.addEventListener('keydown', onKeyDown, true);

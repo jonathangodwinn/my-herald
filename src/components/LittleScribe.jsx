@@ -55,6 +55,8 @@ const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId },
       idleFrame: cat.idleFrame,
       blinkFrame: cat.blinkFrame,
       sleepFrame: cat.sleepFrame,
+      pickupFrames: cat.pickupFrames,
+      writingFrames: cat.writingFrames,
       reducedMotion,
       onFrame: showFrame,
       onState: setState,
@@ -78,8 +80,8 @@ const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId },
   }, [cat, enabled]);
 
   useImperativeHandle(ref, () => ({
-    pressKey: () => playerRef.current?.pressKey(),
-    pulse: () => playerRef.current?.pulse(),
+    pressKey: options => playerRef.current?.pressKey(options),
+    pulse: options => playerRef.current?.pulse(options),
     newPage: () => playerRef.current?.newPage()
   }), []);
 

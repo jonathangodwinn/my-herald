@@ -1,3 +1,11 @@
+## 0.8.15 · The Steady Quill
+
+- Splits each writing burst into a one-time pen-pickup gesture followed by a dedicated steady-writing loop, so the pickup is not replayed for every keystroke.
+- Treats held-key repeats as continued typing activity without restarting the current sprite sequence.
+- Keeps the desk anchored: the sprite-sheet composite no longer bobs vertically while writing, resting or sleeping.
+- Puts the pen down after five seconds without typing and falls asleep after 24 seconds total inactivity.
+- Rebuilds the companion dock as a compact, bordered wooden study that stays clipped inside the toolbar rectangle, with warmer timber, shelves, a tiny cat portrait and a lit hearth.
+
 ## 0.8.14 · The Recovered Manuscript
 
 - Fixes a render-time scope error in the Little Scribe's initial sprite position that could stop the manuscript editor from opening.
