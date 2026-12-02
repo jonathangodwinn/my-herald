@@ -118,6 +118,10 @@ export function createScribePlayer({
       startWritingLoop();
       return;
     }
+    if (reducedMotion) {
+      show(startFrames[0]);
+      return;
+    }
     let pickupIndex = 0;
     const playPickupFrame = () => {
       if (destroyed || state !== 'writing') return;
