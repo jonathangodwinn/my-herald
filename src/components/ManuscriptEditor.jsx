@@ -209,6 +209,7 @@ export default function ManuscriptEditor({
       const words = countWords(instance.getText());
       const folios = readPageCount(instance);
       const activePage = folioAtPosition(instance, instance.state.selection.from);
+      if (folios > lastReportedPageCount.current) scribeRef.current?.newPage();
       setWordCount(words);
       setPageCount(previous => previous === folios ? previous : folios);
       setCurrentFolio(previous => previous === activePage ? previous : activePage);
@@ -314,6 +315,7 @@ export default function ManuscriptEditor({
         setPageCount(previous => previous === count ? previous : count);
         setCurrentFolio(previous => previous === active ? previous : active);
         if (lastReportedPageCount.current !== count) {
+          if (count > lastReportedPageCount.current) scribeRef.current?.newPage();
           lastReportedPageCount.current = count;
           updateRefs.current.onChange({
             html: editor.getHTML(),
@@ -846,17 +848,19 @@ export default function ManuscriptEditor({
       </div>
       <div className={`paper-stage ${pageArrival ? 'page-turning ' + pageTurnDirection : ''}`}>
         {pageArrival && <div className={"page-turn-overlay " + pageTurnDirection} key={turnSequence} aria-hidden="true"><div className="page-turn-sheet"><div className="page-turn-front" /><div className="page-turn-back" /></div></div>}
-        <div className="paper-surface" style={{
-          '--paper-font': `'${font}', 'Segoe Script', 'Monotype Corsiva', Georgia, cursive`,
-          '--paper-size': `${fontSize}pt`,
-          '--paper-line': preferences.lineSpacing || 1.55,
-          '--paper-page-width': `${paperWidth}px`,
-          '--paper-page-height': `${paperHeight}px`,
-          '--paper-padding-x': `${paperMarginX}px`,
-          '--paper-padding-top': `${paperMarginTop}px`,
-          '--paper-padding-bottom': `${paperMarginBottom}px`
-        }}>
-          <EditorContent editor={editor} />
+        <div className="paper-zoom-frame" style={{ '--paper-page-width': `${paperWidth}px` }}>
+          <div className="paper-surface" style={{
+            '--paper-font': `'${font}', 'Segoe Script', 'Monotype Corsiva', Georgia, cursive`,
+            '--paper-size': `${fontSize}pt`,
+            '--paper-line': preferences.lineSpacing || 1.55,
+            '--paper-page-width': `${paperWidth}px`,
+            '--paper-page-height': `${paperHeight}px`,
+            '--paper-padding-x': `${paperMarginX}px`,
+            '--paper-padding-top': `${paperMarginTop}px`,
+            '--paper-padding-bottom': `${paperMarginBottom}px`
+          }}>
+            <EditorContent editor={editor} />
+          </div>
         </div>
       </div>
       <LittleScribe ref={scribeRef} enabled={littleScribeOn} catId={littleScribeCat.id} />
