@@ -9,7 +9,7 @@ import lumenSheet from '../../assets/little-scribe/lumen.webp';
 import biscuitSheet from '../../assets/little-scribe/biscuit.webp';
 
 export const SCRIBE_CATS = [
-  { id: 'laurel', name: 'Laurel', url: laurelSheet, frames: 9, width: 296, height: 300, frameMs: 115, idleFrame: 0, blinkFrame: 1, sleepFrame: 5, pickupFrames: [2, 3], writingFrames: [4, 5, 4, 6, 5, 4] },
+  { id: 'laurel', name: 'Laurel', url: laurelSheet, frames: 9, width: 296, height: 300, frameMs: 115, idleFrame: 0, blinkFrame: 1, sleepFrame: 5, pickupFrames: [2, 3], writingFrames: [4, 5, 8, 5] },
   { id: 'marmalade', name: 'Marmalade', url: marmaladeSheet, frames: 9, width: 295, height: 300, frameMs: 125, idleFrame: 0, blinkFrame: 1, sleepFrame: 3, pickupFrames: [2, 3], writingFrames: [4, 5, 6, 5, 4] },
   { id: 'ember', name: 'Ember', url: emberSheet, frames: 9, width: 300, height: 269, frameMs: 115, idleFrame: 1, blinkFrame: 7, sleepFrame: 8, pickupFrames: [2, 3], writingFrames: [4, 5, 4, 6, 7, 6] },
   { id: 'honey', name: 'Honey', url: honeySheet, frames: 9, width: 300, height: 280, frameMs: 140, idleFrame: 1, blinkFrame: 4, sleepFrame: 8, pickupFrames: [2], writingFrames: [3, 4, 5, 6, 5, 4] },
