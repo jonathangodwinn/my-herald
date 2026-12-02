@@ -70,7 +70,7 @@ test('Writing uses varied continuous stroke rhythms and gently blends between or
 });
 
 test('A pause leads to blinking idle, followed by sleep after a longer quiet spell', t => {
-  const { player, shown, states, tick } = makePlayer(t);
+  const { player, shown, states, tick } = makePlayer(t, { random: () => 0 });
   player.pulse();
   tick(IDLE_AFTER_MS);
   assert.equal(player.state, 'idle');
