@@ -88,7 +88,8 @@ test('After writing stops the cat idles, blinks occasionally, then falls asleep'
 test('Typing wakes the cat from sleep and cancels the old sleep lifecycle', t => {
   const { player, states, tick } = makePlayer(t);
   player.pulse();
-  tick(IDLE_AFTER_MS + SLEEP_AFTER_MS);
+  tick(IDLE_AFTER_MS);
+  tick(SLEEP_AFTER_MS);
   assert.equal(player.state, 'sleeping');
 
   player.pulse();
