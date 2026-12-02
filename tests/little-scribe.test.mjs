@@ -142,9 +142,11 @@ test('A new key takes priority over the page gesture and cannot be overwritten b
   tick(180);
   player.pressKey();
   assert.equal(player.state, 'writing');
-  assert.equal(player.frame, 1);
+  assert.equal(player.frame, 2);
   assert.deepEqual(pages, [true, false]);
   tick(1_000);
+  assert.equal(player.state, 'writing', 'the page-fetch timer cannot put the quill down early');
+  tick(IDLE_AFTER_MS - 1_000);
   assert.equal(player.state, 'idle');
   assert.equal(player.frame, 0);
 });
@@ -195,7 +197,7 @@ test('Only typing keys count; modifiers and navigation keys are ignored while he
 
 test('All seven original companion sprite sheets remain unchanged and match the catalogue', async () => {
   const catalogue = await read('src/components/littleScribeCats.js');
-  const entries = [...catalogue.matchAll(/\\{ id: '([a-z]+)', name: '([^']+)', url: \\w+, frames: (\\d+), width: (\\d+), height: (\\d+), frameMs: (\\d+), idleFrame: (\\d+), blinkFrame: (\\d+), sleepFrame: (\\d+), pickupFrames: \\[([^\\]]+)\\], writingFrames: \\[([^\\]]+)\\] \\}/g)];
+  const entries = [...catalogue.matchAll(/\{ id: '([a-z]+)', name: '([^']+)', url: \w+, frames: (\d+), width: (\d+), height: (\d+), frameMs: (\d+), idleFrame: (\d+), blinkFrame: (\d+), sleepFrame: (\d+), pickupFrames: \[([^\]]+)\], writingFrames: \[([^\]]+)\] \}/g)];
   assert.equal(entries.length, 7);
   const ids = new Set();
   for (const [, id, name, frames, width, height, frameMs, idleFrame, blinkFrame, sleepFrame, pickup, writing] of entries) {
@@ -266,7 +268,7 @@ test('The editor drives the Scribe from key-down edges before the document updat
   const editor = await read('src/components/ManuscriptEditor.jsx');
   assert.ok(editor.includes("import { isScribeKeyInput }"));
   assert.ok(editor.includes("root.addEventListener('keydown', onKeyDown, true)"));
-  assert.ok(editor.includes('if (isScribeKeyInput(event)) scribeRef.current?.pressKey()'));
+  assert.ok(editor.includes('if (isScribeKeyInput(event)) scribeRef.current?.pressKey({ repeat: event.repeat })'));
   assert.ok(editor.includes("root.addEventListener('paste', onPaste, true)"));
   assert.ok(editor.includes("root.addEventListener('drop', onPaste, true)"));
 });

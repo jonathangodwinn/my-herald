@@ -40,8 +40,9 @@ export function createScribePlayer({
   const frameInterval = Math.max(55, Math.min(300, Math.floor(Number(frameMs) || 120)));
   const validFrames = list => (Array.isArray(list) ? list : [])
     .map(clampFrame)
-    .filter((value, index, values) => value !== restingFrame && values.indexOf(value) === index);
-  const startFrames = validFrames(pickupFrames);
+    .filter(value => value !== restingFrame);
+  const startFrames = validFrames(pickupFrames).filter((value, index, values) => values.indexOf(value) === index);
+  // Preserve deliberate repeated entries in the loop. They are part of the animation's rhythm.
   const steadyFrames = validFrames(writingFrames);
   const loopFrames = steadyFrames.length
     ? steadyFrames
