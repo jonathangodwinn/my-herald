@@ -5,6 +5,7 @@ import ApolloStand from './components/ApolloStand.jsx';
 import ApolloMini from './components/ApolloMini.jsx';
 import CurrentProjectPanel from './components/CurrentProjectPanel.jsx';
 import Auditorium from './components/Auditorium.jsx';
+import { createSerialTaskQueue } from './utils/serialTaskQueue.js';
 
 const TYPES = ['Manuscript', 'Poetry', 'Short Story', 'Scene', 'Worldbuilding', 'Character Notes', 'Journal', 'Fragment', 'Research', 'Essay'];
 const THEMES = [
@@ -218,6 +219,7 @@ function App() {
   const activeDocRef = useRef(null);
   const closeListenerRef = useRef(null);
   const toastTimer = useRef(null);
+  const persistenceQueue = useMemo(() => createSerialTaskQueue(), []);
 
   const allDocs = useMemo(() => collectDocuments(tree), [tree]);
   const filteredDocs = useMemo(() => {
@@ -260,23 +262,47 @@ function App() {
       setIsClosing(true);
       if (saveTimer.current) clearTimeout(saveTimer.current);
       if (draftTimer.current) clearTimeout(draftTimer.current);
-      const payload = latestPayload.current;
+      saveTimer.current = null;
+      draftTimer.current = null;
+
       try {
-        if (payload) {
-          const saved = savePayloadRef.current ? await savePayloadRef.current(payload, true) : await window.herald.saveDocument(payload).then(() => true).catch(() => false);
-          if (!saved) await window.herald.autosaveDraft(payload);
-        } else if (saveInFlightRef.current) {
-          await saveInFlightRef.current.promise;
+        // Save the newest renderer payload, not the version captured when this listener mounted.
+        // If another edit lands while a save is in flight, make one more pass for that payload.
+        let attempts = 0;
+        while (latestPayload.current && attempts < 4) {
+          const payload = latestPayload.current;
+          const saveLatest = savePayloadRef.current;
+          attempts += 1;
+          const saved = saveLatest ? await saveLatest(payload, true) : false;
+          if (!saved) break;
+        }
+
+        // If a Word save failed or edits kept arriving, leave the newest recovery copy on disk.
+        if (latestPayload.current) {
+          const recoveryPayload = latestPayload.current;
+          await persistenceQueue.enqueue(() => window.herald.autosaveDraft(recoveryPayload));
+        }
+        if (saveInFlightRef.current) {
+          await saveInFlightRef.current.promise.catch(() => false);
         }
       } catch (error) {
         console.error('Final Word save failed; preserving the recovery draft.', error);
-        if (payload) {
-          try { await window.herald.autosaveDraft(payload); }
-          catch (recoveryError) { console.error('Final recovery draft failed.', recoveryError); }
+        const recoveryPayload = latestPayload.current;
+        if (recoveryPayload) {
+          try {
+            await persistenceQueue.enqueue(() => window.herald.autosaveDraft(recoveryPayload));
+          } catch (recoveryError) {
+            console.error('Final recovery draft failed.', recoveryError);
+          }
         }
       } finally {
-        try { await window.herald.confirmClose(); }
-        catch (error) { console.error('The writing room could not acknowledge shutdown:', error); }
+        try {
+          // Do not release the Electron window while a draft or DOCX write is still queued.
+          await persistenceQueue.whenIdle();
+          await window.herald.confirmClose();
+        } catch (error) {
+          console.error('The writing room could not acknowledge shutdown:', error);
+        }
       }
     });
     return () => {
@@ -286,7 +312,7 @@ function App() {
       if (splashTimer) window.clearTimeout(splashTimer);
       removeFullscreenListener?.();
     };
-  }, [refreshTree, showToast]);
+  }, [refreshTree, showToast, persistenceQueue]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = preferences.theme || 'hearth';
@@ -395,14 +421,25 @@ function App() {
     if (current) {
       if (current.payload === payload) return current.promise;
       await current.promise.catch(() => false);
+      if (saveInFlightRef.current === current) saveInFlightRef.current = null;
+      return savePayload(payload, quiet);
     }
 
-    const promise = (async () => {
+    // A queued draft is already safe, but a timer that has not fired should not write
+    // an older copy after this DOCX save completes.
+    if (draftTimer.current) clearTimeout(draftTimer.current);
+    draftTimer.current = null;
+
+    const promise = persistenceQueue.enqueue(async () => {
       try {
         setSaveStatus('saving');
         const result = await window.herald.saveDocument(payload);
-        if (latestPayload.current === payload) latestPayload.current = null;
-        setSaveStatus('saved');
+        if (latestPayload.current === payload) {
+          latestPayload.current = null;
+          setSaveStatus('saved');
+        } else {
+          setSaveStatus('saving');
+        }
         if (result.tree) {
           setTree(result.tree);
           if (activeFolder) setActiveFolder(findNode(result.tree, activeFolder.relativePath));
@@ -414,7 +451,7 @@ function App() {
         if (!quiet) showToast(`Save failed: ${error.message}. A recovery copy is being kept.`);
         return false;
       }
-    })();
+    });
 
     saveInFlightRef.current = { payload, promise };
     try {
@@ -422,7 +459,7 @@ function App() {
     } finally {
       if (saveInFlightRef.current?.promise === promise) saveInFlightRef.current = null;
     }
-  }, [refreshTree, showToast, activeFolder]);
+  }, [refreshTree, showToast, activeFolder, persistenceQueue]);
 
   savePayloadRef.current = savePayload;
 
@@ -459,17 +496,19 @@ function App() {
     setActiveDoc(prev => prev ? ({ ...prev, wordCount: content.wordCount, pageCount: payload.pageCount, meta: { ...(prev.meta || {}), font: payload.font, pageCount: payload.pageCount } }) : prev);
     clearTimeout(draftTimer.current);
     clearTimeout(saveTimer.current);
-    draftTimer.current = setTimeout(async () => {
-      try {
-        await window.herald.autosaveDraft(payload);
-        if (latestPayload.current === payload) setSaveStatus('protected');
-      } catch (error) {
-        setSaveStatus('error');
-        showToast(`Recovery save failed: ${error.message}`);
-      }
+    draftTimer.current = setTimeout(() => {
+      draftTimer.current = null;
+      persistenceQueue.enqueue(() => window.herald.autosaveDraft(payload))
+        .then(() => {
+          if (latestPayload.current === payload && !saveInFlightRef.current) setSaveStatus('protected');
+        })
+        .catch(error => {
+          setSaveStatus('error');
+          showToast(`Recovery save failed: ${error.message}`);
+        });
     }, 650);
     saveTimer.current = setTimeout(() => savePayload(latestPayload.current || payload, true), 5000);
-  }, [activeDoc, preferences.defaultFont, preferences.lineSpacing, savePayload, showToast]);
+  }, [activeDoc, preferences.defaultFont, preferences.lineSpacing, savePayload, showToast, persistenceQueue]);
 
   const deleteActiveDocument = async () => {
     if (!activeDoc) return;

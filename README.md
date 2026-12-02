@@ -1,3 +1,11 @@
+## 0.8.16 · The Savekeeper
+
+- Carries the GitHub shutdown-save callback fix into the release line and strengthens it with a latest-payload close loop.
+- Serializes recovery-draft writes and DOCX saves through a FIFO persistence queue, preventing overlapping renderer persistence calls from racing the same manuscript metadata.
+- Waits for queued persistence operations to drain before acknowledging Electron shutdown.
+- Uses unique metadata temporary filenames and removes failed temporary writes, avoiding collisions on the former shared .tmp path.
+- Adds queue tests for FIFO ordering, idle draining, and recovery after a failed Word save.
+
 ## 0.8.15 · The Steady Quill
 
 - Splits each writing burst into a one-time pen-pickup gesture followed by a dedicated steady-writing loop, so the pickup is not replayed for every keystroke.

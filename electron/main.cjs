@@ -130,9 +130,14 @@ async function readMeta(relativePath) {
 async function writeMeta(relativePath, payload) {
   const target = relativeMetaPath(relativePath);
   await fs.promises.mkdir(path.dirname(target), { recursive: true });
-  const temp = `${target}.tmp`;
-  await fs.promises.writeFile(temp, JSON.stringify(payload, null, 2), 'utf8');
-  await fs.promises.rename(temp, target);
+  const temp = `${target}.${process.pid}.${crypto.randomUUID()}.tmp`;
+  try {
+    await fs.promises.writeFile(temp, JSON.stringify(payload, null, 2), 'utf8');
+    await fs.promises.rename(temp, target);
+  } catch (error) {
+    await fs.promises.rm(temp, { force: true }).catch(() => {});
+    throw error;
+  }
 }
 async function removeMeta(relativePath) {
   await fs.promises.rm(relativeMetaPath(relativePath), { force: true });
