@@ -1,3 +1,12 @@
+## 0.8.17 · The Quill That Knows When to Stop
+
+- Removes the duplicate paper rectangle layered over the paper already included in the original Little Scribe artwork.
+- Tracks physical manuscript keys from key-down through key-up. A held key keeps the writing loop active without depending on OS/browser auto-repeat; the five-second idle timer begins only when the last held key is released.
+- Releases held keys on window blur and document hide, preventing a lost key-up from leaving the companion writing indefinitely.
+- Replaces the short fixed writing loop with a continuous, adjacent-pose motion through each cat's original chronological writing frames, including gentle randomized reversals to avoid an obvious repeated phrase.
+- Anchors the lower desk and original parchment to a still sprite layer while the upper character poses animate, keeping the desk stable without redrawing or replacing the artwork.
+- Keeps the 24-second sleep deadline measured from the final key release and adds regression tests for held keys, multiple simultaneous keys, focus loss, writing motion and duplicate paper removal.
+
 ## 0.8.16 · The Savekeeper
 
 - Carries the GitHub shutdown-save callback fix into the release line and strengthens it with a latest-payload close loop.

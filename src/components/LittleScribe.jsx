@@ -12,8 +12,6 @@ const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId },
   const idlePosition = cat.frames > 1 ? (cat.idleFrame / (cat.frames - 1)) * 100 : 0;
   const [state, setState] = useState('idle');
   const [pageArriving, setPageArriving] = useState(false);
-  const [paperReady, setPaperReady] = useState(true);
-  const [paperToken, setPaperToken] = useState(0);
   const spriteRef = useRef(null);
   const playerRef = useRef(null);
 
@@ -29,13 +27,11 @@ const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId },
       playerRef.current = null;
       setState('idle');
       setPageArriving(false);
-      setPaperReady(true);
       return undefined;
     }
 
     setState('idle');
     setPageArriving(false);
-    setPaperReady(true);
 
     const preload = new Image();
     preload.src = cat.url;
@@ -60,16 +56,7 @@ const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId },
       reducedMotion,
       onFrame: showFrame,
       onState: setState,
-      onPage: active => {
-        if (active) {
-          setPaperReady(false);
-          setPaperToken(token => token + 1);
-          setPageArriving(true);
-        } else {
-          setPageArriving(false);
-          setPaperReady(true);
-        }
-      }
+      onPage: active => setPageArriving(active)
     });
     playerRef.current = player;
 
@@ -80,8 +67,11 @@ const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId },
   }, [cat, enabled]);
 
   useImperativeHandle(ref, () => ({
-    pressKey: options => playerRef.current?.pressKey(options),
-    pulse: options => playerRef.current?.pulse(options),
+    keyDown: event => playerRef.current?.keyDown(event),
+    keyUp: event => playerRef.current?.keyUp(event),
+    releaseAllKeys: () => playerRef.current?.releaseAllKeys(),
+    pressKey: () => playerRef.current?.pressKey(),
+    pulse: () => playerRef.current?.pulse(),
     newPage: () => playerRef.current?.newPage()
   }), []);
 
@@ -92,8 +82,7 @@ const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId },
       className={[
         'little-scribe',
         `is-${state}`,
-        pageArriving ? 'is-page-arriving' : '',
-        paperReady ? 'has-paper' : ''
+        pageArriving ? 'is-page-arriving' : ''
       ].filter(Boolean).join(' ')}
       aria-hidden="true"
       data-cat={cat.id}
@@ -142,9 +131,16 @@ const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId },
               backgroundRepeat: 'no-repeat'
             }}
           />
-          <span className="little-scribe-paper" key={paperToken}>
-            <i /><i /><i />
-          </span>
+          <div
+            className="little-scribe-static-desk"
+            aria-hidden="true"
+            style={{
+              backgroundImage: `url(${cat.url})`,
+              backgroundSize: `${cat.frames * 100}% 100%`,
+              backgroundPosition: `${idlePosition}% 0`,
+              backgroundRepeat: 'no-repeat'
+            }}
+          />
         </div>
       </div>
     </aside>

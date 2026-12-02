@@ -1,6 +1,6 @@
 // Little Scribe animation director.
-// A typing burst lifts the quill once, then loops only the steady writing poses.
-// Keyboard repeats keep the session alive without restarting the current animation.
+// Physical keys are tracked from key-down until key-up. The five-second pause starts
+// only after the final held key is released, so a held key cannot time out mid-stroke.
 export const IDLE_AFTER_MS = 5_000;
 export const SLEEP_AFTER_MS = 24_000;
 export const PAGE_ANIMATION_MS = 920;
@@ -16,21 +16,18 @@ export function isScribeKeyInput(event) {
   return key.length === 1 || key === 'Enter' || key === 'Backspace' || key === 'Delete';
 }
 
+function keyIdentity(event) {
+  const code = String(event?.code || '');
+  if (code && code !== 'Unidentified') return code;
+  const key = String(event?.key || '');
+  return key && key !== 'Unidentified' ? key : null;
+}
+
 export function createScribePlayer({
-  frames,
-  frameMs = 120,
-  idleFrame = 0,
-  blinkFrame = 1,
-  sleepFrame = 1,
-  pickupFrames = [],
-  writingFrames = [],
-  onFrame = () => {},
-  onState = () => {},
-  onPage = () => {},
-  reducedMotion = false,
-  idleAfterMs = IDLE_AFTER_MS,
-  sleepAfterMs = SLEEP_AFTER_MS,
-  pageAnimationMs = PAGE_ANIMATION_MS
+  frames, frameMs = 120, idleFrame = 0, blinkFrame = 1, sleepFrame = 1,
+  pickupFrames = [], writingFrames = [], onFrame = () => {}, onState = () => {},
+  onPage = () => {}, reducedMotion = false, idleAfterMs = IDLE_AFTER_MS,
+  sleepAfterMs = SLEEP_AFTER_MS, pageAnimationMs = PAGE_ANIMATION_MS, random = Math.random
 }) {
   const frameCount = Math.max(1, Math.floor(Number(frames) || 1));
   const clampFrame = value => Math.max(0, Math.min(frameCount - 1, Math.floor(Number(value) || 0)));
@@ -38,20 +35,19 @@ export function createScribePlayer({
   const sleepingFrame = clampFrame(sleepFrame);
   const blinkingFrame = clampFrame(blinkFrame);
   const frameInterval = Math.max(55, Math.min(300, Math.floor(Number(frameMs) || 120)));
-  const validFrames = list => (Array.isArray(list) ? list : [])
-    .map(clampFrame)
-    .filter(value => value !== restingFrame);
-  const startFrames = validFrames(pickupFrames).filter((value, index, values) => values.indexOf(value) === index);
-  // Preserve deliberate repeated entries in the loop. They are part of the animation's rhythm.
-  const steadyFrames = validFrames(writingFrames);
-  const loopFrames = steadyFrames.length
-    ? steadyFrames
-    : Array.from({ length: frameCount }, (_, index) => index)
-      .filter(index => index !== restingFrame && index !== sleepingFrame);
+  const uniqueFrames = list => [...new Set((Array.isArray(list) ? list : [])
+    .map(clampFrame).filter(value => value !== restingFrame))];
+  const startFrames = uniqueFrames(pickupFrames);
+  // Keep the remaining poses in their original chronological order. The player moves
+  // through adjacent poses, then makes small, varied reversals instead of replaying a
+  // short fixed loop or jumping randomly between unrelated drawings.
+  const loopFrames = uniqueFrames(writingFrames).filter(value => !startFrames.includes(value));
 
   let current = restingFrame;
   let state = 'idle';
   let writingIndex = 0;
+  let writingDirection = 1;
+  let stepsSinceTurn = 0;
   let writeTimer = null;
   let idleTimer = null;
   let sleepTimer = null;
@@ -61,6 +57,7 @@ export function createScribePlayer({
   let pageTimer = null;
   let resumeWritingAfterPage = false;
   let destroyed = false;
+  const heldKeys = new Set();
 
   const show = index => {
     const next = clampFrame(index);
@@ -77,9 +74,7 @@ export function createScribePlayer({
     if (timer !== null) clearTimeout(timer);
     return null;
   };
-  const stopWriting = () => {
-    writeTimer = clearTimer(writeTimer);
-  };
+  const stopWriting = () => { writeTimer = clearTimer(writeTimer); };
   const stopBlinking = () => {
     blinkTimer = clearTimer(blinkTimer);
     blinkRestoreTimer = clearTimer(blinkRestoreTimer);
@@ -93,21 +88,42 @@ export function createScribePlayer({
     return resumeWriting;
   };
 
+  function nextWritingFrame() {
+    if (loopFrames.length < 2) return loopFrames[0] ?? restingFrame;
+    const lastIndex = loopFrames.length - 1;
+    if (writingIndex <= 0) {
+      writingDirection = 1;
+      stepsSinceTurn = 0;
+    } else if (writingIndex >= lastIndex) {
+      writingDirection = -1;
+      stepsSinceTurn = 0;
+    } else if (stepsSinceTurn >= 2 && Number(random()) < 0.24) {
+      writingDirection *= -1;
+      stepsSinceTurn = 0;
+    }
+    writingIndex = Math.max(0, Math.min(lastIndex, writingIndex + writingDirection));
+    stepsSinceTurn += 1;
+    return loopFrames[writingIndex];
+  }
+
   function scheduleWritingFrame() {
     if (destroyed || reducedMotion || state !== 'writing' || loopFrames.length < 2) return;
     writeTimer = setTimeout(() => {
       writeTimer = null;
       if (destroyed || state !== 'writing') return;
-      writingIndex = (writingIndex + 1) % loopFrames.length;
-      show(loopFrames[writingIndex]);
+      show(nextWritingFrame());
       scheduleWritingFrame();
     }, frameInterval);
   }
 
-  function startWritingLoop() {
+  function startWritingLoop(resetSequence = true) {
     stopWriting();
     if (!loopFrames.length) return;
-    writingIndex = 0;
+    if (resetSequence) {
+      writingIndex = 0;
+      writingDirection = 1;
+      stepsSinceTurn = 0;
+    }
     show(loopFrames[writingIndex]);
     scheduleWritingFrame();
   }
@@ -115,7 +131,7 @@ export function createScribePlayer({
   function startWritingSequence() {
     stopWriting();
     if (!startFrames.length) {
-      startWritingLoop();
+      startWritingLoop(true);
       return;
     }
     if (reducedMotion) {
@@ -126,7 +142,7 @@ export function createScribePlayer({
     const playPickupFrame = () => {
       if (destroyed || state !== 'writing') return;
       if (pickupIndex >= startFrames.length) {
-        startWritingLoop();
+        startWritingLoop(true);
         return;
       }
       show(startFrames[pickupIndex]);
@@ -151,18 +167,18 @@ export function createScribePlayer({
   }
 
   function enterIdle() {
-    if (destroyed || state === 'fetching' || state === 'sleeping') return;
+    if (destroyed || heldKeys.size > 0 || state === 'fetching' || state === 'sleeping') return;
     idleTimer = null;
     stopWriting();
     setState('idle');
     show(restingFrame);
     stopBlinking();
     scheduleIdleBlink();
-    // Keep the 24-second deadline measured from the last input, not from this transition.
+    // The sleep deadline remains 24 seconds from the final key release.
   }
 
   function enterSleep() {
-    if (destroyed || state === 'fetching') return;
+    if (destroyed || heldKeys.size > 0 || state === 'fetching') return;
     sleepTimer = null;
     idleTimer = clearTimer(idleTimer);
     stopWriting();
@@ -174,39 +190,68 @@ export function createScribePlayer({
   function armActivityTimers() {
     idleTimer = clearTimer(idleTimer);
     sleepTimer = clearTimer(sleepTimer);
+    if (heldKeys.size > 0 || state !== 'writing') return;
     idleTimer = setTimeout(enterIdle, Math.max(180, idleAfterMs));
     sleepTimer = setTimeout(enterSleep, Math.max(1_000, sleepAfterMs));
   }
 
-  function pressKey({ repeat = false } = {}) {
-    if (destroyed) return false;
-
+  function beginWriting() {
     let resumeWriting = false;
     if (state === 'fetching') resumeWriting = stopPageGesture();
-
-    if (repeat && state === 'writing') {
-      armActivityTimers();
-      return true;
-    }
-
+    idleTimer = clearTimer(idleTimer);
+    sleepTimer = clearTimer(sleepTimer);
     if (state !== 'writing') {
       stopWriting();
       stopBlinking();
       setState('writing');
-      if (resumeWriting) startWritingLoop();
+      if (resumeWriting) startWritingLoop(false);
       else startWritingSequence();
     }
+  }
 
-    armActivityTimers();
+  function keyDown(event = {}) {
+    if (destroyed) return false;
+    const identity = keyIdentity(event);
+    if (identity) {
+      const alreadyHeld = heldKeys.has(identity);
+      heldKeys.add(identity);
+      if (alreadyHeld && state === 'writing') return true;
+    }
+    beginWriting();
+    return true;
+  }
+
+  function keyUp(event = {}) {
+    if (destroyed) return false;
+    const identity = keyIdentity(event);
+    if (!identity || !heldKeys.delete(identity)) return false;
+    if (heldKeys.size === 0) {
+      if (state === 'fetching') resumeWritingAfterPage = false;
+      else if (state === 'writing') armActivityTimers();
+    }
+    return true;
+  }
+
+  function releaseAllKeys() {
+    if (destroyed || heldKeys.size === 0) return false;
+    heldKeys.clear();
+    if (state === 'fetching') resumeWritingAfterPage = false;
+    else if (state === 'writing') armActivityTimers();
+    return true;
+  }
+
+  // Paste/drop behave like a short typing burst; physical keys use keyDown/keyUp.
+  function pressKey() {
+    if (destroyed) return false;
+    beginWriting();
+    if (heldKeys.size === 0) armActivityTimers();
     return true;
   }
 
   function newPage() {
     if (destroyed) return;
-    const resumeWriting = state === 'writing'
-      || (state === 'fetching' && resumeWritingAfterPage);
+    const resumeWriting = state === 'writing' || (state === 'fetching' && resumeWritingAfterPage);
     const wasSleeping = state === 'sleeping';
-
     idleTimer = clearTimer(idleTimer);
     sleepTimer = clearTimer(sleepTimer);
     stopWriting();
@@ -232,12 +277,12 @@ export function createScribePlayer({
       pageGestureTimer = clearTimer(pageGestureTimer);
       if (destroyed || state !== 'fetching') return;
       onPage(false);
+      const shouldResumeWriting = resumeWriting && resumeWritingAfterPage;
       resumeWritingAfterPage = false;
-
-      if (resumeWriting) {
+      if (shouldResumeWriting) {
         setState('writing');
-        startWritingLoop();
-        armActivityTimers();
+        startWritingLoop(false);
+        if (heldKeys.size === 0) armActivityTimers();
       } else if (wasSleeping) {
         setState('sleeping');
         show(sleepingFrame);
@@ -253,6 +298,7 @@ export function createScribePlayer({
   function destroy() {
     if (destroyed) return;
     destroyed = true;
+    heldKeys.clear();
     stopWriting();
     stopBlinking();
     idleTimer = clearTimer(idleTimer);
@@ -264,14 +310,11 @@ export function createScribePlayer({
   onFrame(current);
   scheduleIdleBlink();
   sleepTimer = setTimeout(enterSleep, Math.max(1_000, sleepAfterMs));
-
   return {
-    pressKey,
-    pulse: pressKey,
-    newPage,
-    destroy,
+    keyDown, keyUp, releaseAllKeys, pressKey, pulse: pressKey, newPage, destroy,
     get frame() { return current; },
     get state() { return state; },
-    get writing() { return state === 'writing'; }
+    get writing() { return state === 'writing'; },
+    get heldKeyCount() { return heldKeys.size; }
   };
 }

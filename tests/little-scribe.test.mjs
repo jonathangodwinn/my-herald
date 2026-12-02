@@ -26,7 +26,8 @@ function makePlayer(t, options = {}) {
     blinkFrame: 1,
     sleepFrame: 5,
     pickupFrames: [2, 3],
-    writingFrames: [4, 5, 6, 5],
+    writingFrames: [4, 5, 6, 7, 8],
+    random: () => 0.99,
     onFrame: frame => shown.push(frame),
     onState: state => states.push(state),
     onPage: active => pages.push(active),
@@ -46,41 +47,80 @@ test('The companion rests on her selected awake pose between writing sessions', 
   assert.equal(shown[0], 0);
 });
 
-test('The quill is picked up once, then only steady writing poses loop', t => {
+test('The quill is picked up once, then follows a varied continuous writing motion', t => {
   const { player, shown, tick } = makePlayer(t);
   player.pressKey();
   assert.equal(player.state, 'writing');
-  assert.equal(player.frame, 2, 'the first pose is the one-off pickup');
+  assert.equal(player.frame, 2, 'the pickup gesture starts once');
   tick(100);
-  assert.equal(player.frame, 3, 'the second pose completes the pickup');
+  assert.equal(player.frame, 3, 'the pickup gesture completes');
   tick(100);
-  assert.equal(player.frame, 4, 'the steady writing loop starts after pickup');
+  assert.equal(player.frame, 4, 'steady writing starts after the pickup');
+  player.pressKey();
+  assert.equal(player.frame, 4, 'another typing event does not restart the pickup');
   tick(100);
   assert.equal(player.frame, 5);
-  player.pressKey();
-  assert.equal(player.frame, 5, 'another key does not restart the pickup or reset the loop');
   tick(100);
   assert.equal(player.frame, 6);
   tick(100);
-  assert.equal(player.frame, 5);
+  assert.equal(player.frame, 7);
   tick(100);
-  assert.equal(player.frame, 4);
-  assert.equal(shown.filter(frame => frame === 2).length, 1, 'pickup frame is played only once per writing burst');
-  assert.equal(shown.filter(frame => frame === 3).length, 1, 'pickup frame is not reintroduced into the writing loop');
+  assert.equal(player.frame, 8);
+  tick(100);
+  assert.equal(player.frame, 7, 'the writing motion reverses smoothly at the end of the pose sequence');
+  const writing = shown.slice(shown.indexOf(4)).filter(frame => frame >= 4);
+  assert.equal(new Set(writing.slice(0, 5)).size, 5, 'each writing pose appears once before the sequence turns');
+  assert.ok(writing.every((frame, index) => index === 0 || Math.abs(frame - writing[index - 1]) === 1), 'the animation moves between adjacent original poses without frame jumps');
+  assert.equal(shown.filter(frame => frame === 2).length, 1, 'the pickup pose is never replayed during steady writing');
+  assert.equal(shown.filter(frame => frame === 3).length, 1, 'the pickup sequence is not restarted by later keystrokes');
 });
 
-test('The writing loop does not stop while a key is held and repeat events keep it active', t => {
+test('A held key keeps the Scribe writing until key-up, then the five-second pause begins', t => {
   const { player, tick } = makePlayer(t);
-  player.pressKey();
-  for (let index = 0; index < 3; index += 1) {
-    tick(4_800);
-    player.pressKey({ repeat: true });
-    assert.equal(player.state, 'writing');
-  }
+  player.keyDown({ key: 'a', code: 'KeyA' });
+  assert.equal(player.heldKeyCount, 1);
+  tick(15_000);
+  assert.equal(player.state, 'writing', 'a physical key held longer than five seconds must not time out');
+  player.keyDown({ key: 'a', code: 'KeyA', repeat: true });
+  assert.equal(player.heldKeyCount, 1, 'auto-repeat does not create duplicate held-key entries');
+  tick(5_000);
+  assert.equal(player.state, 'writing');
+  assert.equal(player.keyUp({ key: 'a', code: 'KeyA' }), true);
+  assert.equal(player.heldKeyCount, 0);
+  tick(IDLE_AFTER_MS - 1);
+  assert.equal(player.state, 'writing');
+  tick(1);
+  assert.equal(player.state, 'idle', 'the pen is put down exactly five seconds after key-up');
+  tick(SLEEP_AFTER_MS - IDLE_AFTER_MS - 1);
+  assert.equal(player.state, 'idle');
+  tick(1);
+  assert.equal(player.state, 'sleeping', 'sleep still occurs 24 seconds after the final key release');
+});
+
+test('Multiple held keys must all be released before the pause timer starts', t => {
+  const { player, tick } = makePlayer(t);
+  player.keyDown({ key: 'a', code: 'KeyA' });
+  player.keyDown({ key: 'b', code: 'KeyB' });
+  assert.equal(player.heldKeyCount, 2);
+  player.keyUp({ key: 'a', code: 'KeyA' });
+  tick(7_000);
+  assert.equal(player.state, 'writing', 'one remaining held key keeps her writing');
+  player.keyUp({ key: 'b', code: 'KeyB' });
   tick(4_999);
   assert.equal(player.state, 'writing');
   tick(1);
-  assert.equal(player.state, 'idle', 'she puts the pen down five seconds after the final repeat');
+  assert.equal(player.state, 'idle');
+});
+
+test('Losing window focus releases held keys so the Scribe cannot write forever', t => {
+  const { player, tick } = makePlayer(t);
+  player.keyDown({ key: 'a', code: 'KeyA' });
+  tick(12_000);
+  assert.equal(player.state, 'writing');
+  assert.equal(player.releaseAllKeys(), true);
+  assert.equal(player.heldKeyCount, 0);
+  tick(IDLE_AFTER_MS);
+  assert.equal(player.state, 'idle');
 });
 
 test('A five-second pause puts the pen down, while sleep remains 24 seconds from the last key', t => {
@@ -213,8 +253,9 @@ test('All seven original companion sprite sheets remain unchanged and match the 
     const writingFrames = writing.split(',').map(value => Number(value.trim()));
     assert.ok(pickupFrames.length >= 1, `${id} needs a pen-pickup gesture`);
     assert.ok(writingFrames.length >= 3, `${id} needs a sustained writing loop`);
+    assert.equal(new Set(writingFrames).size, writingFrames.length, `${id} writing poses should be unique, not a tiny repeated loop`);
     for (const pose of [...pickupFrames, ...writingFrames]) assert.ok(pose >= 0 && pose < Number(frames), `${id} writing pose ${pose} must exist`);
-    assert.ok(!writingFrames.includes(pickupFrames[0]), `${id} must not repeat the pickup pose during steady writing`);
+    assert.ok(!writingFrames.some(pose => pickupFrames.includes(pose)), `${id} must keep pickup poses out of the steady-writing sequence`);
     const bytes = await readFile(new URL(`assets/little-scribe/${id}.webp`, root));
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
@@ -237,6 +278,7 @@ test('The Scribe uses one sprite layer and plays its original sequence only whil
     read('src/styles-polish.css')
   ]);
   assert.ok(scribe.includes('className="little-scribe-sprite"'));
+  assert.ok(scribe.includes('className="little-scribe-static-desk"'));
   assert.ok(scribe.includes('className="little-scribe-room"'));
   assert.ok(scribe.includes('little-scribe-painting'));
   assert.ok(scribe.includes('little-scribe-fireplace'));
@@ -244,15 +286,25 @@ test('The Scribe uses one sprite layer and plays its original sequence only whil
   assert.ok(scribe.indexOf('const idlePosition =') < scribe.indexOf('useEffect(() =>'), 'the initial sprite position must be declared in component scope for JSX');
   assert.equal(scribe.includes('    const idlePosition = cat.frames > 1'), false, 'idlePosition must not be scoped only inside useEffect');
   assert.equal(scribe.includes('little-scribe-sprite-layer'), false);
+  assert.equal(scribe.includes('little-scribe-paper'), false, 'the duplicate page must not cover the original paper on the sprite');
   assert.equal(scribe.includes('requestAnimationFrame'), false);
   assert.ok(scribe.includes('backgroundPosition ='));
-  assert.ok(player.includes('function pressKey({ repeat = false } = {})'));
+  assert.ok(player.includes('function keyDown(event = {})'));
+  assert.ok(player.includes('function keyUp(event = {})'));
+  assert.ok(player.includes('function releaseAllKeys()'));
   assert.ok(player.includes('function scheduleWritingFrame()'));
+  assert.ok(player.includes('stepsSinceTurn >= 2'));
   assert.ok(player.includes('IDLE_AFTER_MS = 5_000'));
   assert.ok(player.includes('SLEEP_AFTER_MS = 24_000'));
-  assert.ok(editor.includes('pressKey({ repeat: event.repeat })'));
+  assert.ok(editor.includes('scribeRef.current?.keyDown(event)'));
+  assert.ok(editor.includes('scribeRef.current?.keyUp(event)'));
   assert.ok(editor.includes("root.addEventListener('keydown', onKeyDown, true)"));
+  assert.ok(editor.includes("window.addEventListener('keyup', onKeyUp, true)"));
+  assert.ok(editor.includes("window.addEventListener('blur', onWindowBlur)"));
   assert.ok(css.includes('.little-scribe-sprite {'));
+  assert.ok(css.includes('.little-scribe-static-desk'));
+  assert.ok(css.includes('clip-path:inset(66% 0 0 0)'));
+  assert.ok(css.includes('clip-path:inset(0 0 34% 0)'));
   assert.ok(css.includes('.little-scribe-room {'));
   assert.ok(css.includes('.little-scribe-fireplace'));
   assert.ok(css.includes('@keyframes little-scribe-fire-flicker'));
@@ -260,6 +312,7 @@ test('The Scribe uses one sprite layer and plays its original sequence only whil
   assert.ok(css.includes('overflow:hidden'));
   assert.ok(css.includes('repeating-linear-gradient(90deg,#573725'));
   assert.ok(css.includes('transform:none!important'));
+  assert.equal(css.includes('.little-scribe-paper'), false);
   assert.equal(css.includes('little-scribe-writing-bob'), false);
   assert.equal(css.includes('opacity:0; will-change:opacity'), false);
 });
@@ -268,7 +321,9 @@ test('The editor drives the Scribe from key-down edges before the document updat
   const editor = await read('src/components/ManuscriptEditor.jsx');
   assert.ok(editor.includes("import { isScribeKeyInput }"));
   assert.ok(editor.includes("root.addEventListener('keydown', onKeyDown, true)"));
-  assert.ok(editor.includes('if (isScribeKeyInput(event)) scribeRef.current?.pressKey({ repeat: event.repeat })'));
+  assert.ok(editor.includes('if (isScribeKeyInput(event)) scribeRef.current?.keyDown(event)'));
+  assert.ok(editor.includes("window.addEventListener('keyup', onKeyUp, true)"));
+  assert.ok(editor.includes("window.addEventListener('blur', onWindowBlur)"));
   assert.ok(editor.includes("root.addEventListener('paste', onPaste, true)"));
   assert.ok(editor.includes("root.addEventListener('drop', onPaste, true)"));
 });

@@ -319,17 +319,31 @@ export default function ManuscriptEditor({
   useEffect(() => {
     if (!editor || !littleScribeOn) return;
     const root = editor.view.dom;
+    // Key-down is local to the manuscript; key-up is observed at window level only
+    // to release keys pressed in the editor before focus moves elsewhere.
     const onKeyDown = event => {
-      if (isScribeKeyInput(event)) scribeRef.current?.pressKey({ repeat: event.repeat });
+      if (isScribeKeyInput(event)) scribeRef.current?.keyDown(event);
     };
+    const onKeyUp = event => scribeRef.current?.keyUp(event);
     const onPaste = () => scribeRef.current?.pressKey();
+    const onWindowBlur = () => scribeRef.current?.releaseAllKeys();
+    const onVisibilityChange = () => {
+      if (document.hidden) scribeRef.current?.releaseAllKeys();
+    };
     root.addEventListener('keydown', onKeyDown, true);
     root.addEventListener('paste', onPaste, true);
     root.addEventListener('drop', onPaste, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('blur', onWindowBlur);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       root.removeEventListener('keydown', onKeyDown, true);
       root.removeEventListener('paste', onPaste, true);
       root.removeEventListener('drop', onPaste, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('blur', onWindowBlur);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      scribeRef.current?.releaseAllKeys();
     };
   }, [editor, littleScribeOn]);
 
