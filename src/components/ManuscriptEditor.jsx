@@ -11,6 +11,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { TableKit } from '@tiptap/extension-table';
 import { PaginationPlus } from 'tiptap-pagination-plus';
 import LittleScribe from './LittleScribe.jsx';
+import { findScribeCat, nextScribeCat } from './littleScribeCats.js';
 
 const FontSize = Extension.create({
   name: 'fontSize',
@@ -154,6 +155,7 @@ export default function ManuscriptEditor({
   const paperMarginBottom = preferences.margins === 'wide' ? 94 : 78;
   const initialContent = useMemo(() => doc.tiptapJson || doc.html || '<p></p>', [doc.relativePath]);
   const littleScribeOn = preferences.littleScribe !== false;
+  const littleScribeCat = findScribeCat(preferences.littleScribeCat);
   const scribeRef = useRef(null);
 
   const editor = useEditor({
@@ -681,6 +683,7 @@ export default function ManuscriptEditor({
       { label: 'Zoom out', action: () => changeLayout({ zoom: Math.max(60, Number(preferences.zoom || 100) - 10) }) },
       { label: 'Zoom in', action: () => changeLayout({ zoom: Math.min(200, Number(preferences.zoom || 100) + 10) }) },
       { label: littleScribeOn ? 'Put the Little Scribe to sleep' : 'Wake the Little Scribe', action: () => changeLayout({ littleScribe: !littleScribeOn }) },
+      { label: `Call another Little Scribe (now ${littleScribeCat.name})`, action: () => changeLayout({ littleScribe: true, littleScribeCat: nextScribeCat(littleScribeCat.id).id }) },
       { label: 'Parchment & Page settings…', action: () => activateTab('layout') }
     ]},
     { label: 'Insert', items: [
@@ -856,7 +859,7 @@ export default function ManuscriptEditor({
           <EditorContent editor={editor} />
         </div>
       </div>
-      <LittleScribe ref={scribeRef} enabled={littleScribeOn} />
+      <LittleScribe ref={scribeRef} enabled={littleScribeOn} catId={littleScribeCat.id} />
       <div className="editor-statusbar"><span>{wordCount.toLocaleString()} words</span><span>{(editor.getText() || '').length.toLocaleString()} characters</span><span>Page {currentFolio} of {pageCount}</span><span>Zoom: {preferences.zoom || 100}%</span><span>Page size: {preferences.pageSize || 'A4'}</span></div>
       {showLinkDialog && <div className="editor-tool-backdrop" onMouseDown={event => event.target === event.currentTarget && setShowLinkDialog(false)}><section className="editor-tool-dialog"><small>THE SCRIBAL EMBELLISHMENTS</small><h3>Bind a reference to these words</h3><label className="field-label">LINK ADDRESS<input autoFocus value={linkValue} onChange={event => setLinkValue(event.target.value)} onKeyDown={event => event.key === 'Enter' && applyLink()} placeholder="https://…" /></label><div className="editor-tool-actions"><button className="ghost-btn" onClick={() => setShowLinkDialog(false)}>Cancel</button><button className="primary-btn" onClick={applyLink}>Set link</button></div></section></div>}
     </div>

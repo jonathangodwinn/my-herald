@@ -8,85 +8,25 @@
 
 .little-scribe {
   position: absolute;
-  right: clamp(14px, 1.6vw, 26px);
-  bottom: 52px;
-  width: clamp(96px, 9vw, 132px);
+  right: clamp(12px, 1.4vw, 24px);
+  bottom: 50px;
+  width: clamp(104px, 9.6vw, 150px);
   z-index: 12;
   pointer-events: none;
-  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .32));
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .34));
 }
-.little-scribe-svg { display: block; width: 100%; height: auto; overflow: visible; }
-
-.scribe-body,
-.scribe-face,
-.scribe-tail { fill: #f5e6cc; stroke: #7a5a3a; stroke-width: 1.5; }
-.scribe-ear { fill: #f1d9b4; stroke: #7a5a3a; stroke-width: 1.5; }
-.scribe-ear-inner { fill: #efb3ab; }
-.scribe-patch { fill: #d9a062; opacity: .85; }
-.scribe-eye { fill: #3a2a1e; }
-.scribe-eye-shine { fill: #fff; }
-.scribe-nose { fill: #e58f8a; }
-.scribe-mouth { fill: none; stroke: #7a5a3a; stroke-width: 1.3; stroke-linecap: round; }
-.scribe-blush { fill: #f0a59b; opacity: .55; }
-.scribe-whisker { fill: none; stroke: #7a5a3a; stroke-width: 1; stroke-linecap: round; opacity: .7; }
-.scribe-cloak { fill: var(--scribe-cloak, #7a2f2c); stroke: #4d1c1a; stroke-width: 1.2; }
-.scribe-clasp { fill: var(--gold-soft, #d7aa5e); }
-.scribe-clasp-star { fill: #fff3d0; }
-
-.scribe-desk { fill: #6b4726; }
-.scribe-desk-front { fill: #4f321b; }
-.scribe-desk-trim { fill: none; stroke: var(--gold-soft, #c99a55); stroke-width: 1.2; opacity: .7; }
-
-.scribe-sheet-paper { fill: #fbf3df; stroke: #9c7c52; stroke-width: 1; }
-.scribe-scribble {
-  fill: none;
-  stroke: #3b2a1e;
-  stroke-width: 1.3;
-  stroke-linecap: round;
-  stroke-dasharray: 80;
-  stroke-dashoffset: 0;
-  animation: scribe-draw .34s ease-out both;
-}
-.scribe-scribble.hand-b { stroke: #5a2e28; }
-@keyframes scribe-draw { from { stroke-dashoffset: 80; } to { stroke-dashoffset: 0; } }
-
-.scribe-sheet.is-turning { animation: scribe-sheet-turn .48s ease-in-out; }
-@keyframes scribe-sheet-turn {
-  0% { transform: none; opacity: 1; }
-  45% { transform: translateX(-9px) rotate(-7deg); opacity: .45; }
-  100% { transform: none; opacity: 1; }
-}
-
-.scribe-paw { fill: #fff6e4; stroke: #7a5a3a; stroke-width: 1.3; }
-.scribe-quill { fill: none; stroke: var(--gold-soft, #d7aa5e); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-
-/* Only the writing hand moves, and only while typing. Alternating
-   keyframe names restart the tap on every keystroke. */
-.little-scribe .scribe-quill-hand { transform-box: fill-box; transform-origin: 50% 100%; }
-.little-scribe.is-writing .scribe-quill-hand.tap-a { animation: scribe-tap-a .26s ease-out; }
-.little-scribe.is-writing .scribe-quill-hand.tap-b { animation: scribe-tap-b .26s ease-out; }
-@keyframes scribe-tap-a {
-  0% { transform: translateY(0) rotate(0); }
-  40% { transform: translateY(4px) rotate(-6deg); }
-  100% { transform: translateY(0) rotate(0); }
-}
-@keyframes scribe-tap-b {
-  0% { transform: translateY(0) rotate(0); }
-  40% { transform: translateY(4px) rotate(-3deg) translateX(-2px); }
-  100% { transform: translateY(0) rotate(0); }
-}
-.little-scribe.is-writing .scribe-head { transform-box: fill-box; transform-origin: 50% 100%; animation: scribe-nod 1.6s ease-in-out infinite; }
-@keyframes scribe-nod {
-  0%, 100% { transform: rotate(0); }
-  50% { transform: rotate(-1.5deg); }
+/* One sprite sheet, frames side by side. The cat rests on frame 0; the writing loop is driven
+   from script, so when you are not typing nothing animates or repaints at all. */
+.little-scribe-sprite {
+  display: block;
+  width: 100%;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  image-rendering: auto;
 }
 
 /* Too narrow for a clear margin beside the page: the cat steps aside. */
 @media (max-width: 1380px) { .little-scribe { display: none; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .little-scribe * { animation: none !important; }
-}
 
 /* ---- The Herald crest, top left ----
    The crest is a full square illustration with its own wordmark, so it is shown large,
@@ -136,3 +76,70 @@
   letter-spacing: .2em;
 }
 .sidebar:not(.collapsed) .sidebar-collapse { position: absolute; top: 8px; right: 8px; }
+
+/* ---- Ruled lines that belong to the text ----
+   The old page-wide ruling used one fixed pitch (31px, 32px or 33px per theme), but the text's
+   real line height is font size x line spacing, so the lines drifted through the words, and
+   drifted differently on every page. Each paragraph now draws its own ruling at exactly its own
+   line height, so the rule always sits just under its line of text, whatever the font, size,
+   line spacing, zoom, page or paragraph gap. */
+.paper-surface {
+  --paper-rule: calc(var(--paper-size, 13pt) * var(--paper-line, 1.6));
+}
+@supports (height: round(nearest, 1.4px, 1px)) {
+  /* Whole pixels keep every hairline crisp and every line the same height. */
+  .paper-surface { --paper-rule: round(nearest, calc(var(--paper-size, 13pt) * var(--paper-line, 1.6)), 1px); }
+}
+.paper-surface {
+  /* A little under the baseline, so descenders cross the rule like ink on ruled paper. */
+  --paper-rule-y: min(calc(var(--paper-rule) - 1px), calc(var(--paper-rule) * .5 + var(--paper-size, 13pt) * .42));
+  --paper-rule-color: color-mix(in srgb, var(--ink, #3b2a1e) 13%, transparent);
+}
+.tiptap-content.rm-with-pagination p {
+  line-height: var(--paper-rule) !important;
+  background-image: linear-gradient(
+    to bottom,
+    transparent var(--paper-rule-y),
+    var(--paper-rule-color) var(--paper-rule-y),
+    var(--paper-rule-color) calc(var(--paper-rule-y) + 1px),
+    transparent calc(var(--paper-rule-y) + 1px)
+  );
+  background-size: 100% var(--paper-rule);
+  background-repeat: repeat-y;
+}
+/* The sheet itself keeps its texture and glow but no longer carries a second, mismatched ruling. */
+.tiptap-content.rm-with-pagination #pages > .rm-page-break > .page::before {
+  background-image:
+    radial-gradient(ellipse at 4% 2%, color-mix(in srgb, var(--gold) 13%, transparent), transparent 30%),
+    radial-gradient(ellipse at 96% 98%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 32%),
+    radial-gradient(circle at 50% 50%, #ffffff20 0 .55px, transparent .9px),
+    linear-gradient(115deg, color-mix(in srgb, var(--paper) 97%, white), var(--paper) 54%, color-mix(in srgb, var(--paper) 93%, var(--gold)));
+  background-size: 100% 100%, 100% 100%, 5px 5px, 100% 100%;
+  background-repeat: no-repeat, no-repeat, repeat, no-repeat;
+  background-position: center, center, 0 0, center;
+}
+/* The hairline boxes around the top and bottom margins read as stray frames above the first
+   line. Keep the sheet's outer edges and drop the inner separators. */
+.tiptap-content.rm-with-pagination .rm-first-page-header,
+.tiptap-content.rm-with-pagination .rm-page-header { border-bottom-color: transparent !important; }
+.tiptap-content.rm-with-pagination .rm-page-footer { border-top-color: transparent !important; }
+
+/* ---- A page turn that never shows the back of the leaf ----
+   leaf-turn-forward/backward were each defined four times across the stylesheets, and the last
+   definition swung the leaf a full 160 degrees. Past 90 degrees the leaf shows its reverse side,
+   which rendered as a flat grey slab sliding off over the left edge of the page (the dark smear on
+   a freshly turned page). The leaf now turns only up to edge-on and fades out on the way. */
+@keyframes leaf-turn-forward {
+  0%   { transform: translateX(-50%) rotateY(0deg);   opacity: 1;   filter: brightness(1); }
+  35%  { transform: translateX(-50%) rotateY(-45deg); opacity: .98; filter: brightness(1.08); }
+  62%  { transform: translateX(-50%) rotateY(-72deg); opacity: .4;  filter: brightness(.98); }
+  82%  { transform: translateX(-50%) rotateY(-84deg); opacity: 0;   filter: brightness(.94); }
+  100% { transform: translateX(-50%) rotateY(-88deg); opacity: 0;   filter: brightness(.9); }
+}
+@keyframes leaf-turn-backward {
+  0%   { transform: translateX(-50%) rotateY(0deg);  opacity: 1;   filter: brightness(1); }
+  35%  { transform: translateX(-50%) rotateY(45deg); opacity: .98; filter: brightness(1.08); }
+  62%  { transform: translateX(-50%) rotateY(72deg); opacity: .4;  filter: brightness(.98); }
+  82%  { transform: translateX(-50%) rotateY(84deg); opacity: 0;   filter: brightness(.94); }
+  100% { transform: translateX(-50%) rotateY(88deg); opacity: 0;   filter: brightness(.9); }
+}

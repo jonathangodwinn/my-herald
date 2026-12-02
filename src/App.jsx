@@ -701,7 +701,7 @@ function App() {
     // stale copy of the whole preferences object can never write an old theme back.
     const result = await window.herald.savePreferences(updates);
     setPreferences(result);
-    if (Object.keys(updates).some(key => key !== 'zoom')) showToast('The parchment settings have been inscribed.');
+    if (Object.keys(updates).some(key => !['zoom', 'littleScribe', 'littleScribeCat'].includes(key))) showToast('The parchment settings have been inscribed.');
     return result;
   };
   const addApolloTracks = async () => {

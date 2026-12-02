@@ -1,0 +1,31 @@
+// Little Scribe companions. Each is a sprite sheet of frames laid out left to right;
+// frame 0 is the resting pose, frames 1..N-1 are the writing loop.
+// Sprites were prepared from hand-made animated GIFs: trimmed, edge-softened, WebP.
+import laurelSheet from '../../assets/little-scribe/laurel.webp';
+import marmaladeSheet from '../../assets/little-scribe/marmalade.webp';
+import emberSheet from '../../assets/little-scribe/ember.webp';
+import honeySheet from '../../assets/little-scribe/honey.webp';
+import mochaSheet from '../../assets/little-scribe/mocha.webp';
+import lumenSheet from '../../assets/little-scribe/lumen.webp';
+import biscuitSheet from '../../assets/little-scribe/biscuit.webp';
+
+export const SCRIBE_CATS = [
+  { id: 'laurel', name: 'Laurel', url: laurelSheet, frames: 9, width: 296, height: 300, frameMs: 130 },
+  { id: 'marmalade', name: 'Marmalade', url: marmaladeSheet, frames: 9, width: 295, height: 300, frameMs: 170 },
+  { id: 'ember', name: 'Ember', url: emberSheet, frames: 9, width: 300, height: 269, frameMs: 140 },
+  { id: 'honey', name: 'Honey', url: honeySheet, frames: 9, width: 300, height: 280, frameMs: 240 },
+  { id: 'mocha', name: 'Mocha', url: mochaSheet, frames: 9, width: 292, height: 300, frameMs: 170 },
+  { id: 'lumen', name: 'Lumen', url: lumenSheet, frames: 9, width: 300, height: 195, frameMs: 170 },
+  { id: 'biscuit', name: 'Biscuit', url: biscuitSheet, frames: 9, width: 300, height: 157, frameMs: 240 },
+];
+
+export const DEFAULT_SCRIBE_CAT = 'laurel';
+
+export function findScribeCat(id) {
+  return SCRIBE_CATS.find(cat => cat.id === id) || SCRIBE_CATS.find(cat => cat.id === DEFAULT_SCRIBE_CAT);
+}
+
+export function nextScribeCat(id) {
+  const index = SCRIBE_CATS.findIndex(cat => cat.id === id);
+  return SCRIBE_CATS[(index + 1) % SCRIBE_CATS.length];
+}
