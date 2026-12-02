@@ -1,3 +1,11 @@
+## 0.8.12 · The Scribe Follows Your Keys
+
+- Replaces the independent writing loop with one immediate sprite-frame advance per real manuscript key-down.
+- Removes the double-layer opacity cross-fade, so the original kitten is rendered as one sprite with no frame ghosting.
+- Ignores modifier shortcuts, held-key auto-repeat, navigation keys, and IME composition; paste and drop still wake the companion.
+- Typing interrupts a page-fetch gesture immediately instead of being overwritten by its timer.
+- Preserves all seven original kitten illustrations, the ribbon dock, page-fetch animation, and zoom-aware manuscript layout.
+
 ## 0.8.11 · The Living Little Scribe
 
 - Keeps the seven original kitten illustrations and their transparent sprite sheets intact.

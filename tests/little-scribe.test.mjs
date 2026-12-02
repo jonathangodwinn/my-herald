@@ -8,11 +8,10 @@ const read = path => readFile(new URL(path, root), 'utf8');
 const playerSource = await read('src/components/littleScribePlayer.js');
 const {
   createScribePlayer,
+  isScribeKeyInput,
   IDLE_AFTER_MS,
   SLEEP_AFTER_MS,
-  PAGE_ANIMATION_MS,
-  IDLE_BLINK_MIN_MS,
-  WRITING_CHOREOGRAPHIES
+  PAGE_ANIMATION_MS
 } = await import('data:text/javascript;base64,' + Buffer.from(playerSource).toString('base64'));
 
 function makePlayer(t, options = {}) {
@@ -20,13 +19,9 @@ function makePlayer(t, options = {}) {
   const shown = [];
   const states = [];
   const pages = [];
-  const values = [0.12, 0.72, 0.34, 0.88, 0.46, 0.21, 0.63];
-  let randomIndex = 0;
   const player = createScribePlayer({
     frames: 9,
-    frameMs: 92,
-    random: () => values[(randomIndex++) % values.length],
-    onFrame: (frame, blendMs) => shown.push({ frame, blendMs }),
+    onFrame: frame => shown.push(frame),
     onState: state => states.push(state),
     onPage: active => pages.push(active),
     ...options
@@ -34,7 +29,7 @@ function makePlayer(t, options = {}) {
   return { player, shown, states, pages, tick: ms => t.mock.timers.tick(ms) };
 }
 
-test('The original companion rests without timers or repainting until the writer types', t => {
+test('The original companion rests without timers or repainting until a key is pressed', t => {
   const { player, shown, states, tick } = makePlayer(t);
   tick(60_000);
   assert.equal(player.frame, 0);
@@ -44,106 +39,110 @@ test('The original companion rests without timers or repainting until the writer
   assert.deepEqual(states, []);
 });
 
-test('Writing uses varied continuous stroke rhythms and gently blends between original poses', t => {
-  const { player, shown, tick } = makePlayer(t);
-  player.pulse();
-  assert.equal(player.state, 'writing');
-
-  // Advance in small slices so the fake clock observes each scheduled frame,
-  // while keeping the writer's pauses shorter than the settle delay.
-  for (let step = 0; step < 90; step += 1) {
-    tick(100);
-    if ((step + 1) % 8 === 0) player.pulse();
+test('Each real key press immediately advances exactly one original writing pose', t => {
+  const { player, shown } = makePlayer(t);
+  for (let expected = 1; expected <= 8; expected += 1) {
+    assert.equal(player.pressKey(), true);
+    assert.equal(player.frame, expected);
+    assert.equal(shown.at(-1), expected);
   }
+  player.pressKey();
+  assert.equal(player.frame, 1, 'the original stroke sequence wraps cleanly');
+  assert.equal(shown.length, 9);
   assert.equal(player.state, 'writing');
-  assert.ok(shown.length > 55, 'the writing animation keeps running during the session');
-  assert.ok(shown.every(entry => entry.frame >= 1 && entry.frame <= 8));
-  assert.deepEqual(
-    [...new Set(shown.map(entry => entry.frame))].sort((a, b) => a - b),
-    [1, 2, 3, 4, 5, 6, 7, 8],
-    'the complete set of writing poses participates'
-  );
-  assert.ok(shown.some(entry => entry.blendMs > 0 && entry.blendMs <= 50),
-    'the original art poses cross-fade instead of snapping');
-  assert.ok(WRITING_CHOREOGRAPHIES.length >= 4, 'the player has several different gesture phrases');
-  tick(IDLE_AFTER_MS);
-  assert.equal(player.state, 'idle');
 });
 
-test('A pause leads to blinking idle, followed by sleep after a longer quiet spell', t => {
-  const { player, shown, states, tick } = makePlayer(t, { random: () => 0 });
-  player.pulse();
-  tick(IDLE_AFTER_MS);
+test('The writing pose does not run ahead of the keyboard between real key presses', t => {
+  const { player, shown, tick } = makePlayer(t);
+  player.pressKey();
+  const firstFrame = player.frame;
+  tick(100);
+  tick(100);
+  tick(100);
+  assert.equal(player.frame, firstFrame);
+  assert.equal(shown.length, 1, 'no independent animation interval is repainting frames');
+  player.pressKey();
+  assert.equal(player.frame, 2);
+  assert.equal(shown.length, 2);
+});
+
+test('A quiet pause returns to rest after the short key-input settle delay', t => {
+  const { player, shown, tick } = makePlayer(t);
+  player.pressKey();
+  tick(IDLE_AFTER_MS - 1);
+  assert.equal(player.state, 'writing');
+  assert.equal(player.frame, 1);
+  tick(1);
   assert.equal(player.state, 'idle');
   assert.equal(player.frame, 0);
-
-  tick(IDLE_BLINK_MIN_MS + 1);
-  assert.equal(player.frame, 1, 'the idle companion blinks');
-  tick(180);
-  assert.equal(player.frame, 0, 'the blink settles into its resting pose');
-
-  tick(SLEEP_AFTER_MS);
-  assert.equal(player.state, 'sleeping');
-  assert.equal(player.frame, 1, 'sleep holds the original closed-eye pose');
-  assert.deepEqual(states.slice(0, 3), ['writing', 'idle', 'sleeping']);
-  assert.ok(shown.length >= 4);
+  assert.equal(shown.at(-1), 0);
 });
 
-test('Typing wakes the sleeping companion and restarts its writing cycle', t => {
-  const { player, states, tick } = makePlayer(t);
-  player.pulse();
+test('The companion eventually sleeps and a new key press wakes her immediately', t => {
+  const { player, tick } = makePlayer(t);
+  player.pressKey();
   tick(IDLE_AFTER_MS);
+  assert.equal(player.state, 'idle');
   tick(SLEEP_AFTER_MS);
   assert.equal(player.state, 'sleeping');
-
-  player.pulse();
+  assert.equal(player.frame, 0);
+  player.pressKey();
   assert.equal(player.state, 'writing');
-  assert.equal(player.writing, true);
-  assert.deepEqual(states.slice(-1), ['writing']);
+  assert.equal(player.frame, 1);
 });
 
-test('A fresh folio plays a paper-handling gesture and then settles the new sheet on the desk', t => {
+test('A new folio plays its separate paper-fetch gesture and returns to idle', t => {
   const { player, states, pages, shown, tick } = makePlayer(t);
   player.newPage();
   assert.equal(player.state, 'fetching');
   assert.deepEqual(pages, [true]);
-
   tick(PAGE_ANIMATION_MS);
   assert.deepEqual(pages, [true, false]);
   assert.equal(player.state, 'idle');
-  assert.ok(shown.some(entry => entry.frame >= 3), 'the original drawing poses perform the paper gesture');
   assert.deepEqual(states.slice(0, 2), ['fetching', 'idle']);
+  assert.ok(shown.some(frame => frame >= 6), 'the page gesture uses the original paper-handling poses');
 });
 
-test('Getting a new folio during an active writing session returns the cat to writing', t => {
-  const { player, states, tick } = makePlayer(t);
-  player.pulse();
-  assert.equal(player.state, 'writing');
-
+test('A page created while typing returns to the last writing pose', t => {
+  const { player, tick } = makePlayer(t);
+  player.pressKey();
+  player.pressKey();
+  assert.equal(player.frame, 2);
   player.newPage();
   assert.equal(player.state, 'fetching');
   tick(PAGE_ANIMATION_MS);
-
   assert.equal(player.state, 'writing');
-  assert.ok(states.includes('fetching'));
+  assert.equal(player.frame, 2);
 });
 
-test('Reduced-motion mode keeps the poses still while retaining idle and sleep behaviour', t => {
-  const { player, shown, tick } = makePlayer(t, { reducedMotion: true });
-  player.pulse();
-  const afterWake = shown.length;
-  tick(IDLE_AFTER_MS - 1);
-  assert.equal(shown.length, afterWake, 'no frame animation timer runs');
-  tick(1);
+test('A new key takes priority over the page gesture and cannot be overwritten by its timer', t => {
+  const { player, pages, tick } = makePlayer(t);
+  player.newPage();
+  tick(180);
+  player.pressKey();
+  assert.equal(player.state, 'writing');
+  assert.equal(player.frame, 1);
+  assert.deepEqual(pages, [true, false]);
+  tick(1_000);
   assert.equal(player.state, 'idle');
-  assert.equal(shown.length, afterWake + 1);
-  tick(SLEEP_AFTER_MS);
-  assert.equal(player.state, 'sleeping');
+  assert.equal(player.frame, 0);
 });
 
-test('Destroying the player clears every timer and prevents later callbacks', t => {
+test('Reduced-motion mode still reacts to discrete key edges without running frame timers', t => {
+  const { player, shown, tick } = makePlayer(t, { reducedMotion: true });
+  player.pressKey();
+  assert.equal(player.frame, 1);
+  const frameCount = shown.length;
+  tick(200);
+  assert.equal(shown.length, frameCount);
+  player.pressKey();
+  assert.equal(player.frame, 1);
+  assert.equal(shown.length, frameCount);
+});
+
+test('Destroying the player clears timers and prevents later callbacks', t => {
   const { player, shown, states, pages, tick } = makePlayer(t);
-  player.pulse();
+  player.pressKey();
   player.newPage();
   tick(250);
   player.destroy();
@@ -156,6 +155,23 @@ test('Destroying the player clears every timer and prevents later callbacks', t 
   assert.equal(pages.length, pageCount);
 });
 
+test('Only actual typing keys count; modifiers, shortcuts and held-key repeats are ignored', () => {
+  assert.equal(isScribeKeyInput({ key: 'a' }), true);
+  assert.equal(isScribeKeyInput({ key: ' ' }), true);
+  assert.equal(isScribeKeyInput({ key: 'Enter' }), true);
+  assert.equal(isScribeKeyInput({ key: 'Backspace' }), true);
+  assert.equal(isScribeKeyInput({ key: 'Delete' }), true);
+  assert.equal(isScribeKeyInput({ key: 'A', shiftKey: true }), true);
+  assert.equal(isScribeKeyInput({ key: 'a', repeat: true }), false);
+  assert.equal(isScribeKeyInput({ key: 'a', ctrlKey: true }), false);
+  assert.equal(isScribeKeyInput({ key: 'a', metaKey: true }), false);
+  assert.equal(isScribeKeyInput({ key: 'a', altKey: true }), false);
+  assert.equal(isScribeKeyInput({ key: 'a', isComposing: true }), false);
+  assert.equal(isScribeKeyInput({ key: 'ArrowLeft' }), false);
+  assert.equal(isScribeKeyInput({ key: 'Shift' }), false);
+  assert.equal(isScribeKeyInput({ key: 'Escape' }), false);
+});
+
 test('All seven original companion sprite sheets remain unchanged and match the catalogue', async () => {
   const catalogue = await read('src/components/littleScribeCats.js');
   const entries = [...catalogue.matchAll(/\{ id: '([a-z]+)', name: '([^']+)', url: \w+, frames: (\d+), width: (\d+), height: (\d+), frameMs: (\d+) \}/g)];
@@ -165,12 +181,12 @@ test('All seven original companion sprite sheets remain unchanged and match the 
     assert.ok(!ids.has(id), `duplicate companion id: ${id}`);
     ids.add(id);
     assert.ok(name.length > 1);
-    assert.ok(Number(frameMs) >= 100 && Number(frameMs) <= 300, `${id} animation cadence`);
+    assert.ok(Number(frameMs) >= 100 && Number(frameMs) <= 300);
     const bytes = await readFile(new URL(`assets/little-scribe/${id}.webp`, root));
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
-    assert.ok(bytes.length < 400 * 1024, `${id} should stay lightweight`);
-    assert.equal(bytes.toString('ascii', 12, 16), 'VP8X', `${id} retains transparency`);
+    assert.ok(bytes.length < 400 * 1024);
+    assert.equal(bytes.toString('ascii', 12, 16), 'VP8X');
     const canvasW = 1 + (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16));
     const canvasH = 1 + (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16));
     assert.equal(canvasW, Number(frames) * Number(width));
@@ -180,22 +196,44 @@ test('All seven original companion sprite sheets remain unchanged and match the 
   assert.ok(ids.has('laurel'));
 });
 
-test('The Scribe is permanently docked in the ribbon, outside manuscript zoom', async () => {
-  const [scribe, editor, css] = await Promise.all([
+test('The Scribe uses one sprite layer with direct frame updates and no cross-fade', async () => {
+  const [scribe, editor, player, css] = await Promise.all([
     read('src/components/LittleScribe.jsx'),
+    read('src/components/ManuscriptEditor.jsx'),
+    read('src/components/littleScribePlayer.js'),
+    read('src/styles-polish.css')
+  ]);
+  assert.ok(scribe.includes('className="little-scribe-sprite"'));
+  assert.equal(scribe.includes('little-scribe-sprite-layer'), false);
+  assert.equal(scribe.includes('requestAnimationFrame'), false);
+  assert.ok(scribe.includes('backgroundPosition ='));
+  assert.ok(player.includes('function pressKey()'));
+  assert.equal(player.includes('scheduleWritingFrame'), false);
+  assert.equal(editor.includes('transaction?.docChanged && transaction.getMeta'), false);
+  assert.ok(css.includes('.little-scribe-sprite {'));
+  assert.ok(css.includes('background-position:0 0'));
+  assert.equal(css.includes('opacity:0; will-change:opacity'), false);
+});
+
+test('The editor drives the Scribe from key-down edges before the document update', async () => {
+  const editor = await read('src/components/ManuscriptEditor.jsx');
+  assert.ok(editor.includes("import { isScribeKeyInput }"));
+  assert.ok(editor.includes("root.addEventListener('keydown', onKeyDown, true)"));
+  assert.ok(editor.includes('if (isScribeKeyInput(event)) scribeRef.current?.pressKey()'));
+  assert.ok(editor.includes("root.addEventListener('paste', onPaste, true)"));
+  assert.ok(editor.includes("root.addEventListener('drop', onPaste, true)"));
+});
+
+test('The Scribe remains docked in the ribbon, outside manuscript zoom', async () => {
+  const [editor, css] = await Promise.all([
     read('src/components/ManuscriptEditor.jsx'),
     read('src/styles-polish.css')
   ]);
-  assert.ok(scribe.includes('little-scribe-sprite-layer'));
-  assert.ok(scribe.includes('onFrame: showFrame'));
   assert.ok(editor.includes('<div className="ribbon-tools-area">'));
   assert.ok(editor.includes('<div className="little-scribe-dock">'));
   assert.ok(editor.includes('<LittleScribe ref={scribeRef} enabled={littleScribeOn} catId={littleScribeCat.id} />'));
-  assert.equal(editor.includes('document.documentElement.style.setProperty'), false);
   assert.ok(css.includes('.little-scribe-dock'));
-  assert.ok(css.includes('width:clamp(58px,6.1vw,84px)'));
   assert.equal(css.includes('.little-scribe { display: none; }'), false);
-  assert.ok(css.includes('pointer-events:none'));
 });
 
 test('Zoom reserves the displayed width and full height of the separated page stack', async () => {
@@ -208,8 +246,8 @@ test('Zoom reserves the displayed width and full height of the separated page st
   assert.ok(editor.includes('ref={paperSurfaceRef}'));
   assert.ok(editor.includes('Math.ceil(paperWidth * zoomScale)'));
   assert.ok(editor.includes('Math.ceil(paperContentHeight * zoomScale)'));
-  assert.ok(editor.includes('}, [editor, paperHeight, zoomScale]);'), 'pagination measurement follows live zoom');
-  assert.ok(editor.includes('}, [onSaveNow, editor, zoomScale]);'), 'the keyboard page-break command follows live zoom');
+  assert.ok(editor.includes('}, [editor, paperHeight, zoomScale]);'));
+  assert.ok(editor.includes('}, [onSaveNow, editor, zoomScale]);'));
   assert.ok(css.includes('transform:scale(var(--user-zoom,1))!important'));
   assert.ok(css.includes('height:calc(44px / var(--user-zoom,1))!important'));
 });

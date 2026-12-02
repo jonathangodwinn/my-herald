@@ -12,6 +12,7 @@ import { TableKit } from '@tiptap/extension-table';
 import { PaginationPlus } from 'tiptap-pagination-plus';
 import LittleScribe from './LittleScribe.jsx';
 import { findScribeCat, nextScribeCat } from './littleScribeCats.js';
+import { isScribeKeyInput } from './littleScribePlayer.js';
 
 const FontSize = Extension.create({
   name: 'fontSize',
@@ -207,8 +208,6 @@ export default function ManuscriptEditor({
       }
     },
     onUpdate: ({ editor: instance, transaction }) => {
-      // Only the writer's own edits make the Little Scribe write (not layout syncs).
-      if (transaction?.docChanged && transaction.getMeta('addToHistory') !== false) scribeRef.current?.pulse();
       const html = instance.getHTML();
       const json = instance.getJSON();
       const words = countWords(instance.getText());
@@ -316,6 +315,23 @@ export default function ManuscriptEditor({
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [onSaveNow, editor, zoomScale]);
+
+  useEffect(() => {
+    if (!editor || !littleScribeOn) return;
+    const root = editor.view.dom;
+    const onKeyDown = event => {
+      if (isScribeKeyInput(event)) scribeRef.current?.pressKey();
+    };
+    const onPaste = () => scribeRef.current?.pressKey();
+    root.addEventListener('keydown', onKeyDown, true);
+    root.addEventListener('paste', onPaste, true);
+    root.addEventListener('drop', onPaste, true);
+    return () => {
+      root.removeEventListener('keydown', onKeyDown, true);
+      root.removeEventListener('paste', onPaste, true);
+      root.removeEventListener('drop', onPaste, true);
+    };
+  }, [editor, littleScribeOn]);
 
   useEffect(() => {
     if (!editor) return;

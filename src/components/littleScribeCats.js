@@ -1,5 +1,5 @@
-// Little Scribe companions. Each is a sprite sheet of frames laid out left to right;
-// frame 0 is the resting pose, frames 1..N-1 are the writing loop.
+// Little Scribe companions. Each original sprite sheet is laid out left to right;
+// frame 0 is the resting pose; frames 1..N-1 are sequential strokes advanced by key-down events.
 // Sprites were prepared from hand-made animated GIFs: trimmed, edge-softened, WebP.
 import laurelSheet from '../../assets/little-scribe/laurel.webp';
 import marmaladeSheet from '../../assets/little-scribe/marmalade.webp';
