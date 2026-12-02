@@ -1,133 +1,191 @@
-// Little Scribe animation state machine. Kept separate from React for deterministic tests.
-//
-// Writing is a continuous loop while keystrokes keep arriving. A short silence lets the cat
-// settle into an idle blink; a much longer silence lets it fall asleep. A new folio wakes it and
-// briefly animates a fresh sheet onto its desk.
+// The Little Scribe's animation director. The original sprite artwork is deliberately kept
+// intact; this module choreographs its existing poses into a more natural writing performance.
+export const IDLE_AFTER_MS = 1_850;
+export const SLEEP_AFTER_MS = 48_000;
+export const PAGE_ANIMATION_MS = 920;
+export const IDLE_BLINK_MIN_MS = 3_800;
+export const IDLE_BLINK_MAX_MS = 6_200;
 
-export const IDLE_AFTER_MS = 1_800;
-export const SLEEP_AFTER_MS = 45_000;
-export const PAGE_ANIMATION_MS = 1_050;
-export const IDLE_BLINK_MS = 4_200;
+export const WRITING_CHOREOGRAPHIES = [
+  [1, 2, 3, 4, 5, 4, 3, 2],
+  [2, 3, 4, 6, 5, 4, 3, 2, 1],
+  [1, 4, 5, 6, 5, 4, 3, 2, 6, 7, 8, 7],
+  [2, 1, 3, 4, 5, 6, 5, 4, 3, 7, 8, 7, 6, 5]
+];
+const PAGE_GESTURE = [6, 7, 8, 7, 6, 5, 4, 3];
 
 export function createScribePlayer({
   frames,
-  frameMs,
-  onFrame,
+  frameMs = 92,
+  onFrame = () => {},
   onState = () => {},
   onPage = () => {},
   reducedMotion = false,
   idleAfterMs = IDLE_AFTER_MS,
   sleepAfterMs = SLEEP_AFTER_MS,
-  pageAnimationMs = PAGE_ANIMATION_MS
+  pageAnimationMs = PAGE_ANIMATION_MS,
+  random = Math.random
 }) {
   const frameCount = Math.max(1, Math.floor(Number(frames) || 1));
-  const intervalMs = Math.max(50, Math.floor(Number(frameMs) || 150));
+  const baseFrameMs = Math.max(55, Math.min(120, Math.floor(Number(frameMs) || 92)));
   let current = 0;
   let state = 'rest';
   let writingTimer = null;
-  let idleBlinkTimer = null;
-  let blinkReleaseTimer = null;
   let idleTimer = null;
   let sleepTimer = null;
+  let blinkTimer = null;
+  let blinkReleaseTimer = null;
+  let pageGestureTimer = null;
   let pageTimer = null;
   let destroyed = false;
+  let resumeWritingAfterPage = false;
+  let sequence = [];
+  let sequenceIndex = 0;
+  let lastSequenceIndex = -1;
 
-  const show = index => {
+  const show = (index, blendMs = 42) => {
     current = Math.max(0, Math.min(frameCount - 1, Math.floor(index)));
-    onFrame?.(current);
+    onFrame(current, reducedMotion ? 0 : blendMs);
   };
   const setState = next => {
     if (state === next) return;
     state = next;
-    onState?.(next);
+    onState(next);
   };
   const clearTimer = timer => {
     if (timer !== null) clearTimeout(timer);
     return null;
   };
   const stopWriting = () => {
-    if (writingTimer !== null) clearInterval(writingTimer);
-    writingTimer = null;
+    writingTimer = clearTimer(writingTimer);
   };
-  const stopIdleBlink = () => {
-    if (idleBlinkTimer !== null) clearInterval(idleBlinkTimer);
-    if (blinkReleaseTimer !== null) clearTimeout(blinkReleaseTimer);
-    idleBlinkTimer = null;
-    blinkReleaseTimer = null;
+  const stopBlinking = () => {
+    blinkTimer = clearTimer(blinkTimer);
+    blinkReleaseTimer = clearTimer(blinkReleaseTimer);
   };
-
+  const chooseSequence = () => {
+    const count = WRITING_CHOREOGRAPHIES.length;
+    let next = Math.floor(random() * count) % count;
+    if (count > 1 && next === lastSequenceIndex) {
+      next = (next + 1 + Math.floor(random() * (count - 1))) % count;
+    }
+    lastSequenceIndex = next;
+    sequence = WRITING_CHOREOGRAPHIES[next].filter(index => index < frameCount);
+    if (!sequence.length) sequence = [Math.max(0, frameCount - 1)];
+    sequenceIndex = 0;
+  };
+  const scheduleWritingFrame = () => {
+    if (destroyed || state !== 'writing' || reducedMotion) return;
+    if (sequenceIndex >= sequence.length) chooseSequence();
+    show(sequence[sequenceIndex++], 36);
+    writingTimer = setTimeout(
+      scheduleWritingFrame,
+      Math.round(baseFrameMs * (.78 + random() * .42))
+    );
+  };
+  const startWriting = () => {
+    if (destroyed) return;
+    stopBlinking();
+    stopWriting();
+    setState('writing');
+    if (reducedMotion) {
+      show(Math.min(frameCount - 1, Math.max(1, Math.floor(frameCount / 2))), 0);
+      return;
+    }
+    chooseSequence();
+    scheduleWritingFrame();
+  };
+  const scheduleBlink = () => {
+    if (destroyed || state !== 'idle' || reducedMotion || frameCount < 2) return;
+    const wait = IDLE_BLINK_MIN_MS + Math.floor(
+      random() * (IDLE_BLINK_MAX_MS - IDLE_BLINK_MIN_MS)
+    );
+    blinkTimer = setTimeout(() => {
+      blinkTimer = null;
+      if (destroyed || state !== 'idle') return;
+      show(1, 60);
+      blinkReleaseTimer = setTimeout(() => {
+        blinkReleaseTimer = null;
+        if (!destroyed && state === 'idle') show(0, 70);
+        scheduleBlink();
+      }, 170);
+    }, wait);
+  };
   const enterSleep = () => {
     if (destroyed) return;
     sleepTimer = null;
-    stopIdleBlink();
+    stopBlinking();
     setState('sleeping');
-    // Frame 1 is the companion's closed-eye resting pose.
-    show(frameCount > 1 ? 1 : 0);
+    show(frameCount > 1 ? 1 : 0, 80);
   };
-
   const enterIdle = () => {
-    if (destroyed) return;
+    if (destroyed || state === 'fetching') return;
     idleTimer = null;
     stopWriting();
     setState('idle');
-    show(0);
-
-    if (!reducedMotion && frameCount > 1) {
-      idleBlinkTimer = setInterval(() => {
-        if (destroyed || state !== 'idle') return;
-        show(1);
-        blinkReleaseTimer = clearTimer(blinkReleaseTimer);
-        blinkReleaseTimer = setTimeout(() => {
-          blinkReleaseTimer = null;
-          if (!destroyed && state === 'idle') show(0);
-        }, 180);
-      }, IDLE_BLINK_MS);
-    }
+    show(0, 90);
+    scheduleBlink();
     sleepTimer = setTimeout(enterSleep, Math.max(1_000, sleepAfterMs));
   };
 
   function pulse() {
     if (destroyed) return;
+    if (state === 'fetching') {
+      resumeWritingAfterPage = true;
+      return;
+    }
     idleTimer = clearTimer(idleTimer);
     sleepTimer = clearTimer(sleepTimer);
-    stopIdleBlink();
-
-    if (state !== 'writing') {
-      stopWriting();
-      setState('writing');
-      if (reducedMotion) {
-        show(frameCount > 2 ? Math.floor(frameCount / 2) : Math.max(0, frameCount - 1));
-      } else if (frameCount > 1) {
-        show(1);
-        writingTimer = setInterval(() => {
-          if (destroyed || state !== 'writing') return;
-          show(current >= frameCount - 1 ? 1 : current + 1);
-        }, intervalMs);
-      }
-    }
-
+    if (state !== 'writing') startWriting();
     idleTimer = setTimeout(enterIdle, Math.max(250, idleAfterMs));
   }
 
   function newPage() {
     if (destroyed) return;
-    pulse();
-    onPage?.(true);
+    resumeWritingAfterPage = state === 'writing';
+    stopWriting();
+    stopBlinking();
+    idleTimer = clearTimer(idleTimer);
+    sleepTimer = clearTimer(sleepTimer);
+    pageGestureTimer = clearTimer(pageGestureTimer);
     pageTimer = clearTimer(pageTimer);
+    setState('fetching');
+    onPage(true);
+
+    let gestureIndex = 0;
+    const playGesture = () => {
+      if (destroyed || state !== 'fetching' || gestureIndex >= PAGE_GESTURE.length) return;
+      show(Math.min(frameCount - 1, PAGE_GESTURE[gestureIndex++]), 38);
+      pageGestureTimer = setTimeout(playGesture, Math.max(65, Math.round(baseFrameMs * .9)));
+    };
+    playGesture();
     pageTimer = setTimeout(() => {
       pageTimer = null;
-      if (!destroyed) onPage?.(false);
-    }, Math.max(250, pageAnimationMs));
+      pageGestureTimer = clearTimer(pageGestureTimer);
+      if (destroyed) return;
+      onPage(false);
+      if (resumeWritingAfterPage) {
+        resumeWritingAfterPage = false;
+        startWriting();
+        idleTimer = setTimeout(enterIdle, Math.max(250, idleAfterMs));
+      } else {
+        setState('idle');
+        show(0, 90);
+        scheduleBlink();
+        sleepTimer = setTimeout(enterSleep, Math.max(1_000, sleepAfterMs));
+      }
+    }, Math.max(400, pageAnimationMs));
   }
 
   function destroy() {
     if (destroyed) return;
     destroyed = true;
+    stopWriting();
+    stopBlinking();
     idleTimer = clearTimer(idleTimer);
     sleepTimer = clearTimer(sleepTimer);
+    pageGestureTimer = clearTimer(pageGestureTimer);
     pageTimer = clearTimer(pageTimer);
-    stopWriting();
-    stopIdleBlink();
   }
 
   return {
