@@ -137,6 +137,8 @@ export default function ManuscriptEditor({
   const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [linkValue, setLinkValue] = useState('https://');
   const [pageArrival, setPageArrival] = useState(false);
+  const [zoomValue, setZoomValue] = useState(Number(preferences.zoom || 100));
+  const [paperContentHeight, setPaperContentHeight] = useState(1123);
   const [pageTurnDirection, setPageTurnDirection] = useState('forward');
   const [turnSequence, setTurnSequence] = useState(0);
   const pageArrivalTimer = useRef(null);
@@ -144,6 +146,8 @@ export default function ManuscriptEditor({
   const lastFindIndex = useRef(-1);
   const lastReportedPageCount = useRef(1);
   const zoomSaveTimer = useRef(null);
+  const paperSurfaceRef = useRef(null);
+  const lastScribePageCount = useRef(1);
   const zoomRef = useRef(Number(preferences.zoom || 100));
   const updateRefs = useRef({ onChange, font, lineSpacing: preferences.lineSpacing || 1.55 });
   useEffect(() => { updateRefs.current = { onChange, font, lineSpacing: preferences.lineSpacing || 1.55 }; }, [onChange, font, preferences.lineSpacing]);
@@ -153,6 +157,7 @@ export default function ManuscriptEditor({
   const paperMarginX = preferences.margins === 'wide' ? 104 : preferences.pageSize === 'A5' ? 54 : 82;
   const paperMarginTop = preferences.margins === 'wide' ? 104 : 88;
   const paperMarginBottom = preferences.margins === 'wide' ? 94 : 78;
+  const zoomScale = Math.max(.3, Math.min(2, Number(zoomValue || 100) / 100));
   const initialContent = useMemo(() => doc.tiptapJson || doc.html || '<p></p>', [doc.relativePath]);
   const littleScribeOn = preferences.littleScribe !== false;
   const littleScribeCat = findScribeCat(preferences.littleScribeCat);
@@ -209,7 +214,12 @@ export default function ManuscriptEditor({
       const words = countWords(instance.getText());
       const folios = readPageCount(instance);
       const activePage = folioAtPosition(instance, instance.state.selection.from);
-      if (folios > lastReportedPageCount.current) scribeRef.current?.newPage();
+      if (folios > lastScribePageCount.current) {
+        scribeRef.current?.newPage();
+        lastScribePageCount.current = folios;
+      } else if (folios < lastScribePageCount.current) {
+        lastScribePageCount.current = folios;
+      }
       setWordCount(words);
       setPageCount(previous => previous === folios ? previous : folios);
       setCurrentFolio(previous => previous === activePage ? previous : activePage);
@@ -250,16 +260,21 @@ export default function ManuscriptEditor({
       setWordCount(countWords(editor.getText()));
       setPageCount(readPageCount(editor));
       lastReportedPageCount.current = readPageCount(editor);
+      lastScribePageCount.current = readPageCount(editor);
+      setPaperContentHeight(paperHeight);
       setCurrentFolio(1);
     } else {
       setWordCount(doc.meta?.wordCount || countWords(doc.html || ''));
       setPageCount(1);
       lastReportedPageCount.current = 1;
+      lastScribePageCount.current = 1;
+      setPaperContentHeight(paperHeight);
     }
   }, [doc.relativePath, editor]);
 
   useEffect(() => {
     zoomRef.current = Number(preferences.zoom || 100);
+    setZoomValue(Number(preferences.zoom || 100));
     const stage = document.querySelector('.paper-stage');
     if (!stage) return;
     const onWheel = event => {
@@ -269,7 +284,7 @@ export default function ManuscriptEditor({
       const next = Math.max(30, Math.min(200, zoomRef.current + delta));
       if (next === zoomRef.current) return;
       zoomRef.current = next;
-      document.documentElement.style.setProperty('--user-zoom', String(next / 100));
+      setZoomValue(next);
       if (zoomSaveTimer.current) clearTimeout(zoomSaveTimer.current);
       zoomSaveTimer.current = setTimeout(() => changeLayout({ zoom: next }), 260);
     };
@@ -310,12 +325,20 @@ export default function ManuscriptEditor({
       if (frame) cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         syncManualBreakHeights(editor);
+        const surface = paperSurfaceRef.current;
+        const naturalHeight = Math.max(paperHeight, surface?.scrollHeight || 0, root.scrollHeight || 0);
+        setPaperContentHeight(previous => Math.abs(previous - naturalHeight) > 2 ? naturalHeight : previous);
         const count = readPageCount(editor);
         const active = folioAtPosition(editor, editor.state.selection.from);
         setPageCount(previous => previous === count ? previous : count);
         setCurrentFolio(previous => previous === active ? previous : active);
+        if (count > lastScribePageCount.current) {
+          scribeRef.current?.newPage();
+          lastScribePageCount.current = count;
+        } else if (count < lastScribePageCount.current) {
+          lastScribePageCount.current = count;
+        }
         if (lastReportedPageCount.current !== count) {
-          if (count > lastReportedPageCount.current) scribeRef.current?.newPage();
           lastReportedPageCount.current = count;
           updateRefs.current.onChange({
             html: editor.getHTML(),
@@ -337,7 +360,7 @@ export default function ManuscriptEditor({
       observer?.disconnect();
       editor.off('transaction', measure);
     };
-  }, [editor]);
+  }, [editor, paperHeight]);
 
   useEffect(() => {
     if (!editor) return;
@@ -375,7 +398,7 @@ export default function ManuscriptEditor({
     if (!instance?.view?.dom) return;
     const markers = getPageMarkers(instance);
     if (!markers.length) return;
-    const zoom = Math.max(.6, Math.min(2, Number(preferences.zoom || 100) / 100));
+    const zoom = zoomScale;
     let transaction = instance.state.tr;
     let changed = false;
     instance.state.doc.descendants((node, position) => {
@@ -419,7 +442,7 @@ export default function ManuscriptEditor({
     setTurnSequence(sequence => sequence + 1);
     setPageArrival(true);
     if (pageArrivalTimer.current) clearTimeout(pageArrivalTimer.current);
-    pageArrivalTimer.current = setTimeout(() => setPageArrival(false), 1100);
+    pageArrivalTimer.current = setTimeout(() => setPageArrival(false), 920);
   }
   function jumpToFolio(targetPage, animate = true) {
     if (!editor) return;
@@ -451,7 +474,7 @@ export default function ManuscriptEditor({
     setCurrentFolio(page);
     if (stage) {
       const stageRect = stage.getBoundingClientRect();
-      const zoom = Math.max(.3, Math.min(2, Number(zoomRef.current || preferences.zoom || 100) / 100));
+      const zoom = zoomScale;
       let anchorY = null;
       try {
         const caretRect = editor.view.coordsAtPos(cursor ?? editor.state.selection.from);
@@ -490,7 +513,7 @@ export default function ManuscriptEditor({
     const scale = Math.min(availableWidth / paperWidth, availableHeight / paperHeight);
     const nextZoom = Math.max(30, Math.min(130, Math.floor(scale * 100)));
     zoomRef.current = nextZoom;
-    document.documentElement.style.setProperty('--user-zoom', String(nextZoom / 100));
+    setZoomValue(nextZoom);
     void changeLayout({ zoom: nextZoom });
     requestAnimationFrame(() => jumpToFolio(currentFolio, false));
   }
@@ -596,6 +619,11 @@ export default function ManuscriptEditor({
   }
 
   async function changeLayout(update) {
+    if (Object.prototype.hasOwnProperty.call(update || {}, 'zoom')) {
+      const nextZoom = Math.max(30, Math.min(200, Number(update.zoom) || 100));
+      zoomRef.current = nextZoom;
+      setZoomValue(nextZoom);
+    }
     try { await onLayoutChange?.(update); }
     catch (error) { setFindStatus('Page settings could not be saved: ' + error.message); }
   }
@@ -622,7 +650,7 @@ export default function ManuscriptEditor({
     const oldPage = folioAtPosition(editor, from);
     const marker = getPageMarkers(editor)[oldPage - 1];
     const boundary = marker?.querySelector('.breaker')?.getBoundingClientRect().top;
-    const zoom = Math.max(.6, Math.min(2, Number(preferences.zoom || 100) / 100));
+    const zoom = zoomScale;
     let fill = Math.max(30, paperHeight - paperMarginTop - paperMarginBottom - 100);
     try {
       const caret = editor.view.coordsAtPos(from);
@@ -682,8 +710,8 @@ export default function ManuscriptEditor({
     ]},
     { label: 'View', items: [
       { label: focusMode ? 'Leave Focus Mode' : 'Enter Focus Mode', action: () => setFocusMode(value => !value) },
-      { label: 'Zoom out', action: () => changeLayout({ zoom: Math.max(60, Number(preferences.zoom || 100) - 10) }) },
-      { label: 'Zoom in', action: () => changeLayout({ zoom: Math.min(200, Number(preferences.zoom || 100) + 10) }) },
+      { label: 'Zoom out', action: () => changeLayout({ zoom: Math.max(60, Number(zoomValue || 100) - 10) }) },
+      { label: 'Zoom in', action: () => changeLayout({ zoom: Math.min(200, Number(zoomValue || 100) + 10) }) },
       { label: littleScribeOn ? 'Put the Little Scribe to sleep' : 'Wake the Little Scribe', action: () => changeLayout({ littleScribe: !littleScribeOn }) },
       { label: `Call another Little Scribe (now ${littleScribeCat.name})`, action: () => changeLayout({ littleScribe: true, littleScribeCat: nextScribeCat(littleScribeCat.id).id }) },
       { label: 'Parchment & Page settings…', action: () => activateTab('layout') }
@@ -767,6 +795,7 @@ export default function ManuscriptEditor({
           <button type="button" role="tab" aria-selected={activeTab === 'layout'} className={`ribbon-tab ${activeTab === 'layout' ? 'active' : ''}`} onClick={() => activateTab('layout')}>Parchment &amp; Page</button>
           <button type="button" role="tab" aria-selected={activeTab === 'find'} className={`ribbon-tab ${activeTab === 'find' ? 'active' : ''}`} onClick={() => activateTab('find')}>Seek &amp; Rewrite</button>
         </div>
+        <div className="ribbon-tools-area">
         <div className={`ribbon ${activeTab === 'quill' ? '' : 'ribbon-hidden'}`}>
           <div className="ribbon-group font-group">
             <select className="ribbon-select font-select" value={font} onChange={e => applyFont(e.target.value)} aria-label="Font family">
@@ -828,6 +857,10 @@ export default function ManuscriptEditor({
           <label className="panel-field"><span>LINE SPACING</span><select value={preferences.lineSpacing || 1.55} onChange={e => changeLayout({ lineSpacing: Number(e.target.value) })}>{[1.25,1.4,1.5,1.55,1.65,1.8,2].map(value => <option key={value} value={value}>{value} ×</option>)}</select></label>
           <div className="layout-actions"><span>These settings follow the manuscript into Word export and print.</span><button onClick={() => window.print()}>Print / PDF</button></div>
         </div>}
+        <div className="little-scribe-dock">
+          <LittleScribe ref={scribeRef} enabled={littleScribeOn} catId={littleScribeCat.id} />
+        </div>
+        </div>
       </div>
       <div className="folio-navigator">
         <FolioConstellation />
@@ -841,15 +874,20 @@ export default function ManuscriptEditor({
         <div className="folio-navigator-tools">
           <button type="button" onClick={() => setFocusMode(value => !value)} title={focusMode ? 'Leave focus mode' : 'Enter focus mode'}>{focusMode ? '◉ Focus off' : '◌ Focus'}</button>
           <button type="button" className="folio-fit-button" onClick={fitPageToViewport} title="Fit the entire page into the writing viewport">⤢ Fit page</button>
-          <button type="button" onClick={() => changeLayout({ zoom: Math.max(30, Number(preferences.zoom || 100) - 10) })} title="Zoom out">−</button>
-          <span>{preferences.zoom || 100}%</span>
-          <button type="button" onClick={() => changeLayout({ zoom: Math.min(200, Number(preferences.zoom || 100) + 10) })} title="Zoom in">＋</button>
+          <button type="button" onClick={() => changeLayout({ zoom: Math.max(30, Number(zoomValue || 100) - 10) })} title="Zoom out">−</button>
+          <span>{zoomValue}%</span>
+          <button type="button" onClick={() => changeLayout({ zoom: Math.min(200, Number(zoomValue || 100) + 10) })} title="Zoom in">＋</button>
         </div>
       </div>
-      <div className={`paper-stage ${pageArrival ? 'page-turning ' + pageTurnDirection : ''}`}>
+      <div className={`paper-stage ${pageArrival ? 'page-turning ' + pageTurnDirection : ''}`} style={{ '--user-zoom': zoomScale }}>
         {pageArrival && <div className={"page-turn-overlay " + pageTurnDirection} key={turnSequence} aria-hidden="true"><div className="page-turn-sheet"><div className="page-turn-front" /><div className="page-turn-back" /></div></div>}
-        <div className="paper-zoom-frame" style={{ '--paper-page-width': `${paperWidth}px` }}>
-          <div className="paper-surface" style={{
+        <div className="paper-zoom-frame" style={{
+          '--paper-page-width': `${paperWidth}px`,
+          '--user-zoom': zoomScale,
+          width: `${Math.ceil(paperWidth * zoomScale)}px`,
+          height: `${Math.ceil(paperContentHeight * zoomScale)}px`
+        }}>
+          <div ref={paperSurfaceRef} className="paper-surface" style={{
             '--paper-font': `'${font}', 'Segoe Script', 'Monotype Corsiva', Georgia, cursive`,
             '--paper-size': `${fontSize}pt`,
             '--paper-line': preferences.lineSpacing || 1.55,
@@ -857,14 +895,14 @@ export default function ManuscriptEditor({
             '--paper-page-height': `${paperHeight}px`,
             '--paper-padding-x': `${paperMarginX}px`,
             '--paper-padding-top': `${paperMarginTop}px`,
-            '--paper-padding-bottom': `${paperMarginBottom}px`
+            '--paper-padding-bottom': `${paperMarginBottom}px`,
+            '--user-zoom': zoomScale
           }}>
             <EditorContent editor={editor} />
           </div>
         </div>
       </div>
-      <LittleScribe ref={scribeRef} enabled={littleScribeOn} catId={littleScribeCat.id} />
-      <div className="editor-statusbar"><span>{wordCount.toLocaleString()} words</span><span>{(editor.getText() || '').length.toLocaleString()} characters</span><span>Page {currentFolio} of {pageCount}</span><span>Zoom: {preferences.zoom || 100}%</span><span>Page size: {preferences.pageSize || 'A4'}</span></div>
+      <div className="editor-statusbar"><span>{wordCount.toLocaleString()} words</span><span>{(editor.getText() || '').length.toLocaleString()} characters</span><span>Page {currentFolio} of {pageCount}</span><span>Zoom: {zoomValue}%</span><span>Page size: {preferences.pageSize || 'A4'}</span></div>
       {showLinkDialog && <div className="editor-tool-backdrop" onMouseDown={event => event.target === event.currentTarget && setShowLinkDialog(false)}><section className="editor-tool-dialog"><small>THE SCRIBAL EMBELLISHMENTS</small><h3>Bind a reference to these words</h3><label className="field-label">LINK ADDRESS<input autoFocus value={linkValue} onChange={event => setLinkValue(event.target.value)} onKeyDown={event => event.key === 'Enter' && applyLink()} placeholder="https://…" /></label><div className="editor-tool-actions"><button className="ghost-btn" onClick={() => setShowLinkDialog(false)}>Cancel</button><button className="primary-btn" onClick={applyLink}>Set link</button></div></section></div>}
     </div>
   );
