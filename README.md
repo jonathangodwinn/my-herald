@@ -1,3 +1,11 @@
+## 0.8.13 · The Fireside Scribe
+
+- Restores the full original nine-frame kitten animation while the manuscript is actively being edited, using each companion's own frame cadence and stopping when typing pauses.
+- Gives all seven cats explicit awake, blink and closed-eye sleep frames, so sleep no longer reuses an open-eyed resting pose.
+- Shortens the sleep transition to 24 seconds of quiet, while keeping a gentle idle blink and breathing.
+- Builds a compact library nook into the ribbon dock, with a tiny “M. Felis” cat portrait, bookshelves, a glowing fireplace and the original companion artwork.
+- Keeps the single-sprite renderer, local editor-only keyboard handling and original WebP artwork intact.
+
 ## 0.8.12 · The Scribe Follows Your Keys
 
 - Replaces the independent writing loop with one immediate sprite-frame advance per real manuscript key-down.
@@ -49,7 +57,7 @@
 
 # My Herald — the writer’s sanctuary
 
-**Development milestone: 0.8.3 · The Restored Folio**
+**Development milestone: 0.8.13 · The Fireside Scribe**
 
 My Herald is an Electron desktop writing studio with a cozy mythic library interface, a Word-style rich-text editor, real local folders and `.docx` chapter files, recovery copies, version snapshots, and optional Discord Rich Presence.
 

@@ -21,6 +21,10 @@ function makePlayer(t, options = {}) {
   const pages = [];
   const player = createScribePlayer({
     frames: 9,
+    frameMs: 100,
+    idleFrame: 0,
+    blinkFrame: 1,
+    sleepFrame: 5,
     onFrame: frame => shown.push(frame),
     onState: state => states.push(state),
     onPage: active => pages.push(active),
@@ -29,63 +33,59 @@ function makePlayer(t, options = {}) {
   return { player, shown, states, pages, tick: ms => t.mock.timers.tick(ms) };
 }
 
-test('The original companion rests without timers or repainting until a key is pressed', t => {
-  const { player, shown, states, tick } = makePlayer(t);
-  tick(60_000);
+test('The companion rests on her selected awake pose between writing sessions', t => {
+  const { player, shown, tick } = makePlayer(t);
   assert.equal(player.frame, 0);
-  assert.equal(player.state, 'rest');
+  assert.equal(player.state, 'idle');
   assert.equal(player.writing, false);
-  assert.deepEqual(shown, []);
-  assert.deepEqual(states, []);
-});
-
-test('Each real key press immediately advances exactly one original writing pose', t => {
-  const { player, shown } = makePlayer(t);
-  for (let expected = 1; expected <= 8; expected += 1) {
-    assert.equal(player.pressKey(), true);
-    assert.equal(player.frame, expected);
-    assert.equal(shown.at(-1), expected);
-  }
-  player.pressKey();
-  assert.equal(player.frame, 1, 'the original stroke sequence wraps cleanly');
-  assert.equal(shown.length, 9);
-  assert.equal(player.state, 'writing');
-});
-
-test('The writing pose does not run ahead of the keyboard between real key presses', t => {
-  const { player, shown, tick } = makePlayer(t);
-  player.pressKey();
-  const firstFrame = player.frame;
-  tick(100);
-  tick(100);
-  tick(100);
-  assert.equal(player.frame, firstFrame);
-  assert.equal(shown.length, 1, 'no independent animation interval is repainting frames');
-  player.pressKey();
-  assert.equal(player.frame, 2);
-  assert.equal(shown.length, 2);
-});
-
-test('A quiet pause returns to rest after the short key-input settle delay', t => {
-  const { player, shown, tick } = makePlayer(t);
-  player.pressKey();
-  tick(IDLE_AFTER_MS - 1);
-  assert.equal(player.state, 'writing');
-  assert.equal(player.frame, 1);
-  tick(1);
+  tick(1_000);
   assert.equal(player.state, 'idle');
   assert.equal(player.frame, 0);
-  assert.equal(shown.at(-1), 0);
+  assert.equal(shown[0], 0);
 });
 
-test('The companion eventually sleeps and a new key press wakes her immediately', t => {
+test('Real typing starts the original multi-frame writing sequence at its own frame cadence', t => {
+  const { player, shown, tick } = makePlayer(t);
+  player.pressKey();
+  assert.equal(player.state, 'writing');
+  assert.equal(player.frame, 1);
+  tick(100);
+  assert.equal(player.frame, 2);
+  tick(100);
+  assert.equal(player.frame, 3);
+  player.pressKey();
+  tick(100);
+  assert.equal(player.frame, 4, 'the active sequence continues instead of blinking once per key');
+  assert.ok(shown.length >= 5);
+});
+
+test('The writing sequence stops and returns to the selected awake pose after a pause', t => {
+  const { player, tick } = makePlayer(t);
+  player.pressKey();
+  tick(110);
+  assert.equal(player.frame, 2);
+  tick(IDLE_AFTER_MS - 110);
+  assert.equal(player.state, 'idle');
+  assert.equal(player.frame, 0);
+});
+
+test('The idle companion blinks occasionally and then returns to her awake pose', t => {
+  const { player, tick } = makePlayer(t);
+  tick(4_200);
+  assert.equal(player.state, 'idle');
+  assert.equal(player.frame, 1);
+  tick(180);
+  assert.equal(player.frame, 0);
+});
+
+test('The companion sleeps on her cat-specific closed-eye frame and wakes on the next key', t => {
   const { player, tick } = makePlayer(t);
   player.pressKey();
   tick(IDLE_AFTER_MS);
   assert.equal(player.state, 'idle');
   tick(SLEEP_AFTER_MS);
   assert.equal(player.state, 'sleeping');
-  assert.equal(player.frame, 0);
+  assert.equal(player.frame, 5, 'sleep uses the selected closed-eye frame, not the awake frame');
   player.pressKey();
   assert.equal(player.state, 'writing');
   assert.equal(player.frame, 1);
@@ -103,16 +103,18 @@ test('A new folio plays its separate paper-fetch gesture and returns to idle', t
   assert.ok(shown.some(frame => frame >= 6), 'the page gesture uses the original paper-handling poses');
 });
 
-test('A page created while typing returns to the last writing pose', t => {
+test('A page created during typing resumes the writing sequence after the paper gesture', t => {
   const { player, tick } = makePlayer(t);
   player.pressKey();
-  player.pressKey();
-  assert.equal(player.frame, 2);
+  tick(100);
+  assert.equal(player.state, 'writing');
   player.newPage();
   assert.equal(player.state, 'fetching');
   tick(PAGE_ANIMATION_MS);
   assert.equal(player.state, 'writing');
-  assert.equal(player.frame, 2);
+  const pagePose = player.frame;
+  tick(100);
+  assert.notEqual(player.frame, pagePose, 'the original writing sequence resumes after the page arrives');
 });
 
 test('A new key takes priority over the page gesture and cannot be overwritten by its timer', t => {
@@ -128,7 +130,7 @@ test('A new key takes priority over the page gesture and cannot be overwritten b
   assert.equal(player.frame, 0);
 });
 
-test('Reduced-motion mode still reacts to discrete key edges without running frame timers', t => {
+test('Reduced-motion mode gives one discrete response per key without playing the timed sequence', t => {
   const { player, shown, tick } = makePlayer(t, { reducedMotion: true });
   player.pressKey();
   assert.equal(player.frame, 1);
@@ -136,8 +138,8 @@ test('Reduced-motion mode still reacts to discrete key edges without running fra
   tick(200);
   assert.equal(shown.length, frameCount);
   player.pressKey();
-  assert.equal(player.frame, 1);
-  assert.equal(shown.length, frameCount);
+  assert.equal(player.frame, 2);
+  assert.equal(shown.length, frameCount + 1);
 });
 
 test('Destroying the player clears timers and prevents later callbacks', t => {
@@ -174,14 +176,18 @@ test('Only actual typing keys count; modifiers, shortcuts and held-key repeats a
 
 test('All seven original companion sprite sheets remain unchanged and match the catalogue', async () => {
   const catalogue = await read('src/components/littleScribeCats.js');
-  const entries = [...catalogue.matchAll(/\{ id: '([a-z]+)', name: '([^']+)', url: \w+, frames: (\d+), width: (\d+), height: (\d+), frameMs: (\d+) \}/g)];
+  const entries = [...catalogue.matchAll(/\{ id: '([a-z]+)', name: '([^']+)', url: \w+, frames: (\d+), width: (\d+), height: (\d+), frameMs: (\d+), idleFrame: (\d+), blinkFrame: (\d+), sleepFrame: (\d+) \}/g)];
   assert.equal(entries.length, 7);
   const ids = new Set();
-  for (const [, id, name, frames, width, height, frameMs] of entries) {
+  for (const [, id, name, frames, width, height, frameMs, idleFrame, blinkFrame, sleepFrame] of entries) {
     assert.ok(!ids.has(id), `duplicate companion id: ${id}`);
     ids.add(id);
     assert.ok(name.length > 1);
     assert.ok(Number(frameMs) >= 100 && Number(frameMs) <= 300);
+    for (const pose of [idleFrame, blinkFrame, sleepFrame]) {
+      assert.ok(Number(pose) >= 0 && Number(pose) < Number(frames), `${id} pose ${pose} must exist in its original sheet`);
+    }
+    assert.notEqual(Number(idleFrame), Number(sleepFrame), `${id} must not sleep with her awake pose`);
     const bytes = await readFile(new URL(`assets/little-scribe/${id}.webp`, root));
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
@@ -196,7 +202,7 @@ test('All seven original companion sprite sheets remain unchanged and match the 
   assert.ok(ids.has('laurel'));
 });
 
-test('The Scribe uses one sprite layer with direct frame updates and no cross-fade', async () => {
+test('The Scribe uses one sprite layer and plays its original sequence only while typing', async () => {
   const [scribe, editor, player, css] = await Promise.all([
     read('src/components/LittleScribe.jsx'),
     read('src/components/ManuscriptEditor.jsx'),
@@ -204,14 +210,20 @@ test('The Scribe uses one sprite layer with direct frame updates and no cross-fa
     read('src/styles-polish.css')
   ]);
   assert.ok(scribe.includes('className="little-scribe-sprite"'));
+  assert.ok(scribe.includes('className="little-scribe-room"'));
+  assert.ok(scribe.includes('little-scribe-painting'));
+  assert.ok(scribe.includes('little-scribe-fireplace'));
   assert.equal(scribe.includes('little-scribe-sprite-layer'), false);
   assert.equal(scribe.includes('requestAnimationFrame'), false);
   assert.ok(scribe.includes('backgroundPosition ='));
   assert.ok(player.includes('function pressKey()'));
-  assert.equal(player.includes('scheduleWritingFrame'), false);
-  assert.equal(editor.includes('transaction?.docChanged && transaction.getMeta'), false);
+  assert.ok(player.includes('function scheduleWritingFrame()'));
+  assert.ok(player.includes('SLEEP_AFTER_MS = 24_000'));
+  assert.ok(editor.includes("root.addEventListener('keydown', onKeyDown, true)"));
   assert.ok(css.includes('.little-scribe-sprite {'));
-  assert.ok(css.includes('background-position:0 0'));
+  assert.ok(css.includes('.little-scribe-room {'));
+  assert.ok(css.includes('.little-scribe-fireplace'));
+  assert.ok(css.includes('@keyframes little-scribe-fire-flicker'));
   assert.equal(css.includes('opacity:0; will-change:opacity'), false);
 });
 

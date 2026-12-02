@@ -1,6 +1,6 @@
-// Little Scribe companions. Each original sprite sheet is laid out left to right;
-// frame 0 is the resting pose; frames 1..N-1 are sequential strokes advanced by key-down events.
-// Sprites were prepared from hand-made animated GIFs: trimmed, edge-softened, WebP.
+// The seven original Little Scribe companions. Their WebP sheets contain complete animation
+// sequences, but the awake, blink and sleep poses differ between cats. Keep those frame choices
+// explicit rather than assuming frame 0 means awake for every companion.
 import laurelSheet from '../../assets/little-scribe/laurel.webp';
 import marmaladeSheet from '../../assets/little-scribe/marmalade.webp';
 import emberSheet from '../../assets/little-scribe/ember.webp';
@@ -10,13 +10,13 @@ import lumenSheet from '../../assets/little-scribe/lumen.webp';
 import biscuitSheet from '../../assets/little-scribe/biscuit.webp';
 
 export const SCRIBE_CATS = [
-  { id: 'laurel', name: 'Laurel', url: laurelSheet, frames: 9, width: 296, height: 300, frameMs: 115 },
-  { id: 'marmalade', name: 'Marmalade', url: marmaladeSheet, frames: 9, width: 295, height: 300, frameMs: 125 },
-  { id: 'ember', name: 'Ember', url: emberSheet, frames: 9, width: 300, height: 269, frameMs: 115 },
-  { id: 'honey', name: 'Honey', url: honeySheet, frames: 9, width: 300, height: 280, frameMs: 140 },
-  { id: 'mocha', name: 'Mocha', url: mochaSheet, frames: 9, width: 292, height: 300, frameMs: 170 },
-  { id: 'lumen', name: 'Lumen', url: lumenSheet, frames: 9, width: 300, height: 195, frameMs: 170 },
-  { id: 'biscuit', name: 'Biscuit', url: biscuitSheet, frames: 9, width: 300, height: 157, frameMs: 240 },
+  { id: 'laurel', name: 'Laurel', url: laurelSheet, frames: 9, width: 296, height: 300, frameMs: 115, idleFrame: 0, blinkFrame: 1, sleepFrame: 5 },
+  { id: 'marmalade', name: 'Marmalade', url: marmaladeSheet, frames: 9, width: 295, height: 300, frameMs: 125, idleFrame: 0, blinkFrame: 1, sleepFrame: 3 },
+  { id: 'ember', name: 'Ember', url: emberSheet, frames: 9, width: 300, height: 269, frameMs: 115, idleFrame: 1, blinkFrame: 7, sleepFrame: 8 },
+  { id: 'honey', name: 'Honey', url: honeySheet, frames: 9, width: 300, height: 280, frameMs: 140, idleFrame: 1, blinkFrame: 4, sleepFrame: 8 },
+  { id: 'mocha', name: 'Mocha', url: mochaSheet, frames: 9, width: 292, height: 300, frameMs: 170, idleFrame: 0, blinkFrame: 1, sleepFrame: 5 },
+  { id: 'lumen', name: 'Lumen', url: lumenSheet, frames: 9, width: 300, height: 195, frameMs: 170, idleFrame: 1, blinkFrame: 8, sleepFrame: 0 },
+  { id: 'biscuit', name: 'Biscuit', url: biscuitSheet, frames: 9, width: 300, height: 157, frameMs: 240, idleFrame: 2, blinkFrame: 3, sleepFrame: 6 },
 ];
 
 export const DEFAULT_SCRIBE_CAT = 'laurel';
