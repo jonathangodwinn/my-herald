@@ -315,7 +315,7 @@ export default function ManuscriptEditor({
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [onSaveNow, editor]);
+  }, [onSaveNow, editor, zoomScale]);
 
   useEffect(() => {
     if (!editor) return;
@@ -360,7 +360,7 @@ export default function ManuscriptEditor({
       observer?.disconnect();
       editor.off('transaction', measure);
     };
-  }, [editor, paperHeight]);
+  }, [editor, paperHeight, zoomScale]);
 
   useEffect(() => {
     if (!editor) return;
