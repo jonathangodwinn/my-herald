@@ -49,10 +49,11 @@ test('Writing uses varied continuous stroke rhythms and gently blends between or
   player.pulse();
   assert.equal(player.state, 'writing');
 
-  // A normal pause between words is shorter than the settle delay.
-  for (let elapsed = 0; elapsed < 9_000; elapsed += 850) {
-    tick(850);
-    player.pulse();
+  // Advance in small slices so the fake clock observes each scheduled frame,
+  // while keeping the writer's pauses shorter than the settle delay.
+  for (let step = 0; step < 90; step += 1) {
+    tick(100);
+    if ((step + 1) % 8 === 0) player.pulse();
   }
   assert.equal(player.state, 'writing');
   assert.ok(shown.length > 55, 'the writing animation keeps running during the session');
@@ -192,7 +193,7 @@ test('The Scribe is permanently docked in the ribbon, outside manuscript zoom', 
   assert.ok(editor.includes('<LittleScribe ref={scribeRef} enabled={littleScribeOn} catId={littleScribeCat.id} />'));
   assert.equal(editor.includes('document.documentElement.style.setProperty'), false);
   assert.ok(css.includes('.little-scribe-dock'));
-  assert.ok(css.includes('width: clamp(58px, 6.1vw, 84px)'));
+  assert.ok(css.includes('width:clamp(58px,6.1vw,84px)'));
   assert.equal(css.includes('.little-scribe { display: none; }'), false);
   assert.ok(css.includes('pointer-events:none'));
 });
