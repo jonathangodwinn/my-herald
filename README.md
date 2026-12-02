@@ -1,3 +1,8 @@
+## 0.8.14 · The Recovered Manuscript
+
+- Fixes a render-time scope error in the Little Scribe's initial sprite position that could stop the manuscript editor from opening.
+- Adds a regression test that verifies the initial position is declared in component scope and remains available to JSX.
+
 ## 0.8.13 · The Fireside Scribe
 
 - Restores the full original nine-frame kitten animation while the manuscript is actively being edited, using each companion's own frame cadence and stopping when typing pauses.

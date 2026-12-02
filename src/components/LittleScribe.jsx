@@ -8,6 +8,8 @@ import { findScribeCat } from './littleScribeCats.js';
  */
 const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId }, ref) {
   const cat = useMemo(() => findScribeCat(catId), [catId]);
+  // Used by both the sprite setup effect and JSX, so it must live in component scope.
+  const idlePosition = cat.frames > 1 ? (cat.idleFrame / (cat.frames - 1)) * 100 : 0;
   const [state, setState] = useState('idle');
   const [pageArriving, setPageArriving] = useState(false);
   const [paperReady, setPaperReady] = useState(true);
@@ -38,7 +40,6 @@ const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId },
     const preload = new Image();
     preload.src = cat.url;
     const sprite = spriteRef.current;
-    const idlePosition = cat.frames > 1 ? (cat.idleFrame / (cat.frames - 1)) * 100 : 0;
     if (sprite) {
       sprite.style.backgroundImage = `url(${cat.url})`;
       sprite.style.backgroundSize = `${cat.frames * 100}% 100%`;
