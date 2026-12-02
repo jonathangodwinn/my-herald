@@ -213,7 +213,7 @@ test('The Scribe uses one sprite layer and plays its original sequence only whil
   assert.ok(scribe.includes('className="little-scribe-room"'));
   assert.ok(scribe.includes('little-scribe-painting'));
   assert.ok(scribe.includes('little-scribe-fireplace'));
-  assert.match(scribe, /const idlePosition = cat\\.frames > 1/);
+  assert.ok(scribe.includes('const idlePosition = cat.frames > 1'));
   assert.ok(scribe.indexOf('const idlePosition =') < scribe.indexOf('useEffect(() =>'), 'the initial sprite position must be declared in component scope for JSX');
   assert.equal(scribe.includes('    const idlePosition = cat.frames > 1'), false, 'idlePosition must not be scoped only inside useEffect');
   assert.equal(scribe.includes('little-scribe-sprite-layer'), false);
