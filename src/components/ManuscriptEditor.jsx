@@ -879,11 +879,16 @@ export default function ManuscriptEditor({
           <button type="button" onClick={() => changeLayout({ zoom: Math.min(200, Number(zoomValue || 100) + 10) })} title="Zoom in">＋</button>
         </div>
       </div>
-      <div className={`paper-stage ${pageArrival ? 'page-turning ' + pageTurnDirection : ''}`} style={{ '--user-zoom': zoomScale }}>
+      <div className={`paper-stage ${pageArrival ? 'page-turning ' + pageTurnDirection : ''}`} style={{
+        '--user-zoom': zoomScale,
+        '--paper-page-width': `${paperWidth}px`,
+        '--paper-page-height': `${paperHeight}px`
+      }}>
         {pageArrival && <div className={"page-turn-overlay " + pageTurnDirection} key={turnSequence} aria-hidden="true"><div className="page-turn-sheet"><div className="page-turn-front" /><div className="page-turn-back" /></div></div>}
         <div className="paper-zoom-frame" style={{
           '--paper-page-width': `${paperWidth}px`,
           '--user-zoom': zoomScale,
+          '--paper-content-height': `${paperContentHeight}px`,
           width: `${Math.ceil(paperWidth * zoomScale)}px`,
           height: `${Math.ceil(paperContentHeight * zoomScale)}px`
         }}>
