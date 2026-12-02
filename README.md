@@ -1,3 +1,11 @@
+## 0.8.10 · The Living Little Scribe and Quiet Parchment
+
+- The Little Scribe keeps writing through natural pauses, settles into a gentle blinking idle, and falls asleep after a longer quiet spell. Typing wakes it immediately.
+- A newly created folio wakes the companion and animates a fresh sheet arriving on its desk. The seven original chubby cat companions remain selectable.
+- The writing loop uses a quicker, continuous frame cadence; idle and sleep are separate states with reduced-motion support.
+- Cleaned up the parchment into a quiet, warm paper wash, removed the tiled dot grain and false inner header rails, and kept ruling attached to text lines.
+- Added a zoom-aware outer frame so reduced-size pages remain centered instead of hugging the left edge.
+
 ## 0.8.6 · True Folios and the Herald Loading Seal
 
 - Replaces the continuous repeating paper background with a separate parchment surface for every PaginationPlus folio. Each sheet receives its own border, side edges, shadow, and ruled-paper texture, aligned to the pagination engine's measured page-content heights.
