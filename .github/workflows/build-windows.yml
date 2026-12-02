@@ -3,7 +3,7 @@ name: Build My Herald for Windows
 on:
   workflow_dispatch:
   push:
-    branches: [ main, feature/0.7-apollo-auditorium, feature/0.7.3-lyre-folios, feature/0.7.4-apollo-visual-polish, feature/0.7.5-word-flow-themes, rework/0.8-scriptorium-stable-core, polish/0.8.4-writing-room-discord-theme, polish/0.8.5-centered-folio-discord, polish/0.8.6-true-folio-loading-seal ]
+    branches: [ main, feature/0.7-apollo-auditorium, feature/0.7.3-lyre-folios, feature/0.7.4-apollo-visual-polish, feature/0.7.5-word-flow-themes, rework/0.8-scriptorium-stable-core, polish/0.8.4-writing-room-discord-theme, polish/0.8.5-centered-folio-discord, polish/0.8.6-true-folio-loading-seal, feature/0.8.8-little-scribe-polish ]
 
 permissions:
   contents: read
