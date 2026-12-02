@@ -208,6 +208,8 @@ test('Zoom reserves the displayed width and full height of the separated page st
   assert.ok(editor.includes('ref={paperSurfaceRef}'));
   assert.ok(editor.includes('Math.ceil(paperWidth * zoomScale)'));
   assert.ok(editor.includes('Math.ceil(paperContentHeight * zoomScale)'));
+  assert.ok(editor.includes('}, [editor, paperHeight, zoomScale]);'), 'pagination measurement follows live zoom');
+  assert.ok(editor.includes('}, [onSaveNow, editor, zoomScale]);'), 'the keyboard page-break command follows live zoom');
   assert.ok(css.includes('transform:scale(var(--user-zoom,1))!important'));
   assert.ok(css.includes('height:calc(44px / var(--user-zoom,1))!important'));
 });
