@@ -54,6 +54,9 @@ const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId },
       return undefined;
     }
 
+    setState('rest');
+    setPageArriving(false);
+    setPaperReady(true);
     const preload = new Image();
     preload.src = cat.url;
     activeLayerRef.current = 0;
@@ -93,9 +96,6 @@ const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId },
     return () => {
       player.destroy();
       playerRef.current = null;
-      setState('rest');
-      setPageArriving(false);
-      setPaperReady(true);
     };
   }, [cat, enabled]);
 
