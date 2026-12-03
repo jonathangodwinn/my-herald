@@ -1,65 +1,36 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { createScribePlayer } from './littleScribePlayer.js';
 import { findScribeCat } from './littleScribeCats.js';
+import { createStripDriver } from './littleScribeDriver.js';
 
 /**
- * The Little Scribe keeps her original artwork, but now lives inside a compact illustrated
- * study. Her original nine-frame sequence plays only while the manuscript is actively edited.
+ * The Little Scribe lives inside a compact illustrated study. She rests, writes with you for as long
+ * as you keep writing, puts the quill down after five quiet seconds, and sleeps after a long rest.
+ * Her frames are a strip sliding behind a window (see littleScribeDriver.js).
  */
 const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId }, ref) {
   const cat = useMemo(() => findScribeCat(catId), [catId]);
-  // Used by both the sprite setup effect and JSX, so it must live in component scope.
-  const idlePosition = cat.frames > 1 ? (cat.idleFrame / (cat.frames - 1)) * 100 : 0;
   const [state, setState] = useState('idle');
-  const [pageArriving, setPageArriving] = useState(false);
-  const spriteRef = useRef(null);
+  const stripRef = useRef(null);
   const playerRef = useRef(null);
 
-  const showFrame = index => {
-    const node = spriteRef.current;
-    if (!node) return;
-    const position = cat.frames > 1 ? (index / (cat.frames - 1)) * 100 : 0;
-    node.style.backgroundPosition = `${position}% 0`;
-  };
-
   useEffect(() => {
-    if (!enabled) {
-      playerRef.current = null;
-      setState('idle');
-      setPageArriving(false);
-      return undefined;
-    }
-
+    if (!enabled || !stripRef.current) { playerRef.current = null; return undefined; }
     setState('idle');
-    setPageArriving(false);
-
     const preload = new Image();
     preload.src = cat.url;
-    const sprite = spriteRef.current;
-    if (sprite) {
-      sprite.style.backgroundImage = `url(${cat.url})`;
-      sprite.style.backgroundSize = `${cat.frames * 100}% 100%`;
-      sprite.style.backgroundPosition = `${idlePosition}% 0`;
-      sprite.style.backgroundRepeat = 'no-repeat';
-    }
-
     const reducedMotion = typeof window !== 'undefined'
-      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const player = createScribePlayer({
+      driver: createStripDriver(stripRef.current, cat, reducedMotion),
       frames: cat.frames,
-      frameMs: cat.frameMs,
       idleFrame: cat.idleFrame,
       blinkFrame: cat.blinkFrame,
       sleepFrame: cat.sleepFrame,
-      pickupFrames: cat.pickupFrames,
-      writingFrames: cat.writingFrames,
       reducedMotion,
-      onFrame: showFrame,
-      onState: setState,
-      onPage: active => setPageArriving(active)
+      onState: setState
     });
     playerRef.current = player;
-
     return () => {
       player.destroy();
       playerRef.current = null;
@@ -67,9 +38,6 @@ const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId },
   }, [cat, enabled]);
 
   useImperativeHandle(ref, () => ({
-    keyDown: event => playerRef.current?.keyDown(event),
-    keyUp: event => playerRef.current?.keyUp(event),
-    releaseAllKeys: () => playerRef.current?.releaseAllKeys(),
     pressKey: () => playerRef.current?.pressKey(),
     pulse: () => playerRef.current?.pulse(),
     newPage: () => playerRef.current?.newPage()
@@ -79,11 +47,7 @@ const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId },
 
   return (
     <aside
-      className={[
-        'little-scribe',
-        `is-${state}`,
-        pageArriving ? 'is-page-arriving' : ''
-      ].filter(Boolean).join(' ')}
+      className={['little-scribe', `is-${state}`].join(' ')}
       aria-hidden="true"
       data-cat={cat.id}
       data-state={state}
@@ -121,26 +85,13 @@ const LittleScribe = forwardRef(function LittleScribe({ enabled = true, catId },
         </div>
         <div className="little-scribe-room-floor" />
         <div className="little-scribe-figure" style={{ aspectRatio: `${cat.width} / ${cat.height}` }}>
-          <div
-            ref={spriteRef}
-            className="little-scribe-sprite"
-            style={{
-              backgroundImage: `url(${cat.url})`,
-              backgroundSize: `${cat.frames * 100}% 100%`,
-              backgroundPosition: `${idlePosition}% 0`,
-              backgroundRepeat: 'no-repeat'
-            }}
-          />
-          <div
-            className="little-scribe-static-desk"
-            aria-hidden="true"
-            style={{
-              backgroundImage: `url(${cat.url})`,
-              backgroundSize: `${cat.frames * 100}% 100%`,
-              backgroundPosition: `${idlePosition}% 0`,
-              backgroundRepeat: 'no-repeat'
-            }}
-          />
+          <div className="little-scribe-sprite">
+            <div
+              ref={stripRef}
+              className="little-scribe-strip"
+              style={{ width: `${cat.frames * 100}%`, backgroundImage: `url(${cat.url})` }}
+            />
+          </div>
         </div>
       </div>
     </aside>

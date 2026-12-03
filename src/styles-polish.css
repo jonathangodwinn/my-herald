@@ -125,23 +125,21 @@
   overflow:visible; filter:drop-shadow(0 3px 4px #24140eaa);
 }
 .little-scribe-sprite {
-  position:absolute; z-index:1; inset:0; display:block; width:100%; height:100%;
-  background-repeat:no-repeat; background-position:0 0; image-rendering:auto;
-  clip-path:inset(0 0 34% 0);
+  position:absolute; inset:0; display:block; overflow:hidden;
   filter:saturate(.98) contrast(1.02);
 }
-/* The original sheet already contains her parchment and desk. A still lower layer anchors
-   that part of the drawing while the character above it continues through the writing poses. */
-.little-scribe-static-desk {
-  position:absolute; z-index:2; inset:0; width:100%; height:100%;
-  background-repeat:no-repeat; background-position:0 0; pointer-events:none;
-  clip-path:inset(66% 0 0 0);
+/* The frames are one strip sliding behind this window (a compositor transform driven from script),
+   so only the picture changes; the window, the desk and the figure never move. The sheets are
+   registered to the desk, so her own paper and quill animate naturally with no static overlay. */
+.little-scribe-strip {
+  position:absolute; top:0; left:0; height:100%;
+  background-repeat:no-repeat; background-size:100% 100%; will-change:transform;
 }
 .little-scribe.is-writing .little-scribe-figure,
 .little-scribe.is-idle .little-scribe-figure,
 .little-scribe.is-sleeping .little-scribe-figure,
 .little-scribe.is-fetching .little-scribe-figure { animation:none!important; transform:none!important; }
-.little-scribe.is-page-arriving .little-scribe-room {
+.little-scribe.is-fetching .little-scribe-room {
   filter:brightness(1.06);
   box-shadow:inset 0 0 0 1px #f0c98e80,inset 0 -12px 18px #24150e88,0 0 13px #f4bd6b40;
   transition:filter .22s ease,box-shadow .22s ease;
