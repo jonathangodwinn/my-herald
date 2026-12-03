@@ -6,6 +6,9 @@ export const SLEEP_AFTER_MS = 24_000;
 export const PAGE_ANIMATION_MS = 920;
 export const IDLE_BLINK_INTERVAL_MS = 4_200;
 export const BLINK_DURATION_MS = 180;
+// A held key repeats continuously, so a key that has not been heard from for this long has really
+// been released and its key-up was lost (focus moved, a shortcut ate it, an input method).
+export const STALE_KEY_MS = 1_500;
 
 const PAGE_FRAME_MS = 92;
 const PAGE_GESTURE = [6, 7, 8, 7, 6, 5, 4, 3];
@@ -27,7 +30,8 @@ export function createScribePlayer({
   frames, frameMs = 120, idleFrame = 0, blinkFrame = 1, sleepFrame = 1,
   pickupFrames = [], writingFrames = [], onFrame = () => {}, onState = () => {},
   onPage = () => {}, reducedMotion = false, idleAfterMs = IDLE_AFTER_MS,
-  sleepAfterMs = SLEEP_AFTER_MS, pageAnimationMs = PAGE_ANIMATION_MS, random = Math.random
+  sleepAfterMs = SLEEP_AFTER_MS, pageAnimationMs = PAGE_ANIMATION_MS, random = Math.random,
+  now = () => Date.now(), staleKeyMs = STALE_KEY_MS
 }) {
   const frameCount = Math.max(1, Math.floor(Number(frames) || 1));
   const clampFrame = value => Math.max(0, Math.min(frameCount - 1, Math.floor(Number(value) || 0)));
@@ -58,6 +62,8 @@ export function createScribePlayer({
   let resumeWritingAfterPage = false;
   let destroyed = false;
   const heldKeys = new Set();
+  let lastKeyDownAt = 0;
+  let staleTimer = null;
 
   const show = index => {
     const next = clampFrame(index);
@@ -209,10 +215,21 @@ export function createScribePlayer({
     }
   }
 
+  // Watchdog: only runs while a key is considered held. Key repeat refreshes lastKeyDownAt.
+  function checkStaleKeys() {
+    staleTimer = null;
+    if (destroyed || heldKeys.size === 0) return;
+    const quietFor = now() - lastKeyDownAt;
+    if (quietFor >= staleKeyMs) { releaseAllKeys(); return; }
+    staleTimer = setTimeout(checkStaleKeys, staleKeyMs - quietFor);
+  }
+
   function keyDown(event = {}) {
     if (destroyed) return false;
     const identity = keyIdentity(event);
     if (identity) {
+      lastKeyDownAt = now();
+      if (staleTimer === null) staleTimer = setTimeout(checkStaleKeys, staleKeyMs);
       const alreadyHeld = heldKeys.has(identity);
       heldKeys.add(identity);
       if (alreadyHeld && state === 'writing') return true;
@@ -234,6 +251,7 @@ export function createScribePlayer({
 
   function releaseAllKeys() {
     if (destroyed || heldKeys.size === 0) return false;
+    staleTimer = clearTimer(staleTimer);
     heldKeys.clear();
     if (state === 'fetching') resumeWritingAfterPage = false;
     else if (state === 'writing') armActivityTimers();
@@ -299,6 +317,7 @@ export function createScribePlayer({
     if (destroyed) return;
     destroyed = true;
     heldKeys.clear();
+    staleTimer = clearTimer(staleTimer);
     stopWriting();
     stopBlinking();
     idleTimer = clearTimer(idleTimer);

@@ -11,7 +11,8 @@ const {
   isScribeKeyInput,
   IDLE_AFTER_MS,
   SLEEP_AFTER_MS,
-  PAGE_ANIMATION_MS
+  PAGE_ANIMATION_MS,
+  STALE_KEY_MS
 } = await import('data:text/javascript;base64,' + Buffer.from(playerSource).toString('base64'));
 
 function makePlayer(t, options = {}) {
@@ -235,7 +236,7 @@ test('Only typing keys count; modifiers and navigation keys are ignored while he
   assert.equal(isScribeKeyInput({ key: 'Escape' }), false);
 });
 
-test('All seven original companion sprite sheets remain unchanged and match the catalogue', async () => {
+test('All seven companion sprite sheets are real, light and transparent, and match the catalogue', async () => {
   const catalogue = await read('src/components/littleScribeCats.js');
   const entries = [...catalogue.matchAll(/\{ id: '([a-z]+)', name: '([^']+)', url: \w+, frames: (\d+), width: (\d+), height: (\d+), frameMs: (\d+), idleFrame: (\d+), blinkFrame: (\d+), sleepFrame: (\d+), pickupFrames: \[([^\]]+)\], writingFrames: \[([^\]]+)\] \}/g)];
   assert.equal(entries.length, 7);
@@ -384,4 +385,28 @@ test('The sidebar still shows the original Herald crest large and uncropped', as
   assert.ok(css.includes('.brand-mark.brand-herald-mark') && css.includes('border: 0 !important'));
   assert.ok(css.includes('object-fit: contain !important'));
   assert.ok(css.includes('mask-image: radial-gradient(circle closest-side'));
+});
+
+test('A key whose release was never seen cannot keep her writing forever', t => {
+  let clock = 0;
+  const { player, states, tick: tickTimers } = makePlayer(t, { now: () => clock });
+  const tick = ms => { clock += ms; tickTimers(ms); };
+  player.keyDown({ code: 'KeyA', key: 'a' });
+  for (let i = 0; i < 20; i += 1) { tick(100); player.keyDown({ code: 'KeyA', key: 'a', repeat: true }); }
+  assert.equal(player.heldKeyCount, 1, 'a key that keeps repeating is held');
+  assert.equal(player.state, 'writing');
+  // The key-up is lost: nothing more is heard from the key.
+  tick(STALE_KEY_MS + 50);
+  assert.equal(player.heldKeyCount, 0, 'the silent key is treated as released');
+  assert.equal(player.state, 'writing', 'she is still writing; the five-second pause starts now');
+  tick(IDLE_AFTER_MS - 100);
+  assert.equal(player.state, 'writing');
+  tick(200);
+  assert.equal(player.state, 'idle');
+  assert.deepEqual(states.slice(0, 2), ['writing', 'idle']);
+});
+
+test('The catalogue records that the sheets are desk-registered', async () => {
+  const notes = await read('src/components/littleScribeCats.js');
+  assert.ok(notes.includes('registered so the desk stays planted'));
 });
