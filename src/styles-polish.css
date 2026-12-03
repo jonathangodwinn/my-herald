@@ -1,0 +1,387 @@
+/* ------------------------------------------------------------------
+   0.8.8 polish: the herald emblem, the Little Scribe, and the
+   editor stacking fixes. Loaded last so it can refine earlier layers.
+   ------------------------------------------------------------------ */
+
+/* ---- The Little Scribe: a wooden study built into the toolbar frame ---- */
+.ribbon-tools-area { position:relative; min-height:82px; isolation:isolate; overflow:visible; }
+.ribbon-tools-area > .ribbon { padding-right:clamp(142px,9.5vw,154px)!important; }
+.ribbon-tools-area > .findbar,.ribbon-tools-area > .layout-panel { padding-right:clamp(142px,9.5vw,154px)!important; }
+.little-scribe-dock {
+  position:absolute; z-index:18; top:3px; right:clamp(5px,1vw,12px); bottom:3px;
+  width:clamp(106px,8vw,122px); box-sizing:border-box; padding:3px;
+  display:flex; align-items:stretch; justify-content:center; overflow:hidden;
+  pointer-events:none; border:1px solid color-mix(in srgb,var(--gold) 48%,#815b38);
+  border-radius:9px 9px 5px 5px;
+  background:linear-gradient(180deg,#65432f 0%,#3f2a20 100%);
+  box-shadow:inset 0 0 0 1px #e6c48c38,inset 0 -8px 14px #1a100c88,0 2px 6px #0005;
+}
+.little-scribe {
+  position:relative; display:flex; align-items:center; justify-content:center;
+  width:100%; height:100%; min-height:0; margin:0 auto; pointer-events:none;
+}
+.little-scribe-room {
+  position:relative; isolation:isolate; flex:none; width:100%; height:100%; max-height:154px;
+  min-height:0; box-sizing:border-box; overflow:hidden;
+  border:2px solid #9a6b43; border-radius:6px;
+  background:
+    radial-gradient(ellipse at 18% 82%,rgba(255,158,73,.2),transparent 34%),
+    radial-gradient(ellipse at 80% 10%,rgba(255,210,145,.08),transparent 45%),
+    repeating-linear-gradient(90deg,#573725 0 11px,#815237 12px 14px,#603d29 15px 25px,#74482e 26px 28px),
+    linear-gradient(180deg,#81583b,#4b3022);
+  box-shadow:inset 0 0 0 1px #f0c98e80,inset 0 -12px 18px #24150e88,0 2px 5px #0007;
+}
+.little-scribe-room::before {
+  content:""; position:absolute; z-index:1; inset:3px; border:1px solid #e6c18a78;
+  border-radius:3px; box-shadow:inset 0 0 15px #1c100b66; pointer-events:none;
+}
+.little-scribe-room::after {
+  content:""; position:absolute; z-index:4; left:0; right:0; bottom:0; height:20px;
+  border-top:2px solid #b58757;
+  background:linear-gradient(180deg,#8b5d3b 0 3px,#583825 4px 100%);
+  box-shadow:inset 0 5px 8px #2a190f66; opacity:.98; pointer-events:none;
+}
+.little-scribe-room-wall {
+  position:absolute; z-index:0; left:7px; right:7px; top:8px; bottom:20px;
+  border-radius:3px;
+  background:
+    linear-gradient(90deg,transparent 0 17%,#2d1c1438 17.5% 18.5%,transparent 19% 81%,#2d1c1438 81.5% 82.5%,transparent 83%),
+    linear-gradient(180deg,#926444 0%,#74492f 32%,#5a3927 100%);
+  box-shadow:inset 0 0 0 1px #d2a06b44,inset 0 -8px 12px #29190f44;
+}
+.little-scribe-room-wall::before {
+  content:""; position:absolute; left:0; right:0; top:4px; height:4px;
+  background:linear-gradient(180deg,#c18d58,#5a3826);
+  box-shadow:0 2px 4px #21130d88,0 34px 0 -1px #c08b5544;
+}
+.little-scribe-shelf {
+  position:absolute; z-index:2; top:18px; right:6px; width:47px; height:15px;
+  border-bottom:3px solid #a87a4c; border-radius:1px;
+  background:linear-gradient(180deg,#70472d 0 65%,#a17448 66% 100%);
+  box-shadow:0 3px 4px #21140eaa,inset 0 1px #e2b87a55;
+}
+.little-scribe-shelf i {
+  position:relative; display:inline-block; bottom:3px; width:6px; height:11px; margin-left:3px;
+  border:1px solid #342116; border-radius:1px 1px 0 0; background:#a36a45;
+  box-shadow:inset 1px 0 #f1c47a44,1px 0 #20130e66;
+}
+.little-scribe-shelf i:nth-child(2) { height:9px; background:#7b825b; }
+.little-scribe-shelf i:nth-child(3) { height:12px; background:#b08b50; }
+.little-scribe-shelf i:nth-child(4) { height:10px; background:#80545a; }
+.little-scribe-painting {
+  position:absolute; z-index:2; top:9px; left:6px; width:25px; height:39px; padding:2px;
+  border:2px solid #c49a59; border-radius:2px; background:#533b2a;
+  box-shadow:0 2px 5px #1b100b99,inset 0 0 0 1px #f4d18a;
+}
+.little-scribe-painting svg {
+  display:block; width:100%; height:calc(100% - 5px); border:1px solid #e4c78d;
+  box-sizing:border-box; box-shadow:inset 0 0 4px #0008;
+}
+.little-scribe-painting span {
+  position:absolute; left:0; right:0; bottom:1px; color:#f0d7a1;
+  font:500 4px/1 Georgia,serif; letter-spacing:.14em; text-align:center;
+}
+.little-scribe-fireplace {
+  position:absolute; z-index:3; left:6px; bottom:16px; width:33px; height:39px;
+  border:2px solid #986d43; border-radius:8px 8px 2px 2px;
+  background:linear-gradient(180deg,#583a29,#2a1c17 64%,#170f0d);
+  box-shadow:0 0 0 1px #352116,inset 0 0 0 2px #d3a76a45,0 0 14px #f39a3c35;
+}
+.little-scribe-fireplace::before {
+  content:""; position:absolute; inset:4px 4px 3px; border:1px solid #b68b5a;
+  border-radius:11px 11px 2px 2px;
+  background:radial-gradient(ellipse at 50% 100%,#ffb04c55,transparent 66%);
+}
+.little-scribe-fireplace::after {
+  content:""; position:absolute; left:-5px; right:-5px; top:-5px; height:4px;
+  border-radius:3px; background:linear-gradient(180deg,#e1bc7d,#775034);
+  box-shadow:0 2px 3px #0008;
+}
+.little-scribe-flame {
+  position:absolute; z-index:2; bottom:6px; left:50%; display:block;
+  width:11px; height:19px; border-radius:70% 30% 60% 40%;
+  background:linear-gradient(180deg,#fff1a7 0%,#ffbe54 38%,#e65d30 100%);
+  clip-path:polygon(50% 0,68% 28%,100% 54%,83% 100%,17% 100%,0 58%,33% 29%);
+  transform-origin:50% 100%; filter:drop-shadow(0 0 4px #ff943e);
+  animation:little-scribe-fire-flicker 1.25s ease-in-out infinite alternate;
+}
+.little-scribe-flame.large { margin-left:-6px; }
+.little-scribe-flame.small {
+  width:7px; height:13px; bottom:6px; margin-left:1px; opacity:.88;
+  background:linear-gradient(180deg,#fff7c0,#ffd36a 44%,#f07835);
+  animation-delay:-.42s;
+}
+.little-scribe-hearth {
+  position:absolute; z-index:4; left:-4px; right:-4px; bottom:-4px; height:5px;
+  border-radius:3px; background:linear-gradient(180deg,#bd925e,#68472f);
+  box-shadow:0 2px 3px #0008;
+}
+.little-scribe-room-floor {
+  position:absolute; z-index:2; left:0; right:0; bottom:19px; height:2px;
+  background:#e2b67a88; box-shadow:0 -4px 10px #f2ad5844;
+}
+.little-scribe-figure {
+  position:absolute; z-index:5; right:0; bottom:0; display:block; width:86px;
+  overflow:visible; filter:drop-shadow(0 3px 4px #24140eaa);
+}
+.little-scribe-sprite {
+  position:absolute; inset:0; display:block; overflow:hidden;
+  filter:saturate(.98) contrast(1.02);
+}
+/* The frames are one strip sliding behind this window (a compositor transform driven from script),
+   so only the picture changes; the window, the desk and the figure never move. The sheets are
+   registered to the desk, so her own paper and quill animate naturally with no static overlay. */
+.little-scribe-strip {
+  position:absolute; top:0; left:0; height:100%;
+  background-repeat:no-repeat; background-size:100% 100%; will-change:transform;
+}
+.little-scribe.is-writing .little-scribe-figure,
+.little-scribe.is-idle .little-scribe-figure,
+.little-scribe.is-sleeping .little-scribe-figure,
+.little-scribe.is-fetching .little-scribe-figure { animation:none!important; transform:none!important; }
+.little-scribe.is-fetching .little-scribe-room {
+  filter:brightness(1.06);
+  box-shadow:inset 0 0 0 1px #f0c98e80,inset 0 -12px 18px #24150e88,0 0 13px #f4bd6b40;
+  transition:filter .22s ease,box-shadow .22s ease;
+}
+.little-scribe.is-sleeping::after {
+  content:"z  Z"; position:absolute; z-index:7; top:6%; right:8%; color:var(--gold-bright,#e6c27c);
+  font:600 11px/1 'Cormorant Garamond',Georgia,serif; letter-spacing:.12em;
+  text-shadow:0 2px 6px #07111c,0 0 10px var(--gold-glow,#d6aa5d55);
+  animation:little-scribe-sleep-z 3.6s ease-in-out infinite;
+}
+@keyframes little-scribe-sleep-z {
+  0%,18% { opacity:0; transform:translate(2px,7px) scale(.8); } 38% { opacity:.9; }
+  82% { opacity:.75; transform:translate(-8px,-12px) scale(1.08); } 100% { opacity:0; transform:translate(-12px,-18px) scale(1.12); }
+}
+@keyframes little-scribe-fire-flicker {
+  0% { transform:scale(.88,.9) rotate(-4deg); opacity:.82; }
+  100% { transform:scale(1.08,1.1) rotate(4deg); opacity:1; }
+}
+@media(max-width:920px) {
+  .little-scribe-dock { right:5px; width:88px; }
+  .ribbon-tools-area > .ribbon { padding-right:102px!important; }
+  .ribbon-tools-area > .findbar,.ribbon-tools-area > .layout-panel { padding-right:106px!important; }
+  .little-scribe-figure { width:78px; }
+}
+@media(max-width:620px) {
+  .little-scribe-dock { right:3px; width:64px; padding:2px; }
+  .ribbon-tools-area > .ribbon { padding-right:76px!important; }
+  .ribbon-tools-area > .findbar,.ribbon-tools-area > .layout-panel { padding-right:79px!important; }
+  .little-scribe-figure { width:68px; }
+  .little-scribe-painting { left:3px; transform:scale(.82); transform-origin:top left; }
+  .little-scribe-shelf { right:3px; transform:scale(.82); transform-origin:top right; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .little-scribe *, .little-scribe::after { animation:none!important; transition:none!important; }
+}
+.paper-zoom-frame { position:relative; display:block; max-width:none; margin:0 auto 34px; flex:0 0 auto; }
+/* ---- The Herald crest, top left ----
+   The crest is a full square illustration with its own wordmark, so it is shown large,
+   uncropped and unframed. Its dark ground melts into the sidebar through a soft round mask
+   (the same approach as the splash screen) instead of sitting in a bordered square. */
+.sidebar:not(.collapsed) .brand-block {
+  position: relative;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 10px 14px 14px !important;
+}
+.brand-mark.brand-herald-mark {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+.sidebar:not(.collapsed) .brand-mark.brand-herald-mark {
+  width: min(100%, 196px) !important;
+  height: auto !important;
+  aspect-ratio: 1;
+  flex: 0 0 auto !important;
+}
+.brand-mark.brand-herald-mark img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  object-fit: contain !important;
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 90%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side, #000 90%, transparent 100%);
+  filter: drop-shadow(0 0 16px var(--gold-glow, rgba(222, 174, 92, .24)));
+}
+/* The wordmark is already in the crest, so only the tagline remains beneath it. */
+.sidebar:not(.collapsed) .brand-text { text-align: center; margin-top: -6px; }
+.sidebar:not(.collapsed) .brand-text > div { display: none !important; }
+.sidebar:not(.collapsed) .brand-text small {
+  display: block;
+  color: var(--gold, #d7aa5e);
+  font-size: 8.5px;
+  letter-spacing: .2em;
+}
+.sidebar:not(.collapsed) .sidebar-collapse { position: absolute; top: 8px; right: 8px; }
+
+/* ---- Ruled lines that belong to the text ----
+   The old page-wide ruling used one fixed pitch (31px, 32px or 33px per theme), but the text's
+   real line height is font size x line spacing, so the lines drifted through the words, and
+   drifted differently on every page. Each paragraph now draws its own ruling at exactly its own
+   line height, so the rule always sits just under its line of text, whatever the font, size,
+   line spacing, zoom, page or paragraph gap. */
+.paper-surface {
+  --paper-rule: calc(var(--paper-size, 13pt) * var(--paper-line, 1.6));
+}
+@supports (height: round(nearest, 1.4px, 1px)) {
+  /* Whole pixels keep every hairline crisp and every line the same height. */
+  .paper-surface { --paper-rule: round(nearest, calc(var(--paper-size, 13pt) * var(--paper-line, 1.6)), 1px); }
+}
+.paper-surface {
+  /* A little under the baseline, so descenders cross the rule like ink on ruled paper. */
+  --paper-rule-y: min(calc(var(--paper-rule) - 1px), calc(var(--paper-rule) * .5 + var(--paper-size, 13pt) * .42));
+  --paper-rule-color: color-mix(in srgb, var(--ink, #3b2a1e) 13%, transparent);
+}
+.tiptap-content.rm-with-pagination p {
+  line-height: var(--paper-rule) !important;
+  background-image: linear-gradient(
+    to bottom,
+    transparent var(--paper-rule-y),
+    var(--paper-rule-color) var(--paper-rule-y),
+    var(--paper-rule-color) calc(var(--paper-rule-y) + 1px),
+    transparent calc(var(--paper-rule-y) + 1px)
+  );
+  background-size: 100% var(--paper-rule);
+  background-repeat: repeat-y;
+}
+/* The sheet itself keeps its texture and glow but no longer carries a second, mismatched ruling. */
+.tiptap-content.rm-with-pagination #pages > .rm-page-break > .page::before {
+  /* A quiet, warm parchment wash: no tiled grain, dot noise or competing rule pattern. */
+  background-image:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--paper-border) 11%, var(--paper)),
+      var(--paper) 6%,
+      var(--paper) 94%,
+      color-mix(in srgb, var(--paper-border) 10%, var(--paper))
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--paper) 97%, white),
+      var(--paper) 52%,
+      color-mix(in srgb, var(--paper) 95%, var(--gold))
+    );
+  background-size: 100% 100%, 100% 100%;
+  background-repeat: no-repeat, no-repeat;
+  background-position: center, center;
+}
+/* The hairline boxes around the top and bottom margins read as stray frames above the first
+   line. Keep the sheet's outer edges and drop the inner separators. */
+.tiptap-content.rm-with-pagination .rm-first-page-header,
+.tiptap-content.rm-with-pagination .rm-page-header,
+.tiptap-content.rm-with-pagination .rm-page-footer {
+  /* PaginationPlus draws these as separate blocks; their side borders create false inner page rails. */
+  border-left: 0 !important;
+  border-right: 0 !important;
+}
+.tiptap-content.rm-with-pagination .rm-first-page-header,
+.tiptap-content.rm-with-pagination .rm-page-header { border-bottom-color: transparent !important; }
+.tiptap-content.rm-with-pagination .rm-page-footer { border-top-color: transparent !important; }
+
+/* An empty paragraph should not leave a lonely ruled line on an otherwise blank new folio. */
+.tiptap-content.rm-with-pagination p.is-editor-empty,
+.tiptap-content.rm-with-pagination p:empty,
+.tiptap-content.rm-with-pagination p:has(> br.ProseMirror-trailingBreak) {
+  background-image: none !important;
+}
+
+/* ---- A page turn that never shows the back of the leaf ----
+   leaf-turn-forward/backward were each defined four times across the stylesheets, and the last
+   definition swung the leaf a full 160 degrees. Past 90 degrees the leaf shows its reverse side,
+   which rendered as a flat grey slab sliding off over the left edge of the page (the dark smear on
+   a freshly turned page). The leaf now turns only up to edge-on and fades out on the way. */
+@keyframes leaf-turn-forward {
+  0%   { transform: translateX(-50%) rotateY(0deg);   opacity: 1;   filter: brightness(1); }
+  35%  { transform: translateX(-50%) rotateY(-45deg); opacity: .98; filter: brightness(1.08); }
+  62%  { transform: translateX(-50%) rotateY(-72deg); opacity: .4;  filter: brightness(.98); }
+  82%  { transform: translateX(-50%) rotateY(-84deg); opacity: 0;   filter: brightness(.94); }
+  100% { transform: translateX(-50%) rotateY(-88deg); opacity: 0;   filter: brightness(.9); }
+}
+@keyframes leaf-turn-backward {
+  0%   { transform: translateX(-50%) rotateY(0deg);  opacity: 1;   filter: brightness(1); }
+  35%  { transform: translateX(-50%) rotateY(45deg); opacity: .98; filter: brightness(1.08); }
+  62%  { transform: translateX(-50%) rotateY(72deg); opacity: .4;  filter: brightness(.98); }
+  82%  { transform: translateX(-50%) rotateY(84deg); opacity: 0;   filter: brightness(.94); }
+  100% { transform: translateX(-50%) rotateY(88deg); opacity: 0;   filter: brightness(.9); }
+}
+
+
+/* 0.8.11: transform one complete folio stack, including the space between sheets. */
+.paper-zoom-frame {
+  width:calc(var(--paper-page-width,794px) * var(--user-zoom,1))!important;
+  height:calc(var(--paper-content-height,1123px) * var(--user-zoom,1))!important;
+}
+.paper-surface {
+  width:var(--paper-page-width,794px)!important; max-width:none!important;
+  min-height:var(--paper-page-height,1123px)!important; margin:0!important;
+  transform:scale(var(--user-zoom,1))!important; transform-origin:top left!important; zoom:1!important;
+}
+.tiptap-content.rm-with-pagination {
+  width:var(--paper-page-width,794px)!important; max-width:none!important;
+  background:transparent!important; background-color:transparent!important; background-image:none!important;
+  border:0!important; box-shadow:none!important;
+}
+.tiptap-content.rm-with-pagination #pages { overflow:visible!important; background:transparent!important; }
+.tiptap-content.rm-with-pagination .rm-pagination-gap {
+  height:calc(44px / var(--user-zoom,1))!important;
+  min-height:calc(44px / var(--user-zoom,1))!important; box-sizing:border-box!important;
+  background:linear-gradient(90deg,var(--frame),var(--frame2) 18%,var(--frame2) 82%,var(--frame))!important;
+  border-top:1px solid color-mix(in srgb,var(--gold) 45%,var(--line))!important;
+  border-bottom:1px solid color-mix(in srgb,var(--gold) 45%,var(--line))!important;
+  box-shadow:0 7px 18px #0003!important;
+}
+
+/* One bounded leaf animation replaces the competing page-wide sweeps and old keyframes. */
+.paper-stage.page-turning::after { animation:none!important; opacity:0!important; content:none!important; }
+.page-turn-overlay {
+  position:sticky!important; top:0!important; left:0!important; right:0!important; bottom:auto!important;
+  display:block!important; width:100%!important; height:0!important; min-height:0!important; margin:0!important;
+  overflow:visible!important; pointer-events:none!important; perspective:1500px!important; z-index:24!important;
+}
+.page-turn-sheet {
+  position:absolute!important; top:18px!important; left:50%!important; right:auto!important; bottom:auto!important;
+  width:min(calc(var(--paper-page-width,794px) * var(--user-zoom,1)),72vw)!important;
+  height:min(calc(var(--paper-page-height,1123px) * var(--user-zoom,1)),76vh)!important;
+  max-height:76vh!important; margin:0!important; overflow:hidden!important;
+  border:1px solid color-mix(in srgb,var(--paper-border) 82%,var(--gold))!important;
+  border-radius:2px 5px 5px 2px!important; transform:translateX(-50%) rotateY(0deg);
+  transform-origin:left center!important; backface-visibility:hidden;
+  background:linear-gradient(105deg,#fff7e6 0%,var(--paper) 54%,#e1cda8 100%)!important;
+  box-shadow:0 14px 36px #0004,inset -12px 0 18px #7f5e3028,inset 0 0 0 5px #fff3!important;
+  animation:little-scribe-page-turn-forward .86s cubic-bezier(.24,.68,.2,1) both!important;
+  will-change:transform,opacity;
+}
+.page-turn-overlay.backward .page-turn-sheet { transform-origin:right center!important; animation-name:little-scribe-page-turn-backward!important; }
+.page-turn-front {
+  position:absolute!important; inset:0!important;
+  background:linear-gradient(105deg,#fff8e9 0%,var(--paper) 54%,#dfc99e 100%)!important;
+  backface-visibility:hidden!important;
+}
+.page-turn-back {
+  position:absolute!important; inset:0!important; transform:rotateY(180deg)!important;
+  background:linear-gradient(95deg,#ddc69b,#f8edda 48%,#e8d6b3)!important; backface-visibility:hidden!important;
+}
+@keyframes little-scribe-page-turn-forward {
+  0% { transform:translateX(-50%) rotateY(0deg); opacity:1; filter:brightness(1); }
+  32% { transform:translateX(-50%) rotateY(-36deg); opacity:1; filter:brightness(1.06); }
+  68% { transform:translateX(-50%) rotateY(-72deg); opacity:.55; filter:brightness(.98); }
+  100% { transform:translateX(-50%) rotateY(-88deg); opacity:0; filter:brightness(.94); }
+}
+@keyframes little-scribe-page-turn-backward {
+  0% { transform:translateX(-50%) rotateY(0deg); opacity:1; filter:brightness(1); }
+  32% { transform:translateX(-50%) rotateY(36deg); opacity:1; filter:brightness(1.06); }
+  68% { transform:translateX(-50%) rotateY(72deg); opacity:.55; filter:brightness(.98); }
+  100% { transform:translateX(-50%) rotateY(88deg); opacity:0; filter:brightness(.94); }
+}
+@media(prefers-reduced-motion:reduce) { .page-turn-sheet { animation-duration:.01ms!important; } }

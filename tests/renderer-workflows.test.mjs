@@ -19,6 +19,18 @@ test('the six manuscript command menus are rendered', () => {
   assert.ok(editor.includes('className="editor-menubar"'), 'The command menu strip must be present');
 });
 
+test('shutdown flushes the latest payload and serializes recovery and Word writes', () => {
+  assert.ok(app.includes("import { createSerialTaskQueue } from './utils/serialTaskQueue.js'"));
+  assert.ok(app.includes('const persistenceQueue = useMemo(() => createSerialTaskQueue(), [])'));
+  assert.ok(app.includes('savePayloadRef.current = savePayload'));
+  assert.ok(app.includes('persistenceQueue.enqueue(async () =>'));
+  assert.ok(app.includes('persistenceQueue.enqueue(() => window.herald.autosaveDraft(payload))'));
+  assert.ok(app.includes('await persistenceQueue.whenIdle()'));
+  assert.ok(app.includes('while (latestPayload.current && attempts < 4)'));
+  assert.ok(main.includes('crypto.randomUUID()'), 'metadata writes need unique temporary files');
+  assert.ok(main.includes('await fs.promises.rm(temp, { force: true })'), 'failed metadata writes must clean up their own temporary file');
+});
+
 test('the manuscript editor is protected by a visible error boundary', () => {
   const boundary = app.indexOf('<EditorErrorBoundary');
   const editorNode = app.indexOf('<ManuscriptEditor', boundary);

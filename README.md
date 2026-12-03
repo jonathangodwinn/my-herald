@@ -1,3 +1,66 @@
+## 0.8.17 · The Quill That Knows When to Stop
+
+- Removes the duplicate paper rectangle layered over the paper already included in the original Little Scribe artwork.
+- Tracks physical manuscript keys from key-down through key-up. A held key keeps the writing loop active without depending on OS/browser auto-repeat; the five-second idle timer begins only when the last held key is released.
+- Releases held keys on window blur and document hide, preventing a lost key-up from leaving the companion writing indefinitely.
+- Replaces the short fixed writing loop with a continuous, adjacent-pose motion through each cat's original chronological writing frames, including gentle randomized reversals to avoid an obvious repeated phrase.
+- Anchors the lower desk and original parchment to a still sprite layer while the upper character poses animate, keeping the desk stable without redrawing or replacing the artwork.
+- Keeps the 24-second sleep deadline measured from the final key release and adds regression tests for held keys, multiple simultaneous keys, focus loss, writing motion and duplicate paper removal.
+
+## 0.8.16 · The Savekeeper
+
+- Carries the GitHub shutdown-save callback fix into the release line and strengthens it with a latest-payload close loop.
+- Serializes recovery-draft writes and DOCX saves through a FIFO persistence queue, preventing overlapping renderer persistence calls from racing the same manuscript metadata.
+- Waits for queued persistence operations to drain before acknowledging Electron shutdown.
+- Uses unique metadata temporary filenames and removes failed temporary writes, avoiding collisions on the former shared .tmp path.
+- Adds queue tests for FIFO ordering, idle draining, and recovery after a failed Word save.
+
+## 0.8.15 · The Steady Quill
+
+- Splits each writing burst into a one-time pen-pickup gesture followed by a dedicated steady-writing loop, so the pickup is not replayed for every keystroke.
+- Treats held-key repeats as continued typing activity without restarting the current sprite sequence.
+- Keeps the desk anchored: the sprite-sheet composite no longer bobs vertically while writing, resting or sleeping.
+- Puts the pen down after five seconds without typing and falls asleep after 24 seconds total inactivity.
+- Rebuilds the companion dock as a compact, bordered wooden study that stays clipped inside the toolbar rectangle, with warmer timber, shelves, a tiny cat portrait and a lit hearth.
+
+## 0.8.14 · The Recovered Manuscript
+
+- Fixes a render-time scope error in the Little Scribe's initial sprite position that could stop the manuscript editor from opening.
+- Adds a regression test that verifies the initial position is declared in component scope and remains available to JSX.
+
+## 0.8.13 · The Fireside Scribe
+
+- Restores the full original nine-frame kitten animation while the manuscript is actively being edited, using each companion's own frame cadence and stopping when typing pauses.
+- Gives all seven cats explicit awake, blink and closed-eye sleep frames, so sleep no longer reuses an open-eyed resting pose.
+- Shortens the sleep transition to 24 seconds of quiet, while keeping a gentle idle blink and breathing.
+- Builds a compact library nook into the ribbon dock, with a tiny “M. Felis” cat portrait, bookshelves, a glowing fireplace and the original companion artwork.
+- Keeps the single-sprite renderer, local editor-only keyboard handling and original WebP artwork intact.
+
+## 0.8.12 · The Scribe Follows Your Keys
+
+- Replaces the independent writing loop with one immediate sprite-frame advance per real manuscript key-down.
+- Removes the double-layer opacity cross-fade, so the original kitten is rendered as one sprite with no frame ghosting.
+- Ignores modifier shortcuts, held-key auto-repeat, navigation keys, and IME composition; paste and drop still wake the companion.
+- Typing interrupts a page-fetch gesture immediately instead of being overwritten by its timer.
+- Preserves all seven original kitten illustrations, the ribbon dock, page-fetch animation, and zoom-aware manuscript layout.
+
+## 0.8.11 · The Living Little Scribe
+
+- Keeps the seven original kitten illustrations and their transparent sprite sheets intact.
+- Moves the Little Scribe into a permanent ribbon dock, independent of manuscript zoom and folio scrolling.
+- Choreographs the existing artwork through varied continuous writing phrases with short cross-fades, idle blinking, sleep and waking.
+- Gives the companion a paper-fetch gesture when a new folio is created, returning to its previous activity afterwards.
+- Scales the complete manuscript folio stack and its measured height together, preserving a visible gap between sheets at every zoom level.
+- Uses one bounded, reversible leaf-turn animation rather than competing page-turn sweeps.
+
+## 0.8.10 · The Living Little Scribe and Quiet Parchment
+
+- The Little Scribe keeps writing through natural pauses, settles into a gentle blinking idle, and falls asleep after a longer quiet spell. Typing wakes it immediately.
+- A newly created folio wakes the companion and animates a fresh sheet arriving on its desk. The seven original chubby cat companions remain selectable.
+- The writing loop uses a quicker, continuous frame cadence; idle and sleep are separate states with reduced-motion support.
+- Cleaned up the parchment into a quiet, warm paper wash, removed the tiled dot grain and false inner header rails, and kept ruling attached to text lines.
+- Added a zoom-aware outer frame so reduced-size pages remain centered instead of hugging the left edge.
+
 ## 0.8.6 · True Folios and the Herald Loading Seal
 
 - Replaces the continuous repeating paper background with a separate parchment surface for every PaginationPlus folio. Each sheet receives its own border, side edges, shadow, and ruled-paper texture, aligned to the pagination engine's measured page-content heights.
@@ -24,7 +87,7 @@
 
 # My Herald — the writer’s sanctuary
 
-**Development milestone: 0.8.3 · The Restored Folio**
+**Development milestone: 0.8.13 · The Fireside Scribe**
 
 My Herald is an Electron desktop writing studio with a cozy mythic library interface, a Word-style rich-text editor, real local folders and `.docx` chapter files, recovery copies, version snapshots, and optional Discord Rich Presence.
 
